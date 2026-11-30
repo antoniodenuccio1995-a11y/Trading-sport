@@ -10,6 +10,7 @@ import { GoalMinutes } from "../sections/GoalMinutes";
 import { TeamOverview } from "../sections/Profiles";
 import { HistoryRankChart, SeasonRankChart } from "../sections/RankCharts";
 import { StatTable } from "../sections/StatTable";
+import { Signals } from "../sections/Compare";
 import { TeamBadge } from "../components/badge";
 import { href, type Route } from "../router";
 import { Results } from "./League";
@@ -70,6 +71,10 @@ export function Team({ route }: { route: Route }) {
         <div class="tile"><b>{fmtPct(pct(tot.btts, tot.n))}</b><span>Entrambe segnano</span></div>
       </div>
       <TeamOverview team={id} list={dom} league={s.byLeagueSeason.get(`${domestic}|${season}`) ?? []} />
+      <Card title="Segnali" right={<span class="muted">{leagueName(domestic ?? "")} · {season}</span>}>
+        <Signals name={team.name} list={teamMatches(dom, id, "all")} team={id} agg={tot} color="h" />
+        <p class="note">Forma relativa: punti a partita nelle ultime 8 contro tutta la stagione. SoTR: quota dei tiri in porta. PDO: gol sui tiri in porta più parate × 1000 (lontano da 1000 di solito non dura). Serie in corso di almeno 3 partite.</p>
+      </Card>
       <div class="grid2">
         <Card title="Statistiche" right={<PeriodSeg value={period} onChange={setPeriod} />}>
           <p class="muted" style="margin-top:0">{periodLabel(period, season, lgSeasons)} · {leagueName(domestic ?? "")}</p>

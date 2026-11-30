@@ -7,7 +7,8 @@ import { implied, type Forecast } from "../../stats/poisson";
 import { standings } from "../../stats/standings";
 import { h2h, leagueTeamAgg, teamAgg, teamMatches } from "../../stats/team";
 import { h2hSummary } from "../../stats/h2h";
-import { Card, Form, Tabs, TeamLink, fmtOdd, fmtPct, heat, usePref, useStore } from "../components/common";
+import { Card, Form, Seg, Tabs, TeamLink, fmtOdd, fmtPct, heat, usePref, useStore } from "../components/common";
+import { CompareBars, CompareLegend, OverLadder, Signals } from "../sections/Compare";
 import { PeriodSeg, periodLabel, periodSeasons, type Period } from "../components/period";
 import { href, type Route } from "../router";
 import { MatchHalves } from "../sections/Halves";
@@ -123,12 +124,36 @@ function Stats({ m, all }: { m: M; all: M[] }) {
   const hS = teamAgg(teamMatches(cur, m.h, "home"), m.h), hH = teamAgg(teamMatches(hist, m.h, "home"), m.h);
   const aS = teamAgg(teamMatches(cur, m.a, "away"), m.a), aH = teamAgg(teamMatches(hist, m.a, "away"), m.a);
   const histSeasons = seasons.filter((x) => x < m.s);
+  const [view, setView] = usePref<"chart" | "table">("stats.view", "chart");
+  const [basis, setBasis] = usePref<"venue" | "all">("stats.basis", "venue");
+  const H = teamName(m.h), A = teamName(m.a), venue = basis === "venue";
+  const home = venue ? hHome : hAll, away = venue ? aAway : aAll, rH = venue ? LH : L, rA = venue ? LA : L;
   return (
     <>
-      <div class="row" style="margin-bottom:10px">
+      <div class="row stats-bar" style="margin-bottom:10px">
         <PeriodSeg value={period} onChange={setPeriod} />
+        <Seg<"chart" | "table"> label="Vista" value={view} onChange={setView} options={[["chart", "Grafico"], ["table", "Tabella"]]} />
         <span class="muted">{periodLabel(period, m.s, seasons)} · solo partite di {leagueName(m.lg)} prima di questa</span>
       </div>
+      {view === "chart" ? <>
+        <Card title="Confronto tra le squadre" right={<Seg<"venue" | "all"> label="Partite" value={basis} onChange={setBasis} options={[["venue", "Casa / trasferta"], ["all", "Tutte"]]} />}>
+          <CompareLegend home={`${H}${venue ? " in casa" : ""} · ${home.n} partite`} away={`${A}${venue ? " in trasferta" : ""} · ${away.n} partite`} />
+          <CompareBars home={home} away={away} refH={rH} refA={rA} />
+          <p class="note">Barra più lunga = valore più alto; il lato più acceso è il migliore per quella voce (per gol subiti, sconfitte e tiri contro vince il valore più basso). La tacca scura è la media del campionato {venue ? "nella stessa sede" : ""}. Passa sopra una voce con ⓘ per la spiegazione; tutti i numeri sono anche in "Tabella".</p>
+        </Card>
+        <Card title="Scala degli Over">
+          <CompareLegend home={H} away={A} />
+          <OverLadder home={home} away={away} league={rH} names={[H, A]} />
+          <p class="note">Quota di partite con più gol della soglia (Over 2,5 = almeno 3 gol). La linea è la media del campionato. Over 5,5 e 6,5 sono rari: guardali insieme al numero di partite.</p>
+        </Card>
+        <Card title="Segnali">
+          <div class="signals-grid">
+            <Signals name={H} list={teamMatches(base, m.h, "all")} team={m.h} agg={hAll} color="h" />
+            <Signals name={A} list={teamMatches(base, m.a, "all")} team={m.a} agg={aAll} color="a" />
+          </div>
+          <p class="note">Su tutte le partite del periodo. Forma relativa: punti a partita nelle ultime 8 contro tutto il periodo (come SoccerSTATS). SoTR: quota dei tiri in porta, un indicatore del gioco più stabile dei gol. PDO: gol sui tiri in porta più parate × 1000; lontano da 1000 di solito non dura. Sono letture dei dati passati, non previsioni.</p>
+        </Card>
+      </> : <>
       <Card title="Casa in casa, ospite in trasferta">
         <StatTable cols={[
           { label: `${teamName(m.h)} (casa)`, agg: hHome, ref: LH },
@@ -157,6 +182,7 @@ function Stats({ m, all }: { m: M; all: M[] }) {
           { label: teamName(m.a), agg: aAll, ref: L },
         ]} refCol={{ label: "Media lega", agg: L }} />
       </Card>
+      </>}
     </>
   );
 }

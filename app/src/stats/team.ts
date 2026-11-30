@@ -5,18 +5,25 @@ export type Venue = "all" | "home" | "away";
 
 export interface Agg {
   n: number; w: number; d: number; l: number; gf: number; ga: number; pts: number;
-  o05: number; o15: number; o25: number; o35: number; o45: number;
+  o05: number; o15: number; o25: number; o35: number; o45: number; o55: number; o65: number;
   btts: number; cs: number; fts: number;
+  /** segna 2+ gol, subisce 2+ gol, GG e Over 2,5 insieme, vince a porta inviolata, vince con 2+ gol di scarto, finisce 0-0 */
+  f2: number; a2: number; bttsO25: number; wtn: number; w2: number; nil: number;
+  /** GG nel 1° tempo, segna in entrambi i tempi (solo partite con il risultato all'intervallo) */
+  btts1: number; sBoth: number;
   // primo tempo (solo partite con il risultato del 1° tempo)
   htN: number; htGf: number; htGa: number; ht05: number; ht15: number; htW: number; htD: number; htL: number;
   sh05: number; sh15: number; // secondo tempo
   // statistiche partita (solo dove disponibili)
   coN: number; coF: number; coA: number; soN: number; soF: number; soA: number; yeN: number; yeF: number; yeA: number;
+  /** tiri totali; per il PDO servono anche i gol delle sole partite con i tiri in porta */
+  shN: number; shF: number; shA: number; soGf: number; soGa: number;
   form: ("V" | "N" | "P")[];
 }
 
 export const emptyAgg = (): Agg => ({
-  n: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0, o05: 0, o15: 0, o25: 0, o35: 0, o45: 0, btts: 0, cs: 0, fts: 0,
+  n: 0, w: 0, d: 0, l: 0, gf: 0, ga: 0, pts: 0, o05: 0, o15: 0, o25: 0, o35: 0, o45: 0, o55: 0, o65: 0, btts: 0, cs: 0, fts: 0,
+  f2: 0, a2: 0, bttsO25: 0, wtn: 0, w2: 0, nil: 0, btts1: 0, sBoth: 0, shN: 0, shF: 0, shA: 0, soGf: 0, soGa: 0,
   htN: 0, htGf: 0, htGa: 0, ht05: 0, ht15: 0, htW: 0, htD: 0, htL: 0, sh05: 0, sh15: 0,
   coN: 0, coF: 0, coA: 0, soN: 0, soF: 0, soA: 0, yeN: 0, yeF: 0, yeA: 0, form: [],
 });
@@ -27,18 +34,23 @@ export function addMatch(g: Agg, m: Match, side: "home" | "away") {
   const f = side === "home" ? m.fh! : m.fa!, a = side === "home" ? m.fa! : m.fh!, t = f + a;
   g.n++; g.gf += f; g.ga += a;
   if (f > a) { g.w++; g.pts += 3; g.form.push("V"); } else if (f === a) { g.d++; g.pts += 1; g.form.push("N"); } else { g.l++; g.form.push("P"); }
-  if (t > 0) g.o05++; if (t > 1) g.o15++; if (t > 2) g.o25++; if (t > 3) g.o35++; if (t > 4) g.o45++;
+  if (t > 0) g.o05++; if (t > 1) g.o15++; if (t > 2) g.o25++; if (t > 3) g.o35++; if (t > 4) g.o45++; if (t > 5) g.o55++; if (t > 6) g.o65++;
   if (f > 0 && a > 0) g.btts++; if (a === 0) g.cs++; if (f === 0) g.fts++;
+  if (f > 1) g.f2++; if (a > 1) g.a2++; if (f > 0 && a > 0 && t > 2) g.bttsO25++;
+  if (f > a && a === 0) g.wtn++; if (f - a > 1) g.w2++; if (t === 0) g.nil++;
   if (m.hh !== null && m.ha !== null) {
     const hf = side === "home" ? m.hh : m.ha, ha = side === "home" ? m.ha : m.hh, ht = hf + ha, s2 = t - ht;
     g.htN++; g.htGf += hf; g.htGa += ha;
     if (ht > 0) g.ht05++; if (ht > 1) g.ht15++;
     if (hf > ha) g.htW++; else if (hf === ha) g.htD++; else g.htL++;
     if (s2 > 0) g.sh05++; if (s2 > 1) g.sh15++;
+    if (hf > 0 && ha > 0) g.btts1++;
+    if (hf > 0 && f - hf > 0) g.sBoth++;
   }
   const pair = (x: number | null, y: number | null) => (x !== null && y !== null ? (side === "home" ? [x, y] : [y, x]) : null);
   const co = pair(m.coh, m.coa); if (co) { g.coN++; g.coF += co[0]; g.coA += co[1]; }
-  const so = pair(m.soh, m.soa); if (so) { g.soN++; g.soF += so[0]; g.soA += so[1]; }
+  const so = pair(m.soh, m.soa); if (so) { g.soN++; g.soF += so[0]; g.soA += so[1]; g.soGf += f; g.soGa += a; }
+  const sh = pair(m.shh, m.sha); if (sh) { g.shN++; g.shF += sh[0]; g.shA += sh[1]; }
   const ye = pair(m.yeh, m.yea); if (ye) { g.yeN++; g.yeF += ye[0]; g.yeA += ye[1]; }
 }
 
