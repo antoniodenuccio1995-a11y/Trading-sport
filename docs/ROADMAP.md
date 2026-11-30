@@ -19,6 +19,7 @@ Aggiornata al 27 novembre 2026 (versione 1.7). Ordine = priorità proposta; si c
 | 1.7.2 | Pulsante "Installa l'app" (Android, computer, iPhone con i passaggi) |
 | 1.7.3 | Terzo aggiornamento automatico di notte; dati nuovi e avviso di nuova versione anche con l'app aperta |
 | 1.7.4 | Corretti i decimali (virgola) nei campi del registro trade e delle impostazioni |
+| 1.8 | Registro a pagine con filtri sempre visibili e tabelle cliccabili; control room nell'Area personale (oggi, andamento giornaliero, disciplina, capitale) |
 
 ## Prossimi passi
 
@@ -58,7 +59,11 @@ Messaggi gratuiti con un bot: trade da chiudere, occasioni dello scanner, limite
 Chi ha segnato ora arriva per la stagione in corso (versione 1.7) e si vede nella linea dei gol. Manca il passo successivo: gol **fatti e subiti** per fascia di minuti, per squadra, e lo storico delle stagioni passate (OpenLigaDB, gratuito, lo ha per la Germania).
 
 ### 7. Il tuo modo di fare trading
-Dove guadagni e dove perdi: fasce di quota, back contro lay, giorni, campionati, minuto di ingresso. Stake suggerito con Kelly frazionato dentro i limiti di capitale.
+Fatto nella v1.8 (control room): giorni, giorni della settimana, campionati, strategie, mercati, back contro lay, disciplina. Manca: fasce di quota, minuto di ingresso, stake suggerito con Kelly frazionato dentro i limiti di capitale.
+
+### 7b. Disciplina: piano di uscita e freno anti-revenge
+- Nel modulo del trade: obiettivo, stop e minuto massimo scritti prima di entrare; alla chiusura "piano rispettato sì/no", con il confronto dei risultati.
+- Dopo un trade perso, "Nuovo trade" chiede una pausa (30 minuti) e la domanda "se oggi fossi a zero, lo faresti?"; raggiunto il limite giornaliero, conferma esplicita per continuare.
 
 ### 8. Report mensile su Google Sheets
 Il registro del mese esportato da solo in un foglio Google (collegamento già disponibile).
