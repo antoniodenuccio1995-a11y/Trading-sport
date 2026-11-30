@@ -49,9 +49,9 @@ export function buildStore(ref: RefSnapshot, snaps: SeasonSnapshot[]): Pick<Stor
     const col = (k: string) => (s[k] as (number | null)[]) ?? [];
     const id = col("id"), lg = s.lg as string[], d = col("d"), ko = col("ko"), h = col("h"), a = col("a");
     const cols = COLS.map((k) => col(k));
-    const gm = (s.gm as (string | null)[] | undefined) ?? [];
+    const gm = (s.gm as (string | null)[] | undefined) ?? [], gb = (s.gb as (string | null)[] | undefined) ?? [];
     for (let i = 0; i < s.n; i++) {
-      const m = { i: 0, id: id[i]!, lg: lg[i], s: s.season, d: d[i]!, ko: ko[i] ?? null, h: h[i]!, a: a[i]!, gm: gm[i] ?? null } as Match;
+      const m = { i: 0, id: id[i]!, lg: lg[i], s: s.season, d: d[i]!, ko: ko[i] ?? null, h: h[i]!, a: a[i]!, gm: gm[i] ?? null, gb: gb[i] ?? null } as Match;
       for (let c = 0; c < COLS.length; c++) (m as unknown as Record<string, number | null>)[COLS[c]] = cols[c][i] ?? null;
       matches.push(m);
     }
@@ -93,12 +93,16 @@ async function fromCache(): Promise<boolean> {
   return true;
 }
 
+let lastCheck = 0;
+
 async function fromNetwork() {
   emit({ syncing: true });
   const t0 = performance.now();
   const man = await fetchJson<Manifest>("v1/manifest.json", true);
   const old = await idbGet<Manifest>("manifest");
-  if (old && old.generatedAt === man.generatedAt && store.source === "cache") { emit({ syncing: false }); return; }
+  lastCheck = Date.now();
+  // niente di nuovo rispetto a quello che è già in memoria: non si ricostruisce nulla
+  if (old && old.generatedAt === man.generatedAt && store.generatedAt === man.generatedAt) { emit({ syncing: false }); return; }
   const need = [man.ref.path, ...man.seasons.map((s) => s.path)];
   const docs = await Promise.all(need.map(async (p) => (await idbGet(p)) ?? fetchJson(p).then(async (doc) => { await idbSet(p, doc); return doc; })));
   const [ref, ...snaps] = docs as [RefSnapshot, ...SeasonSnapshot[]];
@@ -125,6 +129,19 @@ export async function startStore() {
   }
 }
 export const refreshStore = () => fromNetwork().catch((e) => emit({ syncing: false, error: (e as Error).message }));
+
+/**
+ * Con l'app aperta a lungo (o in sottofondo) i dati nuovi arrivano da soli: si controlla il manifest
+ * quando l'app torna in primo piano e ogni 30 minuti mentre è visibile (scarica solo se è cambiato).
+ */
+export function watchFreshness(every = 30 * 60000) {
+  const check = () => {
+    if (document.visibilityState !== "visible" || store.syncing || Date.now() - lastCheck < every / 2) return;
+    fromNetwork().catch(() => emit({ syncing: false })); // in background: se la rete manca si riprova al giro dopo
+  };
+  document.addEventListener("visibilitychange", check);
+  setInterval(check, every);
+}
 
 // --- utilità di lettura ---
 export const teamName = (id: number) => store.teams.get(id)?.name ?? `#${id}`;

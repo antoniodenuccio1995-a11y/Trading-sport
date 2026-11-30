@@ -6,7 +6,9 @@ import { leagueAll, matchForecast } from "../../stats/derived";
 import { implied, type Forecast } from "../../stats/poisson";
 import { standings } from "../../stats/standings";
 import { h2h, leagueTeamAgg, teamAgg, teamMatches } from "../../stats/team";
-import { Card, Form, Tabs, TeamLink, fmtOdd, fmtPct, heat, usePref, useStore } from "../components/common";
+import { h2hSummary } from "../../stats/h2h";
+import { Card, Form, Seg, Tabs, TeamLink, fmtOdd, fmtPct, heat, usePref, useStore } from "../components/common";
+import { CompareBars, CompareLegend, OverLadder, Signals } from "../sections/Compare";
 import { PeriodSeg, periodLabel, periodSeasons, type Period } from "../components/period";
 import { href, type Route } from "../router";
 import { MatchHalves } from "../sections/Halves";
@@ -122,12 +124,36 @@ function Stats({ m, all }: { m: M; all: M[] }) {
   const hS = teamAgg(teamMatches(cur, m.h, "home"), m.h), hH = teamAgg(teamMatches(hist, m.h, "home"), m.h);
   const aS = teamAgg(teamMatches(cur, m.a, "away"), m.a), aH = teamAgg(teamMatches(hist, m.a, "away"), m.a);
   const histSeasons = seasons.filter((x) => x < m.s);
+  const [view, setView] = usePref<"chart" | "table">("stats.view", "chart");
+  const [basis, setBasis] = usePref<"venue" | "all">("stats.basis", "venue");
+  const H = teamName(m.h), A = teamName(m.a), venue = basis === "venue";
+  const home = venue ? hHome : hAll, away = venue ? aAway : aAll, rH = venue ? LH : L, rA = venue ? LA : L;
   return (
     <>
-      <div class="row" style="margin-bottom:10px">
+      <div class="row stats-bar" style="margin-bottom:10px">
         <PeriodSeg value={period} onChange={setPeriod} />
+        <Seg<"chart" | "table"> label="Vista" value={view} onChange={setView} options={[["chart", "Grafico"], ["table", "Tabella"]]} />
         <span class="muted">{periodLabel(period, m.s, seasons)} · solo partite di {leagueName(m.lg)} prima di questa</span>
       </div>
+      {view === "chart" ? <>
+        <Card title="Confronto tra le squadre" right={<Seg<"venue" | "all"> label="Partite" value={basis} onChange={setBasis} options={[["venue", "Casa / trasferta"], ["all", "Tutte"]]} />}>
+          <CompareLegend home={`${H}${venue ? " in casa" : ""} · ${home.n} partite`} away={`${A}${venue ? " in trasferta" : ""} · ${away.n} partite`} />
+          <CompareBars home={home} away={away} refH={rH} refA={rA} />
+          <p class="note">Barra più lunga = valore più alto; il lato più acceso è il migliore per quella voce (per gol subiti, sconfitte e tiri contro vince il valore più basso). La tacca scura è la media del campionato {venue ? "nella stessa sede" : ""}. Passa sopra una voce con ⓘ per la spiegazione; tutti i numeri sono anche in "Tabella".</p>
+        </Card>
+        <Card title="Scala degli Over">
+          <CompareLegend home={H} away={A} />
+          <OverLadder home={home} away={away} league={rH} names={[H, A]} />
+          <p class="note">Quota di partite con più gol della soglia (Over 2,5 = almeno 3 gol). La linea è la media del campionato. Over 5,5 e 6,5 sono rari: guardali insieme al numero di partite.</p>
+        </Card>
+        <Card title="Segnali">
+          <div class="signals-grid">
+            <Signals name={H} list={teamMatches(base, m.h, "all")} team={m.h} agg={hAll} color="h" />
+            <Signals name={A} list={teamMatches(base, m.a, "all")} team={m.a} agg={aAll} color="a" />
+          </div>
+          <p class="note">Su tutte le partite del periodo. Forma relativa: punti a partita nelle ultime 8 contro tutto il periodo (come SoccerSTATS). SoTR: quota dei tiri in porta, un indicatore del gioco più stabile dei gol. PDO: gol sui tiri in porta più parate × 1000; lontano da 1000 di solito non dura. Sono letture dei dati passati, non previsioni.</p>
+        </Card>
+      </> : <>
       <Card title="Casa in casa, ospite in trasferta">
         <StatTable cols={[
           { label: `${teamName(m.h)} (casa)`, agg: hHome, ref: LH },
@@ -156,6 +182,7 @@ function Stats({ m, all }: { m: M; all: M[] }) {
           { label: teamName(m.a), agg: aAll, ref: L },
         ]} refCol={{ label: "Media lega", agg: L }} />
       </Card>
+      </>}
     </>
   );
 }
@@ -184,6 +211,7 @@ function FormTab({ m }: { m: M }) {
         <LastMatches title={`Ultime 10 · ${teamName(m.h)}`} list={lastH} team={m.h} />
         <LastMatches title={`Ultime 10 · ${teamName(m.a)}`} list={lastA} team={m.a} />
       </div>
+      {meetings.length > 0 && <H2HCard m={m} meetings={meetings} />}
       <Card title={`Precedenti (${meetings.length})`} flush>
         {meetings.length ? <div class="tw"><table class="t"><tbody>{meetings.map((x) => (
           <tr key={x.id}><td class="l">{dateShort(x.d)}</td><td class="l muted">{leagueName(x.lg)}</td><td style="font-weight:600">{teamName(x.h)}</td>
@@ -194,15 +222,43 @@ function FormTab({ m }: { m: M }) {
   );
 }
 
+/** Riepilogo degli scontri diretti (ultimi precedenti in archivio, tutte le competizioni). */
+function H2HCard({ m, meetings }: { m: M; meetings: M[] }) {
+  const x = h2hSummary(meetings, m.h), H = teamName(m.h), A = teamName(m.a);
+  const w = (v: number) => `width:${(100 * v) / x.n}%`;
+  const r = (v: number, n: number) => (n ? `${fmtPct((100 * v) / n)}` : "—");
+  const dec = (v: number) => (v / x.n).toFixed(1).replace(".", ",");
+  return (
+    <Card title={`Scontri diretti · ${x.n === 1 ? "l'unico precedente" : `ultimi ${x.n} precedenti`}`}>
+      <div class="bar3" role="img" aria-label={`${H} ${x.w} vittorie, ${x.d} pareggi, ${A} ${x.l} vittorie`}>
+        {x.w > 0 && <div class="b1" style={w(x.w)}>{x.w}</div>}
+        {x.d > 0 && <div class="bx" style={w(x.d)}>{x.d}</div>}
+        {x.l > 0 && <div class="b2" style={w(x.l)}>{x.l}</div>}
+      </div>
+      <div class="h2h-leg"><span><i class="b1" />Vittorie {H}</span><span><i class="bx" />Pareggi</span><span><i class="b2" />Vittorie {A}</span></div>
+      <div class="kpis">
+        <div class="kpi"><b>{dec(x.gf + x.ga)}</b><span>gol a partita: {H} {dec(x.gf)} · {A} {dec(x.ga)}</span></div>
+        <div class="kpi"><b>{r(x.o25, x.n)}</b><span>Over 2,5 ({x.o25} su {x.n})</span></div>
+        <div class="kpi"><b>{r(x.gg, x.n)}</b><span>entrambe a segno ({x.gg} su {x.n})</span></div>
+        <div class="kpi"><b>{r(x.ht05, x.htN)}</b><span>gol nel 1° tempo ({x.ht05} su {x.htN})</span></div>
+      </div>
+      <p class="muted" style="margin:0">Con {H} in casa: {x.same.n ? `${x.same.w} vittorie, ${x.same.d} pareggi, ${x.same.l} sconfitte su ${x.same.n}` : "nessun precedente in archivio"}.</p>
+      <p class="note">{x.n < 6 ? "Pochi precedenti: leggili come contesto, non come previsione. " : ""}Le rose e gli allenatori cambiano negli anni: contano di più forma e statistiche della stagione. Archivio dal 2021/22.</p>
+    </Card>
+  );
+}
+
 function LastMatches({ title, list, team }: { title: string; list: M[]; team: number }) {
   return (
     <Card title={title} flush>
       {list.length ? <div class="tw"><table class="t"><tbody>{list.map((x) => {
         const f = x.h === team ? x.fh! : x.fa!, a = x.h === team ? x.fa! : x.fh!;
         const r = f > a ? "V" : f === a ? "N" : "P";
-        return <tr key={x.id}><td class="l">{dateShort(x.d)}</td><td class="l muted">{x.h === team ? "C" : "T"}</td>
-          <td class="l"><TeamLink id={x.h === team ? x.a : x.h} season={x.s} /></td>
-          <td><a href={href(["partita", x.id])}><b>{f}–{a}</b></a></td><td class="muted">{x.hh !== null ? `1T ${x.h === team ? x.hh : x.ha}–${x.h === team ? x.ha : x.hh}` : ""}</td><td><span class="form"><i class={r}>{r}</i></span></td></tr>;
+        // punteggi sempre nell'ordine casa–ospite, come si leggono di solito; la squadra analizzata è in grassetto
+        const side = (id: number) => (id === team ? <b>{teamName(id)}</b> : <TeamLink id={id} season={x.s} />);
+        return <tr key={x.id}><td class="l">{dateShort(x.d)}</td><td class="l muted" title={x.h === team ? "In casa" : "In trasferta"}>{x.h === team ? "C" : "T"}</td>
+          <td class="l fixture">{side(x.h)} <span class="muted">–</span> {side(x.a)}</td>
+          <td><a href={href(["partita", x.id])}><b>{x.fh}–{x.fa}</b></a></td><td class="muted">{x.hh !== null ? `1T ${x.hh}–${x.ha}` : ""}</td><td><span class="form"><i class={r}>{r}</i></span></td></tr>;
       })}</tbody></table></div> : <p class="empty">Nessuna partita precedente.</p>}
     </Card>
   );
@@ -221,7 +277,7 @@ function KeyPoints({ m, fc }: { m: M; fc: Forecast | null }) {
   const s = getStore();
   const lgs = useMemo(() => minuteLeagues(s.matches), [s.matches]);
   const list = leagueAll(m.lg);
-  const pts = matchInsights(m, fc, list, { h: teamName(m.h), a: teamName(m.a) }, lgs);
+  const pts = matchInsights(m, fc, list, { h: teamName(m.h), a: teamName(m.a) }, lgs, h2h(s.matches, m.h, m.a, m.d));
   if (!pts.length) return null;
   return (
     <Card title="Punti chiave">

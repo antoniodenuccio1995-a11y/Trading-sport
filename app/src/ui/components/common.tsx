@@ -1,4 +1,4 @@
-import type { ComponentChildren } from "preact";
+import type { ComponentChildren, JSX } from "preact";
 import { useEffect, useState } from "preact/hooks";
 import { getStore, leagueName, subscribe, teamName } from "../../data/store";
 import { href } from "../router";
@@ -53,9 +53,9 @@ export function Tabs({ tabs, active, link }: { tabs: [string, string][]; active:
   return <nav class="tabs" role="tablist">{tabs.map(([k, t]) => <a key={k} role="tab" aria-selected={k === active} class={k === active ? "on" : ""} href={link(k)}>{t}</a>)}</nav>;
 }
 
-export function Card({ title, children, flush, right }: { title?: ComponentChildren; children: ComponentChildren; flush?: boolean; right?: ComponentChildren }) {
+export function Card({ title, children, flush, right, id }: { title?: ComponentChildren; children: ComponentChildren; flush?: boolean; right?: ComponentChildren; id?: string }) {
   return (
-    <section class={`card${flush ? " flush" : ""}`}>
+    <section class={`card${flush ? " flush" : ""}`} id={id}>
       {title && (flush ? <div class="card-h">{title}<span class="spacer" />{right}</div> : <div class="row" style="margin-bottom:10px"><h2 style="margin:0">{title}</h2><span class="spacer" />{right}</div>)}
       {children}
     </section>
@@ -71,4 +71,74 @@ export function useSort<K extends string>(initial: K, desc = true): [K, boolean,
   const [key, setKey] = useState<K>(initial);
   const [d, setD] = useState(desc);
   return [key, d, (k: K) => { if (k === key) setD(!d); else { setKey(k); setD(true); } }];
+}
+
+/** "2,5" o "2.5" → 2.5; testo vuoto o non numerico → null. */
+export function parseDecimal(s: string): number | null {
+  const t = s.trim().replace(/\s/g, "").replace(",", ".");
+  if (t === "" || t === "." || t === "-") return null;
+  const n = Number(t);
+  return Number.isFinite(n) ? n : null;
+}
+const showDecimal = (n: number | null | undefined) => (n === null || n === undefined || !Number.isFinite(n) ? "" : String(n).replace(".", ","));
+
+/**
+ * Campo per numeri con la virgola (quote, importi, percentuali). Lascia il testo com'è mentre si scrive
+ * ("1," a metà resta "1,") e passa il numero; accetta virgola o punto. Tastiera numerica con il separatore sul telefono.
+ */
+export function DecimalInput({ value, onValue, ...rest }: { value: number | null | undefined; onValue: (n: number | null) => void }
+  & Omit<JSX.InputHTMLAttributes<HTMLInputElement>, "value" | "onInput" | "type" | "inputMode">) {
+  const [text, setText] = useState(() => showDecimal(value));
+  // se il valore cambia da fuori (es. modulo riempito da una partita) il testo si allinea
+  useEffect(() => {
+    const p = parseDecimal(text);
+    if (p === value || (p === null && !value)) return;
+    setText(showDecimal(value));
+  }, [value]);
+  return (
+    <input {...rest} type="text" inputMode="decimal" autoComplete="off" value={text}
+      onInput={(e) => {
+        const v = (e.target as HTMLInputElement).value.replace(/[^0-9.,\-\s]/g, "");
+        setText(v);
+        onValue(parseDecimal(v));
+      }} />
+  );
+}
+
+/** Elenco a pagine: torna alla prima pagina quando cambia `resetKey` (filtri) e non esce mai dall'ultima. */
+export function usePaged<T>(list: T[], size: number, resetKey: string) {
+  const [page, setPage] = useState(0);
+  useEffect(() => setPage(0), [resetKey, size]);
+  const pages = Math.max(1, Math.ceil(list.length / size));
+  const p = Math.min(page, pages - 1);
+  return { page: p, pages, setPage, slice: list.slice(p * size, p * size + size) };
+}
+
+const SIZES = [20, 50, 100];
+/** Pulsanti di pagina sotto un elenco, con la scelta di quante righe vedere. */
+export function Pager({ page, pages, total, size, onPage, onSize, label = "righe" }: {
+  page: number; pages: number; total: number; size: number; onPage: (p: number) => void; onSize?: (n: number) => void; label?: string;
+}) {
+  if (total <= SIZES[0] && !onSize) return null;
+  const from = total ? page * size + 1 : 0, to = Math.min(total, (page + 1) * size);
+  return (
+    <nav class="pager" aria-label="Pagine">
+      {pages > 1 && <>
+        <button type="button" class="btn" disabled={page === 0} onClick={() => onPage(0)} aria-label="Prima pagina">«</button>
+        <button type="button" class="btn" disabled={page === 0} onClick={() => onPage(page - 1)}>‹ Prec.</button>
+      </>}
+      <span class="pager-info">{from}–{to} di {total}{pages > 1 && <small> · pagina {page + 1} di {pages}</small>}</span>
+      {pages > 1 && <>
+        <button type="button" class="btn" disabled={page >= pages - 1} onClick={() => onPage(page + 1)}>Succ. ›</button>
+        <button type="button" class="btn" disabled={page >= pages - 1} onClick={() => onPage(pages - 1)} aria-label="Ultima pagina">»</button>
+      </>}
+      {onSize && (
+        <label class="pager-size">
+          <select class="input slim" value={size} onChange={(e) => onSize(Number((e.target as HTMLSelectElement).value))} aria-label={`${label} per pagina`}>
+            {SIZES.map((n) => <option key={n} value={n}>{n} per pagina</option>)}
+          </select>
+        </label>
+      )}
+    </nav>
+  );
 }

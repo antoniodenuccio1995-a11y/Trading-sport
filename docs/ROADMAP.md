@@ -1,6 +1,6 @@
 # Roadmap · Trading Analytics
 
-Aggiornata al 23 novembre 2026 (versione 1.6). Ordine = priorità proposta; si cambia in qualsiasi momento.
+Aggiornata al 27 novembre 2026 (versione 1.7). Ordine = priorità proposta; si cambia in qualsiasi momento.
 
 ## Fatto
 
@@ -14,6 +14,13 @@ Aggiornata al 23 novembre 2026 (versione 1.6). Ordine = priorità proposta; si c
 | 1.4 | Chiusura parziale dei trade, righe partite "Casa vs Ospite", 2. Bundesliga |
 | 1.5 | Temi a tema calcio (Notturna, Diurna, Azzurri, Classica) con il campo sullo sfondo, minuti dei gol, punti chiave della partita |
 | 1.6 | Profilo a esagono delle squadre, grafici a ciambella, movimenti di quota (apertura → chiusura, storico delle rilevazioni, studio "quando la quota si muove") |
+| 1.7 | Chi ha segnato e punteggio dopo ogni gol nella linea dei gol (Germania completa, altri campionati quando è certo), forma con punteggi casa–ospite, riepilogo degli scontri diretti |
+| 1.7.1 | Controllo di tutte le percentuali sui dati reali; modello tarato per Over/Under, GG e 1° tempo |
+| 1.7.2 | Pulsante "Installa l'app" (Android, computer, iPhone con i passaggi) |
+| 1.7.3 | Terzo aggiornamento automatico di notte; dati nuovi e avviso di nuova versione anche con l'app aperta |
+| 1.7.4 | Corretti i decimali (virgola) nei campi del registro trade e delle impostazioni |
+| 1.8 | Registro a pagine con filtri sempre visibili e tabelle cliccabili; control room nell'Area personale (oggi, andamento giornaliero, disciplina, capitale) |
+| 1.9 | Statistiche in gruppi con Over fino a 6,5 e nuove voci; vista a barre casa contro ospite, scala degli Over, segnali (forma relativa, SoTR, PDO, serie in corso) |
 
 ## Prossimi passi
 
@@ -29,6 +36,14 @@ Oggi le quote arrivano da football-data (medie e chiusura, aggiornate a giorni a
 - **The Odds API**: piano gratuito (500 richieste al mese), include le quote Betfair Exchange europee e i principali bookmaker. Serve una chiave gratuita, da salvare tra i segreti di Supabase (mai nel codice).
 - Con le quote automatiche: confronto modello/mercato già compilato, CLV calcolato da solo sui trade, storico dei movimenti di quota.
 
+### 1c. Risultati in diretta
+Punteggio e minuto nella lista partite e nella pagina della partita, avviso a ogni gol, e **probabilità in diretta** dal modello (es. "0-0 al 60': Over 2,5 al X%") da confrontare con la quota dell'exchange. Il server interroga la fonte negli orari delle partite e salva lo stato; l'app lo legge (la chiave della fonte resta sul server).
+- **Prova gratuita**: API-Football, piano gratuito (100 richieste al giorno): aggiornamento ogni 10–15 minuti sui campionati preferiti. Per la sola Germania anche OpenLigaDB (gratuito, aggiornato da volontari).
+- **Diretta vera**: API-Football Pro (circa 15–19 $/mese, prezzi da confermare sul sito ufficiale): aggiornamento ogni minuto su tutti i campionati, con gol, marcatori e cartellini. Effetti collaterali utili: risultati pronti a fine partita (oggi 1–3 giorni di ritardo) e chi ha segnato per tutti i campionati.
+- È lo stesso fornitore con licenza commerciale previsto per la vendita (`VENDERE.md`): per un prodotto venduto non costa in più.
+- Da escludere: copiare i dati da siti come Diretta, Flashscore o Sofascore (vietato dalle loro condizioni e protetto come banca dati).
+- Lavoro stimato: 3–5 giorni per la diretta, 1–2 giorni in più per le probabilità in diretta. Cosa serve da te: registrazione su API-Football e chiave salvata in modo sicuro su Supabase.
+
 ### 2. Scanner delle occasioni
 Ogni giorno, le partite in cui modello e quote si discostano oltre una soglia scelta da te, ordinate per differenza. Usa le stesse regole dei "Punti chiave", su tutte le partite.
 
@@ -42,24 +57,36 @@ Una regola (es. "Over 2,5 quando entrambe hanno almeno il 60% di Over") provata 
 Messaggi gratuiti con un bot: trade da chiudere, occasioni dello scanner, limite di perdita giornaliero raggiunto. Serve creare un bot (2 minuti con @BotFather) e salvare il token tra i segreti di Supabase.
 
 ### 6. Minuti dei gol per squadra (Germania)
-OpenLigaDB (gratuito) ha per Bundesliga e 2. Bundesliga anche chi ha segnato e lo storico delle stagioni passate; Open Matchday ha un file con ogni gol e il punteggio dopo il gol (quindi chi ha segnato) per la stagione in corso. Con questi: gol fatti e subiti per fascia, per squadra.
+Chi ha segnato ora arriva per la stagione in corso (versione 1.7) e si vede nella linea dei gol. Manca il passo successivo: gol **fatti e subiti** per fascia di minuti, per squadra, e lo storico delle stagioni passate (OpenLigaDB, gratuito, lo ha per la Germania).
 
 ### 7. Il tuo modo di fare trading
-Dove guadagni e dove perdi: fasce di quota, back contro lay, giorni, campionati, minuto di ingresso. Stake suggerito con Kelly frazionato dentro i limiti di capitale.
+Fatto nella v1.8 (control room): giorni, giorni della settimana, campionati, strategie, mercati, back contro lay, disciplina. Manca: fasce di quota, minuto di ingresso, stake suggerito con Kelly frazionato dentro i limiti di capitale.
+
+### 7b. Disciplina: piano di uscita e freno anti-revenge
+- Nel modulo del trade: obiettivo, stop e minuto massimo scritti prima di entrare; alla chiusura "piano rispettato sì/no", con il confronto dei risultati.
+- Dopo un trade perso, "Nuovo trade" chiede una pausa (30 minuti) e la domanda "se oggi fossi a zero, lo faresti?"; raggiunto il limite giornaliero, conferma esplicita per continuare.
 
 ### 8. Report mensile su Google Sheets
 Il registro del mese esportato da solo in un foglio Google (collegamento già disponibile).
 
 ### 9. Modello più completo
 Peso maggiore alle ultime partite (forma), forza degli avversari affrontati, comparatore libero tra due squadre qualsiasi.
+- **Rating π (pi-rating)** di Constantinou e Fenton (2013): forza di ogni squadra in casa e fuori aggiornata dopo ogni partita con il margine di gol; negli studi degli autori batte l'Elo e anche le quote in alcune stagioni. Da provare sul nostro storico con la stessa verifica fatta per il modello (taratura sulle stagioni passate) prima di mostrarlo come indicatore.
+- **Punti quando segna per prima / quando va sotto** (come SoccerSTATS): possibile oggi solo per Bundesliga e 2. Bundesliga, dove sappiamo chi ha segnato ogni gol.
+- **xG (gol attesi)**: è l'indicatore più usato, ma nessuna fonte gratuita lo dà per tutti i nostri campionati; arriverebbe con un fornitore dati a pagamento.
 
 ### 10. Altri campionati
 Seconda divisione olandese (solo stagione in corso, senza storico). Già predisposti e attivabili: Belgio, Turchia, Grecia, Scozia.
+
+### 10b. App negli store
+Passo 2: Google Play Store impacchettando l'app web (Trusted Web Activity, stesso codice). Serve un account sviluppatore Google e una verifica delle regole sulle app legate alle scommesse. Passo 3, più avanti: App Store di Apple, solo con funzioni del telefono (notifiche) e abbonati.
 
 ### 11. Prodotto vendibile
 Piano completo in [VENDERE.md](VENDERE.md): dati con licenza commerciale, stemmi, licenza Betfair, regole sulla pubblicità del gioco, progetto separato, abbonamenti.
 
 ## Limiti noti
-- Minuti dei gol: solo stagione in corso; completi per Bundesliga e 2. Bundesliga, parziali per Serie A, Premier, Liga, Ligue 1 e Champions, assenti altrove.
+- Classifica: a parità di punti non si applicano gli scontri diretti (Serie A, Liga) e le penalizzazioni in punti non sono gestite (es. Juventus 2022/23, −10). Si possono aggiungere con un elenco verificato delle penalizzazioni.
+- Modello: sul GG non fa meglio della media del campionato; per gli altri mercati è tarato sullo storico (vedi ARCHITETTURA, v1.7.1).
+- Minuti dei gol: solo stagione in corso; completi, con squadra e marcatore, per Bundesliga e 2. Bundesliga; parziali e senza squadra per Serie A, Premier, Liga, Ligue 1 e Champions; assenti altrove.
 - Le fonti gratuite pubblicano i risultati con 1–3 giorni di ritardo.
 - Champions League e campionato croato: solo stagione in corso.

@@ -31,9 +31,9 @@ Misure (Chromium, archivio di 28.383 partite dal backup del 6/11):
 
 ## Aggiornamento automatico (ora italiana d'inverno)
 
-- 07:30–07:45 e 18:30–18:45: un campionato al minuto (`ta-sync-lg-<codice>`), risultati e calendario della stagione corrente. Uno alla volta perché le Edge Functions gratuite non reggono 16 richieste contemporanee.
-- 07:50 e 18:50: quote pre-partita da `fixtures.csv` di football-data.
-- 07:55 e 18:55: pubblicazione delle stagioni modificate.
+- 01:30–01:46, 07:30–07:46 e 18:30–18:46 (00:30, 06:30 e 17:30 UTC; il giro di notte dalla v1.7.3, migrazione `20261128120000_ta_cron_night.sql`): un campionato al minuto (`ta-sync-lg-<codice>`), risultati e calendario della stagione corrente. Uno alla volta perché le Edge Functions gratuite non reggono 16 richieste contemporanee.
+- 01:50, 07:50 e 18:50: quote pre-partita da `fixtures.csv` di football-data.
+- 01:55, 07:55 e 18:55: pubblicazione delle stagioni modificate.
 
 Il registro è nella tabella `ta_sync_runs` e nella pagina **Stato dei dati** dell'app.
 
@@ -41,7 +41,7 @@ Il registro è nella tabella `ta_sync_runs` e nella pagina **Stato dei dati** de
 
 Supabase mette in pausa i progetti gratuiti senza attività sul database per 7 giorni. Tre protezioni indipendenti:
 
-1. gli aggiornamenti automatici scrivono nel database due volte al giorno (`pg_cron` conta come attività);
+1. gli aggiornamenti automatici scrivono nel database tre volte al giorno (`pg_cron` conta come attività);
 2. il job `ta-heartbeat` scrive ogni giorno in `ta_meta` alle 13:07 (ora italiana);
 3. il workflow GitHub `Supabase attivo` legge dal database ogni giorno dall'esterno.
 
@@ -124,10 +124,45 @@ select public.ta_call_sync('{"mode":"publish"}'::jsonb);
 - **Movimenti di quota** (`stats/moves.ts`, `sections/OddsMoves.tsx`): apertura → chiusura per 1X2 e Over/Under 2,5 con probabilità senza margine; storico delle rilevazioni per le partite da giocare letto via REST dalla tabella pubblica `ta_odds_hist`, riempita da un trigger su `ta_matches` a ogni cambio di quota (migrazione `20261123120000_ta_odds_history.sql`); scheda "Movimenti quote" nel campionato con lo studio per fasce di movimento.
 - Corretto il "vs" nella lista partite (la classe `vs` della testata lo trasformava in una griglia).
 
+### v1.7
+- **Chi ha segnato**: dal file `goals_<stagione>.csv` di Open Matchday (punteggio dopo ogni gol e marcatore) `goalsByMatch` e `withGoalSides` in `parse.ts` ricavano la squadra di ogni gol; `goal_min` diventa per esempio `"5a,22h,27h,62h"` (h casa, a ospite) e la nuova colonna `goal_by` tiene i marcatori separati da `|` (migrazione `20261127120000_ta_goal_sides.sql`; `ta_ingest` preferisce i minuti con la squadra, `ta_snapshot` pubblica `gb`). Si usano solo se tornano con il risultato finale; oggi complete per Bundesliga e 2. Bundesliga. Dove la fonte non dà la squadra, `goalTimes` (`stats/minutes.ts`) la ricava solo quando è certa: in un tempo in cui ha segnato una sola squadra (risultato all'intervallo e finale).
+- **Linea dei gol** (`GoalTimeline`): gol della casa sopra la linea e dell'ospite sotto, nei colori delle due squadre; tabellino a due colonne con punteggio dopo ogni gol e marcatore; gol senza squadra in grigio, con una nota.
+- **Forma**: le ultime 10 partite mostrano il punteggio nell'ordine casa–ospite (prima era dal punto di vista della squadra e sembrava invertito), con la squadra analizzata in grassetto.
+- **Scontri diretti** (`stats/h2h.ts`): riepilogo degli ultimi precedenti (vittorie, pareggi, gol medi, Over 2,5, entrambe a segno, gol nel 1° tempo, precedenti con le squadre nello stesso campo) e, con almeno 4–5 precedenti e uno schema netto, un punto chiave.
+
+### v1.7.1 · controllo delle percentuali
+- **Ricalcolo indipendente** sui dati reali (Serie A, Premier League, Liga, stagioni 2021/22–2025/26, 5.700 partite): esiti, gol, Over/Under, GG, porta inviolata, primo e secondo tempo, punti in classifica e scontri diretti coincidono con l'app per ogni squadra, in totale, in casa e in trasferta.
+- **Corretto**: nella tabella "Gol per tempo, squadra per squadra" del campionato, vista Totale, la riga "Media campionato" mostrava il doppio delle partite.
+- **Taratura del modello** (`stats/poisson.ts`), misurata su 4.520 partite (stagioni 2022/23–2025/26, solo dati precedenti a ogni partita): l'1X2 era già ben tarato; Over/Under, GG e gol nel 1° tempo erano troppo estremi (Over 2,5 dato al 74% usciva il 63%, dato al 26% usciva il 37%) e non facevano meglio della media del campionato. Ora il totale dei gol attesi è avvicinato a metà strada verso la media del campionato (anche per i singoli tempi) e i risultati bassi hanno la correzione di Dixon-Coles (rho −0,1). Verifica sulle stagioni 2024/25–2025/26, non usate per regolare: tutte le fasce entro pochi punti dalla realtà e punteggio di Brier migliore della media del campionato su 1X2, Over 1,5/2,5/3,5 e 1° tempo; sul GG il modello resta pari alla media del campionato (nessun vantaggio).
+- **Limiti della classifica** (invariati): a parità di punti si usano differenza reti e gol fatti, non gli scontri diretti; le penalizzazioni in punti non sono applicate.
+
+### v1.7.2 · installazione
+- **Installa l'app** (`ui/components/Install.tsx`): pulsante nella barra laterale e avviso nella pagina delle partite ("Non ora" lo nasconde per 30 giorni). Su Chrome, Edge e Samsung Internet apre la finestra di installazione del browser (evento `beforeinstallprompt`); su iPhone/iPad e Safari per Mac mostra i passaggi (Condividi → Aggiungi alla schermata Home; File → Aggiungi al Dock). Nascosto se l'app è già installata, se il browser non può installarla o nel file unico.
+- Manifest con `id`, descrizione e categorie. Service worker: in cache solo la pagina dell'app, non le altre pagine pubblicate sullo stesso sito (cache `ta-shell-v2`).
+
+### v1.7.3 · aggiornamenti
+- **Giro notturno**: terzo aggiornamento automatico alle 00:30 UTC (01:30 italiane d'inverno), dopo le partite serali.
+- **Dati con l'app aperta** (`watchFreshness` in `data/store.ts`): il manifest si ricontrolla quando l'app torna in primo piano e ogni 30 minuti mentre è visibile; si scarica solo se è cambiato. `fromNetwork` non ricostruisce più l'archivio se i dati in memoria sono già gli ultimi.
+- **Nuova versione** (`ui/components/UpdateNotice.tsx`): con le stesse regole si confronta il file principale della pagina pubblicata con quello in uso; se è diverso compare l'avviso "Nuova versione disponibile · Aggiorna" (ricarica la pagina dopo averne rinfrescato la copia del browser). Non attivo nel file unico.
+
+### v1.7.4 · numeri con la virgola
+- Corretto: nei campi numerici del registro (quota, stake, commissione, quota di chiusura), nelle impostazioni del capitale e nella commissione del confronto con il mercato non si riuscivano a scrivere i decimali, perché il testo veniva convertito in numero a ogni tasto ("2," diventava "2"). Nuovo campo `DecimalInput` (`ui/components/common.tsx`): tiene il testo come scritto, accetta virgola o punto, tastiera numerica con separatore sul telefono.
+
+### v1.8 · registro ordinato e control room
+- **Registro trade** (`ui/pages/Trades.tsx`), nuovo ordine: azioni; striscia di oggi con semaforo del limite giornaliero (e invito alla pausa se l'ultimo trade è in perdita); trade da chiudere; filtri (periodi a pulsanti, con Oggi e Ieri; campionato, strategia, mercato, esito, lato, tipo e ricerca in un pannello); numeri chiave; elenco a pagine (20/50/100, `Pager` e `usePaged` in `components/common.tsx`) con i filtri attivi come etichette rimovibili; grafico del profitto; tabelle per strategia, mercato, campionato e lato con barra del risultato. Toccando una riga delle tabelle l'elenco mostra solo quei trade. Link `#/registro?giorno=aaaa-mm-gg` (e `lg`, `st`, `mk`) per arrivare già filtrati. Sul telefono ogni trade è una scheda (partita, mercato, quota e puntata; sotto esito, risultato e azioni).
+- **Control room** (`sections/ControlRoom.tsx`, calcoli in `data/control.ts`, solo trade reali): oggi (semaforo, risultato, perdita ancora possibile, stake e capitale); andamento giornaliero (barre per giorno, 30/90 giorni o tutto; giorni in attivo, media, giorno migliore e peggiore); giorno per giorno a pagine con i segnali (oltre il limite, trade dopo una perdita, rischio alzato) e link al registro filtrato; disciplina (trade aperti subito dopo una perdita a confronto con gli altri, giorni oltre il limite, giorni con molti trade, serie); settimana/mese/anno; giorni della settimana; capitale (attuale, massimo, distanza dal massimo). L'ordine dei trade nella giornata usa il calcio d'inizio della partita collegata, altrimenti il momento di inserimento.
+
+### v1.9 · statistiche più complete e vista a barre
+- **Nuove statistiche** (`stats/team.ts`): Over 4,5, 5,5 e 6,5; segna almeno 2 gol, subisce almeno 2 gol; GG + Over 2,5; vince a porta inviolata; vince con 2+ gol di scarto; finite 0-0; GG nel 1° tempo; segna in entrambi i tempi; tiri totali; corner e gialli totali.
+- **Elenco unico in gruppi** (`ui/sections/metrics.ts`: Risultati, Gol, Scala degli Over, Primo e secondo tempo, Gioco), usato da tabelle e vista a barre. Colori a soglia solo sulle voci intorno al 50% (sulle voci rare, come l'Over 5,5, sarebbero fuorvianti).
+- **Indicatori** (`stats/indicators.ts`): forma relativa (punti a partita nelle ultime 8 contro tutto il periodo, come SoccerSTATS), quota dei tiri in porta (SoTR), indice di fortuna (PDO: gol sui tiri in porta + parate × 1000), serie in corso (risultati utili, vittorie, senza vincere, Over/Under 2,5, GG, a segno, porta inviolata, senza segnare).
+- **Vista a barre** (`ui/sections/Compare.tsx`), scheda Statistiche della partita con "Grafico / Tabella": barre affiancate casa contro ospite per ogni voce, con la media del campionato come tacca e il lato migliore più acceso (nessun lato migliore per Over, GG e totali); scala degli Over a colonne verticali (0,5 → 6,5) con la media del campionato; segnali delle due squadre. Segnali anche nella pagina della squadra.
+- v1.9.1: valori delle squadre tutti con lo stesso stile (il lato migliore è indicato solo dalla barra più accesa); la media del campionato è scritta sopra la stanghetta e, nella scala degli Over, sotto ogni soglia.
+
 ## Cosa manca (prossime fasi)
 
 - Scanner dei mercati, strategie e backtest, validazione cronologica.
 - Sezione Temi con scelta dei colori: i colori sono già variabili CSS e ora si possono scegliere chiaro, scuro o automatico.
 - Scanner dei mercati, giudizi 0–100, diario di prova, registro automatico delle previsioni, comparatore libero tra due squadre, forza degli avversari affrontati.
-- Minuti dei gol: tabella `ta_goal_events` predisposta, nessuna fonte collegata per scelta.
+- Minuti dei gol: chi ha segnato c'è solo per Bundesliga e 2. Bundesliga (stagione in corso); la tabella `ta_goal_events` resta predisposta ma non usata.
 - Champions League e HNL hanno solo la stagione in corso: Open Matchday non ha lo storico e football-data non le copre.
