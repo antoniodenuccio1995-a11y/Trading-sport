@@ -20,6 +20,7 @@ Aggiornata al 27 novembre 2026 (versione 1.7). Ordine = priorità proposta; si c
 | 1.7.3 | Terzo aggiornamento automatico di notte; dati nuovi e avviso di nuova versione anche con l'app aperta |
 | 1.7.4 | Corretti i decimali (virgola) nei campi del registro trade e delle impostazioni |
 | 1.8 | Registro a pagine con filtri sempre visibili e tabelle cliccabili; control room nell'Area personale (oggi, andamento giornaliero, disciplina, capitale) |
+| 1.9 | Statistiche in gruppi con Over fino a 6,5 e nuove voci; vista a barre casa contro ospite, scala degli Over, segnali (forma relativa, SoTR, PDO, serie in corso) |
 
 ## Prossimi passi
 
@@ -70,6 +71,9 @@ Il registro del mese esportato da solo in un foglio Google (collegamento già di
 
 ### 9. Modello più completo
 Peso maggiore alle ultime partite (forma), forza degli avversari affrontati, comparatore libero tra due squadre qualsiasi.
+- **Rating π (pi-rating)** di Constantinou e Fenton (2013): forza di ogni squadra in casa e fuori aggiornata dopo ogni partita con il margine di gol; negli studi degli autori batte l'Elo e anche le quote in alcune stagioni. Da provare sul nostro storico con la stessa verifica fatta per il modello (taratura sulle stagioni passate) prima di mostrarlo come indicatore.
+- **Punti quando segna per prima / quando va sotto** (come SoccerSTATS): possibile oggi solo per Bundesliga e 2. Bundesliga, dove sappiamo chi ha segnato ogni gol.
+- **xG (gol attesi)**: è l'indicatore più usato, ma nessuna fonte gratuita lo dà per tutti i nostri campionati; arriverebbe con un fornitore dati a pagamento.
 
 ### 10. Altri campionati
 Seconda divisione olandese (solo stagione in corso, senza storico). Già predisposti e attivabili: Belgio, Turchia, Grecia, Scozia.

@@ -643,3 +643,58 @@ tr.over td { background: color-mix(in srgb, var(--neg) 6%, transparent); }
 .more-box[open] summary::before { content: "▾"; }
 .import-box { margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); }
 .import-box h3 { margin: 0 0 6px; font-size: 15px; }
+
+/* statistiche: gruppi nella tabella */
+.stat-t tr.grp th { background: var(--surface-2); color: var(--muted); font-size: 11.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; padding-top: 8px; padding-bottom: 6px; }
+.hint-i { color: var(--muted); cursor: help; font-size: 11px; }
+.stats-bar { flex-wrap: wrap; gap: 8px 12px; }
+
+/* vista a barre: casa contro ospite */
+.cmp-legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; color: var(--muted); margin-bottom: 8px; }
+.cmp-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 3px; }
+.sw.h { background: var(--c1); } .sw.a { background: var(--c2); }
+.sw.ref { width: 3px; height: 14px; border-radius: 1px; background: var(--text); opacity: .6; }
+.cmp { display: grid; gap: 16px; }
+.cmp-group h3 { margin: 0 0 6px; padding-bottom: 5px; border-bottom: 1px solid var(--line); font: 700 12px var(--font-display); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.cmp-row { display: grid; grid-template-columns: 58px minmax(0, 1fr) minmax(150px, 210px) minmax(0, 1fr) 58px; grid-template-areas: "vh tl lab tr va"; align-items: center; column-gap: 8px; min-height: 30px; }
+.cmp-v { grid-area: vh; text-align: right; font-variant-numeric: tabular-nums; font-size: 13.5px; color: var(--muted); }
+.cmp-v.a { grid-area: va; text-align: left; }
+.cmp-v.win { color: var(--text); font-weight: 700; }
+.cmp-label { grid-area: lab; text-align: center; font-size: 13px; line-height: 1.25; }
+.cmp-track { position: relative; height: 12px; border-radius: 6px; background: var(--surface-2); }
+.cmp-track.l { grid-area: tl; } .cmp-track.r { grid-area: tr; }
+.cmp-track .bar { position: absolute; top: 0; bottom: 0; border-radius: 6px; transition: width .3s ease; }
+.cmp-track.l .bar { right: 0; background: var(--c1); }
+.cmp-track.r .bar { left: 0; background: var(--c2); }
+.cmp-track .bar.dim { opacity: .42; }
+.cmp-track .tick { position: absolute; top: -3px; bottom: -3px; width: 2px; border-radius: 1px; background: var(--text); opacity: .55; }
+.cmp-track.l .tick { transform: translateX(50%); } .cmp-track.r .tick { transform: translateX(-50%); }
+@media (max-width: 600px) {
+  .cmp-row { grid-template-columns: 46px minmax(0, 1fr) minmax(0, 1fr) 46px; grid-template-areas: "lab lab lab lab" "vh tl tr va"; row-gap: 3px; padding: 4px 0; }
+  .cmp-label { font-size: 12.5px; color: var(--muted); }
+}
+@media (prefers-reduced-motion: reduce) { .cmp-track .bar { transition: none; } }
+
+/* scala degli Over */
+.ladder .col.h { fill: var(--c1); } .ladder .col.a { fill: var(--c2); }
+.ladder .ref-line { stroke: var(--text); stroke-width: 2; stroke-dasharray: 4 3; opacity: .7; }
+.ladder .val { font-size: 11px; fill: var(--text); font-variant-numeric: tabular-nums; }
+.ladder .xlab { font: 600 12.5px var(--font-display); fill: var(--text); }
+
+/* segnali: forma relativa, SoTR, PDO, serie in corso */
+.signals-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 700px) { .signals-grid { grid-template-columns: 1fr; } }
+.signals-box { border-left: 4px solid var(--c1); padding: 2px 0 2px 12px; }
+.signals-box.a { border-left-color: var(--c2); }
+.signals-box h3 { margin: 0 0 8px; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+.sig-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
+.sig-list li { display: grid; gap: 1px; line-height: 1.35; }
+.sig-list li b { font-size: 12px; color: var(--muted); font-weight: 600; }
+.sig-list small { color: var(--muted); }
+.warn-t { color: var(--warn); font-weight: 600; }
+.streaks { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.streak { font-size: 12.5px; padding: 4px 9px; border-radius: 999px; background: var(--surface-2); }
+.streak b { font-family: var(--font-display); font-size: 14px; margin-right: 2px; }
+.streak.good { background: var(--hm-4); color: var(--pos); }
+.streak.bad { background: var(--hm-1); color: var(--neg); }
