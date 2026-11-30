@@ -157,6 +157,7 @@ select public.ta_call_sync('{"mode":"publish"}'::jsonb);
 - **Elenco unico in gruppi** (`ui/sections/metrics.ts`: Risultati, Gol, Scala degli Over, Primo e secondo tempo, Gioco), usato da tabelle e vista a barre. Colori a soglia solo sulle voci intorno al 50% (sulle voci rare, come l'Over 5,5, sarebbero fuorvianti).
 - **Indicatori** (`stats/indicators.ts`): forma relativa (punti a partita nelle ultime 8 contro tutto il periodo, come SoccerSTATS), quota dei tiri in porta (SoTR), indice di fortuna (PDO: gol sui tiri in porta + parate × 1000), serie in corso (risultati utili, vittorie, senza vincere, Over/Under 2,5, GG, a segno, porta inviolata, senza segnare).
 - **Vista a barre** (`ui/sections/Compare.tsx`), scheda Statistiche della partita con "Grafico / Tabella": barre affiancate casa contro ospite per ogni voce, con la media del campionato come tacca e il lato migliore più acceso (nessun lato migliore per Over, GG e totali); scala degli Over a colonne verticali (0,5 → 6,5) con la media del campionato; segnali delle due squadre. Segnali anche nella pagina della squadra.
+- v1.9.1: valori delle squadre tutti con lo stesso stile (il lato migliore è indicato solo dalla barra più accesa); la media del campionato è scritta sopra la stanghetta e, nella scala degli Over, sotto ogni soglia.
 
 ## Cosa manca (prossime fasi)
 
