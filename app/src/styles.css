@@ -657,10 +657,9 @@ tr.over td { background: color-mix(in srgb, var(--neg) 6%, transparent); }
 .sw.ref { width: 3px; height: 14px; border-radius: 1px; background: var(--text); opacity: .6; }
 .cmp { display: grid; gap: 16px; }
 .cmp-group h3 { margin: 0 0 6px; padding-bottom: 5px; border-bottom: 1px solid var(--line); font: 700 12px var(--font-display); text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
-.cmp-row { display: grid; grid-template-columns: 58px minmax(0, 1fr) minmax(150px, 210px) minmax(0, 1fr) 58px; grid-template-areas: "vh tl lab tr va"; align-items: center; column-gap: 8px; min-height: 30px; }
-.cmp-v { grid-area: vh; text-align: right; font-variant-numeric: tabular-nums; font-size: 13.5px; color: var(--muted); }
+.cmp-row { display: grid; grid-template-columns: 58px minmax(0, 1fr) minmax(150px, 210px) minmax(0, 1fr) 58px; grid-template-areas: "vh tl lab tr va"; align-items: center; column-gap: 8px; padding: 15px 0 3px; }
+.cmp-v { grid-area: vh; text-align: right; font-variant-numeric: tabular-nums; font-size: 13.5px; font-weight: 600; color: var(--text); }
 .cmp-v.a { grid-area: va; text-align: left; }
-.cmp-v.win { color: var(--text); font-weight: 700; }
 .cmp-label { grid-area: lab; text-align: center; font-size: 13px; line-height: 1.25; }
 .cmp-track { position: relative; height: 12px; border-radius: 6px; background: var(--surface-2); }
 .cmp-track.l { grid-area: tl; } .cmp-track.r { grid-area: tr; }
@@ -668,10 +667,12 @@ tr.over td { background: color-mix(in srgb, var(--neg) 6%, transparent); }
 .cmp-track.l .bar { right: 0; background: var(--c1); }
 .cmp-track.r .bar { left: 0; background: var(--c2); }
 .cmp-track .bar.dim { opacity: .42; }
-.cmp-track .tick { position: absolute; top: -3px; bottom: -3px; width: 2px; border-radius: 1px; background: var(--text); opacity: .55; }
+.cmp-track .tick { position: absolute; top: -3px; bottom: -3px; width: 2px; border-radius: 1px; background: color-mix(in srgb, var(--text) 60%, transparent); }
+.cmp-track .tick em { position: absolute; bottom: calc(100% + 1px); left: 50%; transform: translateX(-50%); font: 600 10.5px var(--font-body, inherit); font-style: normal; color: var(--muted); white-space: nowrap; line-height: 1; }
+.ref-num { font: 600 10.5px inherit; font-style: normal; color: var(--muted); margin-right: 4px; }
 .cmp-track.l .tick { transform: translateX(50%); } .cmp-track.r .tick { transform: translateX(-50%); }
 @media (max-width: 600px) {
-  .cmp-row { grid-template-columns: 46px minmax(0, 1fr) minmax(0, 1fr) 46px; grid-template-areas: "lab lab lab lab" "vh tl tr va"; row-gap: 3px; padding: 4px 0; }
+  .cmp-row { grid-template-columns: 46px minmax(0, 1fr) minmax(0, 1fr) 46px; grid-template-areas: "lab lab lab lab" "vh tl tr va"; row-gap: 19px; padding: 8px 0 4px; }
   .cmp-label { font-size: 12.5px; color: var(--muted); }
 }
 @media (prefers-reduced-motion: reduce) { .cmp-track .bar { transition: none; } }
@@ -681,6 +682,7 @@ tr.over td { background: color-mix(in srgb, var(--neg) 6%, transparent); }
 .ladder .ref-line { stroke: var(--text); stroke-width: 2; stroke-dasharray: 4 3; opacity: .7; }
 .ladder .val { font-size: 11px; fill: var(--text); font-variant-numeric: tabular-nums; }
 .ladder .xlab { font: 600 12.5px var(--font-display); fill: var(--text); }
+.ladder .xref { font-size: 10.5px; fill: var(--muted); }
 
 /* segnali: forma relativa, SoTR, PDO, serie in corso */
 .signals-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }

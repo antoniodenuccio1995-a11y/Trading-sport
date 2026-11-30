@@ -14,7 +14,7 @@ const OVERS = ["Over 0,5", "Over 1,5", "Over 2,5", "Over 3,5", "Over 4,5", "Over
 export function CompareLegend({ home, away, refLabel = "media del campionato" }: { home: string; away: string; refLabel?: string }) {
   return (
     <div class="cmp-legend">
-      <span><i class="sw h" />{home}</span><span><i class="sw a" />{away}</span><span><i class="sw ref" />{refLabel}</span>
+      <span><i class="sw h" />{home}</span><span><i class="sw a" />{away}</span><span><i class="sw ref" /><em class="ref-num">45%</em>{refLabel}: il numero sulla stanghetta</span>
     </div>
   );
 }
@@ -44,17 +44,17 @@ function Row({ m, h, a, rh, ra }: { m: Metric; h: number | null; a: number | nul
   const best = !m.heat || m.neutral || NEUTRAL.test(m.label) || h === null || a === null || Math.abs(h - a) < (m.unit === "pct" ? 1 : 0.05) ? 0 : (m.heat === "up") === (h > a) ? 1 : 2;
   return (
     <div class="cmp-row" title={m.hint}>
-      <span class={`cmp-v h${best === 1 ? " win" : ""}`}>{fmtMetric(m, h)}</span>
+      <span class="cmp-v h">{fmtMetric(m, h)}</span>
       <span class="cmp-track l" aria-hidden="true">
         <i class={`bar h${best === 2 ? " dim" : ""}`} style={`width:${w(h)}%`} />
-        {rh !== null && <b class="tick" style={`right:${w(rh)}%`} />}
+        {rh !== null && <b class="tick" style={`right:${w(rh)}%`}><em>{fmtMetric(m, rh)}</em></b>}
       </span>
       <span class="cmp-label">{m.label}</span>
       <span class="cmp-track r" aria-hidden="true">
         <i class={`bar a${best === 1 ? " dim" : ""}`} style={`width:${w(a)}%`} />
-        {ra !== null && <b class="tick" style={`left:${w(ra)}%`} />}
+        {ra !== null && <b class="tick" style={`left:${w(ra)}%`}><em>{fmtMetric(m, ra)}</em></b>}
       </span>
-      <span class={`cmp-v a${best === 2 ? " win" : ""}`}>{fmtMetric(m, a)}</span>
+      <span class="cmp-v a">{fmtMetric(m, a)}</span>
     </div>
   );
 }
@@ -63,7 +63,7 @@ function Row({ m, h, a, rh, ra }: { m: Metric; h: number | null; a: number | nul
 export function OverLadder({ home, away, league, names }: { home: Agg; away: Agg; league: Agg; names: [string, string] }) {
   const [box, W] = useChartWidth(820);
   const ms = GROUPS.find((g) => g.title === "Scala degli Over")!.rows.filter((m) => OVERS.includes(m.label));
-  const H = 230, m = { l: 34, r: 8, t: 18, b: 34 }, iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const H = 246, m = { l: 34, r: 8, t: 18, b: 50 }, iw = W - m.l - m.r, ih = H - m.t - m.b;
   const step = iw / ms.length, bw = Math.min(26, step * 0.32);
   const Y = (v: number) => m.t + ih - (ih * v) / 100;
   return (
@@ -79,7 +79,8 @@ export function OverLadder({ home, away, league, names }: { home: Agg; away: Agg
               {vr !== null && <line x1={cx - bw - 6} x2={cx + bw + 6} y1={Y(vr)} y2={Y(vr)} class="ref-line"><title>{`Media del campionato: ${Math.round(vr)}%`}</title></line>}
               {step > 52 && vh !== null && <text x={cx - bw / 2 - 1.5} y={Y(vh) - 4} text-anchor="middle" class="val">{Math.round(vh)}</text>}
               {step > 52 && va !== null && <text x={cx + bw / 2 + 1.5} y={Y(va) - 4} text-anchor="middle" class="val">{Math.round(va)}</text>}
-              <text x={cx} y={H - 14} text-anchor="middle" class="xlab">{mt.label.replace("Over ", "")}</text>
+              <text x={cx} y={H - 30} text-anchor="middle" class="xlab">{mt.label.replace("Over ", "")}</text>
+              {vr !== null && <text x={cx} y={H - 16} text-anchor="middle" class="xref">media {Math.round(vr)}%</text>}
             </g>
           );
         })}
