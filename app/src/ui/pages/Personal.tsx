@@ -1,6 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { extractPersonal, loadPersonal, supa, uploadPersonal, type Trade, type UserRow } from "../../data/personal";
 import { Card } from "../components/common";
+import { ControlRoom } from "../sections/ControlRoom";
 import { Login, useSession } from "../components/session";
 
 
@@ -9,7 +10,7 @@ export function Personal() {
   if (session === undefined) return <Card><p class="empty">Controllo dell'accesso…</p></Card>;
   return (
     <>
-      <div class="page-head"><h1>Area personale</h1><span class="sub">Trade, quote salvate e note: visibili solo a te.</span>
+      <div class="page-head"><h1>Area personale</h1><span class="sub">La tua control room: visibile solo a te.</span>
         {session && <><span class="spacer" /><span class="muted">{session.user.email}</span><button class="btn" type="button" onClick={async () => (await supa()).auth.signOut()}>Esci</button></>}
       </div>
       {session ? <Signed /> : <Login />}
@@ -27,12 +28,13 @@ function Signed() {
   return (
     <>
       {err && <div class="banner err">{err}</div>}
-      <ImportBackup onDone={reload} />
-      <Card title="Dati salvati">
-        {rows === null ? <p class="muted">Caricamento…</p> : rows.length === 0 ? <p class="muted">Nessun dato personale ancora. Importa il backup della v0.3 qui sopra.</p> :
-          <div class="tiles">{[...counts].map(([k, n]) => <div class="tile" key={k}><b>{n}</b><span>{LABELS[k] ?? k}</span></div>)}</div>}
-      </Card>
-      {trades.length > 0 && <Card title="Registro trade"><p style="margin:0">Hai {trades.length} trade salvati. <a class="btn primary" href="#/registro">Apri il registro trade →</a></p></Card>}
+      <ControlRoom />
+      <details class="card more-box">
+        <summary><b>Dati salvati e importazione</b><span class="muted">{rows === null ? "caricamento…" : `${rows.length} elementi${trades.length ? ` · ${trades.length} trade` : ""}`}</span></summary>
+        {rows === null ? <p class="muted">Caricamento…</p> : rows.length === 0 ? <p class="muted">Nessun dato personale ancora. Puoi importare il backup della v0.3 qui sotto.</p> :
+          <div class="tiles" style="margin-top:10px">{[...counts].map(([k, n]) => <div class="tile" key={k}><b>{n}</b><span>{LABELS[k] ?? k}</span></div>)}</div>}
+        <ImportBackup onDone={reload} />
+      </details>
     </>
   );
 }
@@ -57,11 +59,11 @@ function ImportBackup({ onDone }: { onDone: () => void }) {
     } catch (e) { setState({ msg: `Importazione non riuscita: ${(e as Error).message}`, busy: false }); }
   };
   return (
-    <Card title="Importa il backup della v0.3">
+    <div class="import-box"><h3>Importa il backup della v0.3</h3>
       <p class="muted" style="margin-top:0">Seleziona il file <code>backup_trading_analytics_….json</code>. Vengono letti solo trade, quote, previsioni, note, strategie e partite manuali; le partite dell'archivio sono già presenti e più complete. Puoi ripetere l'import: gli elementi con lo stesso identificativo vengono aggiornati, non duplicati.</p>
       <input type="file" accept=".json,application/json" disabled={state.busy} onChange={(e) => onFile((e.target as HTMLInputElement).files?.[0])} />
       {state.msg && <p class="note" role="status">{state.msg}</p>}
-    </Card>
+    </div>
   );
 }
 

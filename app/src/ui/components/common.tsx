@@ -53,9 +53,9 @@ export function Tabs({ tabs, active, link }: { tabs: [string, string][]; active:
   return <nav class="tabs" role="tablist">{tabs.map(([k, t]) => <a key={k} role="tab" aria-selected={k === active} class={k === active ? "on" : ""} href={link(k)}>{t}</a>)}</nav>;
 }
 
-export function Card({ title, children, flush, right }: { title?: ComponentChildren; children: ComponentChildren; flush?: boolean; right?: ComponentChildren }) {
+export function Card({ title, children, flush, right, id }: { title?: ComponentChildren; children: ComponentChildren; flush?: boolean; right?: ComponentChildren; id?: string }) {
   return (
-    <section class={`card${flush ? " flush" : ""}`}>
+    <section class={`card${flush ? " flush" : ""}`} id={id}>
       {title && (flush ? <div class="card-h">{title}<span class="spacer" />{right}</div> : <div class="row" style="margin-bottom:10px"><h2 style="margin:0">{title}</h2><span class="spacer" />{right}</div>)}
       {children}
     </section>
@@ -102,5 +102,43 @@ export function DecimalInput({ value, onValue, ...rest }: { value: number | null
         setText(v);
         onValue(parseDecimal(v));
       }} />
+  );
+}
+
+/** Elenco a pagine: torna alla prima pagina quando cambia `resetKey` (filtri) e non esce mai dall'ultima. */
+export function usePaged<T>(list: T[], size: number, resetKey: string) {
+  const [page, setPage] = useState(0);
+  useEffect(() => setPage(0), [resetKey, size]);
+  const pages = Math.max(1, Math.ceil(list.length / size));
+  const p = Math.min(page, pages - 1);
+  return { page: p, pages, setPage, slice: list.slice(p * size, p * size + size) };
+}
+
+const SIZES = [20, 50, 100];
+/** Pulsanti di pagina sotto un elenco, con la scelta di quante righe vedere. */
+export function Pager({ page, pages, total, size, onPage, onSize, label = "righe" }: {
+  page: number; pages: number; total: number; size: number; onPage: (p: number) => void; onSize?: (n: number) => void; label?: string;
+}) {
+  if (total <= SIZES[0] && !onSize) return null;
+  const from = total ? page * size + 1 : 0, to = Math.min(total, (page + 1) * size);
+  return (
+    <nav class="pager" aria-label="Pagine">
+      {pages > 1 && <>
+        <button type="button" class="btn" disabled={page === 0} onClick={() => onPage(0)} aria-label="Prima pagina">«</button>
+        <button type="button" class="btn" disabled={page === 0} onClick={() => onPage(page - 1)}>‹ Prec.</button>
+      </>}
+      <span class="pager-info">{from}–{to} di {total}{pages > 1 && <small> · pagina {page + 1} di {pages}</small>}</span>
+      {pages > 1 && <>
+        <button type="button" class="btn" disabled={page >= pages - 1} onClick={() => onPage(page + 1)}>Succ. ›</button>
+        <button type="button" class="btn" disabled={page >= pages - 1} onClick={() => onPage(pages - 1)} aria-label="Ultima pagina">»</button>
+      </>}
+      {onSize && (
+        <label class="pager-size">
+          <select class="input slim" value={size} onChange={(e) => onSize(Number((e.target as HTMLSelectElement).value))} aria-label={`${label} per pagina`}>
+            {SIZES.map((n) => <option key={n} value={n}>{n} per pagina</option>)}
+          </select>
+        </label>
+      )}
+    </nav>
   );
 }

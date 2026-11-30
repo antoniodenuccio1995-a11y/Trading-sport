@@ -123,18 +123,20 @@ export const NO_STRATEGY = "(senza strategia)";
 export const strategyOf = (t: Trade) => (t.st ?? "").trim() || NO_STRATEGY;
 export const marketOf = (t: Trade) => marketLabel(t.mkey, t.mk) || "—";
 
-export type Period = "all" | "7" | "30" | "month" | "year" | "custom";
+export type Period = "all" | "today" | "yday" | "7" | "30" | "month" | "year" | "custom";
 export interface TradeFilter {
   stato: "all" | "open" | "closed"; res: string; tipo: "" | "real" | "sim"; side: "" | "back" | "lay";
   lg: string; st: string; mk: string; per: Period; from: string; to: string; q: string;
 }
 export const NO_FILTER: TradeFilter = { stato: "all", res: "", tipo: "", side: "", lg: "", st: "", mk: "", per: "all", from: "", to: "", q: "" };
-export const PERIODS: [Period, string][] = [["all", "Tutto"], ["7", "Ultimi 7 giorni"], ["30", "Ultimi 30 giorni"], ["month", "Mese corrente"], ["year", "Anno corrente"], ["custom", "Date a scelta"]];
+export const PERIODS: [Period, string][] = [["all", "Tutto"], ["today", "Oggi"], ["yday", "Ieri"], ["7", "Ultimi 7 giorni"], ["30", "Ultimi 30 giorni"], ["month", "Mese corrente"], ["year", "Anno corrente"], ["custom", "Date a scelta"]];
 
 /** Intervallo di date (yyyy-mm-dd, estremi inclusi) del periodo; stringa vuota = nessun limite. */
 export function periodRange(f: Pick<TradeFilter, "per" | "from" | "to">, today: string): [string, string] {
   const back = (n: number) => new Date(Date.parse(`${today}T12:00:00Z`) - n * 86400000).toISOString().slice(0, 10);
   switch (f.per) {
+    case "today": return [today, today];
+    case "yday": return [back(1), back(1)];
     case "7": return [back(6), ""];
     case "30": return [back(29), ""];
     case "month": return [`${today.slice(0, 7)}-01`, ""];

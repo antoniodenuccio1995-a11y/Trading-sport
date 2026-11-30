@@ -9,14 +9,15 @@ import {
   type Trade, type TradeFilter, type TradeSettings,
 } from "../../data/trades";
 import { played } from "../../data/types";
+import { todayStatus } from "../../data/control";
 import { TeamBadge } from "../components/badge";
 import { Legend, PALETTE, useChartWidth } from "../components/charts";
-import { Card, DecimalInput, Seg, fmtOdd, usePref } from "../components/common";
+import { Card, DecimalInput, Pager, Seg, fmtOdd, usePaged, usePref } from "../components/common";
 import { Login, useSession } from "../components/session";
-import { href } from "../router";
+import { href, useRoute } from "../router";
 
 /** Percentuale con la virgola (0.123 → "12,3%"). */
-const pc = (v: number) => `${(v * 100).toFixed(1).replace(".", ",")}%`;
+const pc = (v: number) => `${v < 0 ? "−" : ""}${Math.abs(v * 100).toFixed(1).replace(".", ",")}%`;
 export const eur = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(2).replace(".", ",")} €`;
 const RES = RES_LABEL;
 
@@ -50,6 +51,14 @@ function Register() {
 
   const reload = () => loadTrades().then((r) => { setTrades(r.trades.map(enrich)); setSet(r.settings); }).catch((e) => setErr((e as Error).message));
   useEffect(() => { reload(); }, []);
+  // link da altre pagine (es. control room): #/registro?giorno=2026-11-28 oppure ?lg=…&st=…&mk=…
+  const route = useRoute(), qs = route.q.toString();
+  useEffect(() => {
+    const g = route.q.get("giorno"), p: Partial<TradeFilter> = {};
+    if (g && /^\d{4}-\d{2}-\d{2}$/.test(g)) Object.assign(p, { per: "custom", from: g, to: g });
+    for (const k of ["lg", "st", "mk"] as const) { const v = route.q.get(k); if (v) p[k] = v; }
+    if (Object.keys(p).length) setSaved({ ...NO_FILTER, ...p });
+  }, [qs]);
   const persist = async (t: Trade) => {
     try { const v = await saveTrade(t); setTrades((l) => [...(l ?? []).filter((x) => x.id !== v.id), v]); setErr(""); }
     catch (e) { setErr((e as Error).message); }
@@ -70,9 +79,22 @@ function Register() {
   const dd = maxDrawdown(tot);
   const nf = activeFilters(f);
   const toClose = all.filter((t) => tradePL(t) === null && suggestedResult(t));
-  const todayPL = all.filter((t) => t.d === today && !t.sim).reduce((s, t) => s + (tradePL(t) ?? 0), 0);
-  const stop = todayPL <= -(set.cap * set.dl) / 100;
   const opts = { lg: uniq(all.map((t) => t.lg)), st: uniq(all.map(strategyOf)), mk: uniq(all.map(marketOf)) };
+  const [size, setSize] = usePref<number>("trades.pageSize", 20);
+  const pg = usePaged(shown, size, JSON.stringify(f));
+  const jump = (id: string) => setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+  const openFilters = () => { setFOpen(true); jump("trade-filters"); };
+  const pick = (p: Partial<TradeFilter>) => { setF(p); jump("trade-list"); };
+  const iso = (d: string) => d.split("-").reverse().join("/");
+  const chips: [string, string, Partial<TradeFilter>][] = [];
+  if (f.per !== "all") chips.push(["per", f.per === "custom" ? (f.from && f.from === f.to ? `Giorno ${iso(f.from)}` : `${f.from ? `Dal ${iso(f.from)}` : ""}${f.to ? ` al ${iso(f.to)}` : ""}` || "Date a scelta") : PERIODS.find(([v]) => v === f.per)![1], { per: "all", from: "", to: "" }]);
+  if (f.res) chips.push(["res", `Esito: ${RES[f.res] ?? f.res}`, { res: "" }]);
+  if (f.tipo) chips.push(["tipo", f.tipo === "sim" ? "Solo simulati" : "Solo reali", { tipo: "" }]);
+  if (f.side) chips.push(["side", f.side === "lay" ? "Solo lay" : "Solo back", { side: "" }]);
+  if (f.lg) chips.push(["lg", `Campionato: ${f.lg}`, { lg: "" }]);
+  if (f.st) chips.push(["st", `Strategia: ${f.st}`, { st: "" }]);
+  if (f.mk) chips.push(["mk", `Mercato: ${f.mk}`, { mk: "" }]);
+  if (f.q) chips.push(["q", `Cerca: “${f.q}”`, { q: "" }]);
   const download = () => {
     const blob = new Blob(["\ufeff" + tradesCsv(shown)], { type: "text/csv;charset=utf-8" });
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = `registro_trade_${today}.csv`; a.click();
@@ -89,53 +111,30 @@ function Register() {
   );
 
   if (trades === null) return <Card><p class="empty">{err || "Caricamento del registro…"}</p></Card>;
+  const real = all.filter((t) => !t.sim), td = todayStatus(real, set, today);
+  const capNow = set.cap + summarize(real).pl;
+  const QUICK: [TradeFilter["per"], string][] = [["all", "Tutto"], ["today", "Oggi"], ["yday", "Ieri"], ["7", "7 giorni"], ["30", "30 giorni"], ["month", "Mese"], ["year", "Anno"], ["custom", "Date…"]];
+  const more = nf - (f.per !== "all" ? 1 : 0); // filtri attivi oltre al periodo
   return (
     <>
       {err && <div class="banner err">{err}</div>}
-      <div class="row" style="margin-bottom:12px">
+      <div class="reg-actions">
         <button class="btn primary" type="button" onClick={() => setEdit(newTrade(set))}>＋ Nuovo trade</button>
-        <button class="btn" type="button" onClick={() => setShowSet(!showSet)}>Capitale e limiti</button>
+        <button class="btn" type="button" aria-expanded={showSet} onClick={() => setShowSet(!showSet)}>Capitale e limiti</button>
         <button class="btn" type="button" disabled={!shown.length} onClick={download} title="Scarica le operazioni visibili (con i filtri attivi)">Esporta CSV</button>
-        <span class="spacer" />
-        <span class="muted">Aggiungi un trade anche dall'analisi partita, scheda "Panoramica e mercato".</span>
+        <a class="btn" href="#/personale">Control room →</a>
       </div>
+      <div class={`today-strip ${td.light}`} role="status">
+        <i class="light-dot" aria-hidden="true" />
+        <b>Oggi {eur(td.pl)}</b>
+        <span>{td.n} trade{td.open ? ` · ${td.open} aperti` : ""}</span>
+        <span class="ts-limit">{td.light === "stop" ? "Limite di perdita raggiunto: fermati per oggi" : `Puoi perdere ancora ${td.left.toFixed(2).replace(".", ",")} € (limite ${set.dl}%)`}</span>
+        <span class="spacer" />
+        <span class="muted">Capitale {capNow.toFixed(2).replace(".", ",")} € · stake {((capNow * set.pct) / 100).toFixed(2).replace(".", ",")} €</span>
+      </div>
+      {td.lastLoss && td.light !== "stop" && <p class="pause"><b>Ultimo trade di oggi in perdita.</b> Pausa di 30 minuti, poi chiediti: "se oggi fossi a zero, farei questo trade con questa puntata?"</p>}
       {showSet && <Settings value={set} onSave={async (v) => { try { await saveSettings(v); setSet(v); setShowSet(false); } catch (e) { setErr((e as Error).message); } }} />}
       {edit && <TradeForm value={edit} strategies={opts.st.filter((x) => x !== NO_STRATEGY)} onCancel={() => setEdit(null)} onSave={async (t) => { await persist(t); setEdit(null); }} />}
-      {stop && <div class="banner err"><b>Limite di perdita giornaliero raggiunto:</b> oggi {eur(todayPL)} su un limite del {set.dl}% del capitale ({eur(-(set.cap * set.dl) / 100)}). Fermati per oggi.</div>}
-
-      <Card title={nf ? `Filtri (${nf} ${nf === 1 ? "attivo" : "attivi"})` : "Filtri"} right={<>
-        {nf > 0 && <button class="btn" type="button" onClick={() => setSaved({ stato: f.stato })}>Azzera filtri</button>}
-        <button class="btn" type="button" aria-expanded={fOpen} onClick={() => setFOpen(!fOpen)}>{fOpen ? "Nascondi" : "Mostra"}</button>
-      </>}>
-        {fOpen && <><div class="filters">
-          <label>Periodo
-            <select class={`input${f.per !== "all" ? " on" : ""}`} value={f.per} onChange={(e) => setF({ per: (e.target as HTMLSelectElement).value as TradeFilter["per"] })}>
-              {PERIODS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
-            </select>
-          </label>
-          {f.per === "custom" && <label>Dal<input class="input" type="date" value={f.from} onInput={(e) => setF({ from: (e.target as HTMLInputElement).value })} /></label>}
-          {f.per === "custom" && <label>Al<input class="input" type="date" value={f.to} onInput={(e) => setF({ to: (e.target as HTMLInputElement).value })} /></label>}
-          {sel("Esito", "res", "Tutti", Object.entries(RES).filter(([k]) => k !== "open"))}
-          {sel("Tipo", "tipo", "Reali e simulati", [["real", "Solo reali"], ["sim", "Solo simulati"]])}
-          {sel("Lato", "side", "Back e lay", [["back", "Solo back"], ["lay", "Solo lay"]])}
-          {sel("Campionato", "lg", "Tutti i campionati", opts.lg.map((x) => [x, x]))}
-          {sel("Strategia", "st", "Tutte le strategie", opts.st.map((x) => [x, x]))}
-          {sel("Mercato", "mk", "Tutti i mercati", opts.mk.map((x) => [x, x]))}
-          <label>Cerca<input class={`input${f.q ? " on" : ""}`} type="search" placeholder="Squadra, nota…" value={f.q} onInput={(e) => setF({ q: (e.target as HTMLInputElement).value })} /></label>
-        </div>
-        <p class="note">I filtri valgono per riepilogo, grafico, elenco, tabelle ed esportazione, e restano salvati su questo dispositivo.</p></>}
-      </Card>
-
-      <div class="tiles">
-        <div class="tile accent"><b>{(set.cap + summarize(all.filter((t) => !t.sim)).pl).toFixed(2).replace(".", ",")} €</b><span>capitale attuale (iniziale {set.cap} €)</span></div>
-        <div class="tile"><b class={sum.pl >= 0 ? "pos" : "neg"}>{eur(sum.pl)}</b><span>profitto netto{nf ? " (filtrati)" : ""}{f.tipo === "sim" ? " · simulati" : ""}</span></div>
-        <div class="tile"><b>{sum.risk ? pc(sum.pl / sum.risk) : "—"}</b><span>rendimento sul rischio</span></div>
-        <div class="tile"><b>{sum.closed ? `${Math.round((sum.won / sum.closed) * 100)}%` : "—"}</b><span>trade vinti ({sum.won} su {sum.closed})</span></div>
-        <div class="tile"><b class={dd > 0 ? "neg" : ""}>{dd > 0 ? eur(-dd) : "—"}</b><span>calo massimo (dal punto più alto)</span></div>
-        <div class="tile"><b class={sum.clvAvg === null ? "" : sum.clvAvg >= 0 ? "pos" : "neg"}>{sum.clvAvg === null ? "—" : `${sum.clvAvg >= 0 ? "+" : ""}${pc(sum.clvAvg)}`}</b><span>CLV medio ({sum.clvN} trade)</span></div>
-        <div class="tile"><b>{((set.cap * set.pct) / 100).toFixed(2).replace(".", ",")} €</b><span>stake consigliato ({set.pct}% del capitale)</span></div>
-      </div>
-      {f.tipo === "" && sim.n > 0 && <p class="muted" style="margin-top:-6px">Simulati (esclusi dai totali): {sim.n} trade, {eur(sim.pl)}.</p>}
 
       {toClose.length > 0 && (
         <Card title={`Da chiudere: ${toClose.length} partite finite`}>
@@ -154,26 +153,61 @@ function Register() {
         </Card>
       )}
 
-      <Card title="Profitto cumulato" right={<Seg<Curve> label="Curva" value={curve} onChange={setCurve} options={[["tot", "Totale"], ["strat", "Per strategia"]]} />}>
-        <PLChart list={tot} mode={curve} />
+      <Card id="trade-filters" title="Filtri" right={nf > 0 ? <button class="btn" type="button" onClick={() => setSaved({ stato: f.stato })}>Azzera ({nf})</button> : undefined}>
+        <div class="period-chips" role="group" aria-label="Periodo">
+          {QUICK.map(([v, l]) => <button key={v} type="button" class={`chip${f.per === v ? " on" : ""}`} aria-pressed={f.per === v} onClick={() => setF({ per: v })}>{l}</button>)}
+        </div>
+        {f.per === "custom" && <div class="filters" style="margin-top:10px">
+          <label>Dal<input class="input" type="date" value={f.from} onInput={(e) => setF({ from: (e.target as HTMLInputElement).value })} /></label>
+          <label>Al<input class="input" type="date" value={f.to} onInput={(e) => setF({ to: (e.target as HTMLInputElement).value })} /></label>
+        </div>}
+        {fOpen && <div class="filters" style="margin-top:10px">
+          {sel("Campionato", "lg", "Tutti i campionati", opts.lg.map((x) => [x, x]))}
+          {sel("Strategia", "st", "Tutte le strategie", opts.st.map((x) => [x, x]))}
+          {sel("Mercato", "mk", "Tutti i mercati", opts.mk.map((x) => [x, x]))}
+          {sel("Esito", "res", "Tutti", Object.entries(RES).filter(([k]) => k !== "open"))}
+          {sel("Lato", "side", "Back e lay", [["back", "Solo back"], ["lay", "Solo lay"]])}
+          {sel("Tipo", "tipo", "Reali e simulati", [["real", "Solo reali"], ["sim", "Solo simulati"]])}
+          <label>Cerca<input class={`input${f.q ? " on" : ""}`} type="search" placeholder="Squadra, nota…" value={f.q} onInput={(e) => setF({ q: (e.target as HTMLInputElement).value })} /></label>
+        </div>}
+        <div class="row" style="margin-top:8px">
+          <button type="button" class="link-btn" aria-expanded={fOpen} onClick={() => setFOpen(!fOpen)}>{fOpen ? "Meno filtri ▴" : `Campionato, strategia, mercato e altri ▾${more > 0 ? ` (${more} attivi)` : ""}`}</button>
+          <span class="spacer" />
+          <span class="note" style="margin:0">Valgono per numeri, elenco, grafico e tabelle; restano salvati su questo dispositivo.</span>
+        </div>
       </Card>
 
-      <Card flush title={`Operazioni (${shown.length})`} right={<Seg<TradeFilter["stato"]> label="Stato" value={f.stato} onChange={(v) => setF({ stato: v })}
+      <div class="tiles kpis-reg">
+        <div class="tile"><b class={sum.pl >= 0 ? "pos" : "neg"}>{eur(sum.pl)}</b><span>profitto netto{nf ? " (con i filtri)" : ""}{f.tipo === "sim" ? " · simulati" : ""}</span></div>
+        <div class="tile"><b>{sum.risk ? pc(sum.pl / sum.risk) : "—"}</b><span>rendimento sul rischio</span></div>
+        <div class="tile"><b>{sum.closed ? `${Math.round((sum.won / sum.closed) * 100)}%` : "—"}</b><span>trade vinti ({sum.won} su {sum.closed})</span></div>
+        <div class="tile"><b class={sum.clvAvg === null ? "" : sum.clvAvg >= 0 ? "pos" : "neg"}>{sum.clvAvg === null ? "—" : `${sum.clvAvg >= 0 ? "+" : ""}${pc(sum.clvAvg)}`}</b><span>CLV medio ({sum.clvN} trade)</span></div>
+        <div class="tile"><b class={dd > 0 ? "neg" : ""}>{dd > 0 ? eur(-dd) : "—"}</b><span>calo massimo dal punto più alto</span></div>
+      </div>
+      {f.tipo === "" && sim.n > 0 && <p class="muted" style="margin-top:-6px">Simulati (esclusi dai totali): {sim.n} trade, {eur(sim.pl)}.</p>}
+
+      <Card id="trade-list" flush title={`Operazioni (${shown.length})`} right={<Seg<TradeFilter["stato"]> label="Stato" value={f.stato} onChange={(v) => setF({ stato: v })}
         options={[["open", `Aperti ${counts.open}`], ["closed", `Chiusi ${counts.closed}`], ["all", `Tutti ${counts.all}`]]} />}>
-        {shown.length ? <div class="tw"><table class="t">
+        <div class="fchips">
+          {chips.map(([k, label, clear]) => <button key={k} type="button" class="chip on" onClick={() => setF(clear)} aria-label={`Togli il filtro ${label}`}>{label} <span aria-hidden="true">×</span></button>)}
+          {chips.length > 1 && <button type="button" class="chip" onClick={() => setSaved({ stato: f.stato })}>Azzera</button>}
+          <button type="button" class="chip add" onClick={openFilters}>＋ Filtri</button>
+        </div>
+        {shown.length ? <><div class="tw"><table class="t trades">
           <thead><tr><th class="l">Data</th><th class="l">Partita</th><th class="l">Mercato</th><th class="l">Lato</th><th>Quota</th><th>Stake</th><th>Chiusura</th><th>CLV</th><th class="l">Esito</th><th>P/L</th><th></th></tr></thead>
-          <tbody>{shown.map((t) => {
+          <tbody>{pg.slice.map((t) => {
             const p = tradePL(t), c = clv(t), m = t.mid ? store.byId.get(t.mid) : undefined;
             return (
-              <tr key={t.id} class={t.sim ? "sim" : ""}>
-                <td class="l">{t.d.split("-").reverse().join("/")}</td>
-                <td class="l">{m ? <a class="team-link" href={href(["partita", m.id])}><TeamBadge id={m.h} size={16} /><TeamBadge id={m.a} size={16} /><span>{teamName(m.h)} – {teamName(m.a)}</span></a> : t.m}
-                  <div class="muted" style="font-size:11px">{m ? leagueName(m.lg) : t.lg}{t.sim ? " · simulato" : ""}{t.st ? ` · ${t.st}` : ""}{t.n ? ` · ${t.n}` : ""}</div></td>
-                <td class="l">{marketLabel(t.mkey, t.mk)}</td>
-                <td class="l"><span class={`pill ${t.side === "lay" ? "lay" : "back"}`}>{t.side}</span></td>
-                <td>{fmtOdd(t.q)}</td><td>{Number(t.s).toFixed(2).replace(".", ",")}</td><td>{fmtOdd(t.cl ?? null)}</td>
-                <td class={c === null ? "" : c >= 0 ? "pos" : "neg"}>{c === null ? "—" : `${c >= 0 ? "+" : ""}${pc(c)}`}</td>
-                <td class="l">
+              <tr key={t.id} class={`${t.sim ? "sim" : ""} ${p === null ? "open" : p >= 0 ? "won" : "lost"}`}>
+                <td class="l d-only">{t.d.split("-").reverse().join("/")}</td>
+                <td class="l c-match">{m ? <a class="team-link" href={href(["partita", m.id])}><TeamBadge id={m.h} size={16} /><TeamBadge id={m.a} size={16} /><span>{teamName(m.h)} – {teamName(m.a)}</span></a> : t.m}
+                  <div class="muted" style="font-size:11px"><span class="m-only-i">{t.d.split("-").reverse().join("/")} · </span>{m ? leagueName(m.lg) : t.lg}{t.sim ? " · simulato" : ""}{t.st ? ` · ${t.st}` : ""}{t.n ? ` · ${t.n}` : ""}</div>
+                  <div class="m-only m-meta">{marketLabel(t.mkey, t.mk)} · <span class={`pill ${t.side === "lay" ? "lay" : "back"}`}>{t.side}</span> {fmtOdd(t.q)} · {Number(t.s).toFixed(2).replace(".", ",")} €{c !== null ? ` · CLV ${c >= 0 ? "+" : ""}${pc(c)}` : ""}</div></td>
+                <td class="l d-only">{marketLabel(t.mkey, t.mk)}</td>
+                <td class="l d-only"><span class={`pill ${t.side === "lay" ? "lay" : "back"}`}>{t.side}</span></td>
+                <td class="d-only">{fmtOdd(t.q)}</td><td class="d-only">{Number(t.s).toFixed(2).replace(".", ",")}</td><td class="d-only">{fmtOdd(t.cl ?? null)}</td>
+                <td class={`d-only ${c === null ? "" : c >= 0 ? "pos" : "neg"}`}>{c === null ? "—" : `${c >= 0 ? "+" : ""}${pc(c)}`}</td>
+                <td class="l c-res">
                   <select class="input slim" value={t.res} aria-label="Esito" onChange={(e) => {
                     const v = (e.target as HTMLSelectElement).value;
                     if (v === "exit") { (e.target as HTMLSelectElement).value = t.res; setEdit({ ...t, res: "exit", exitpl: t.res === "exit" ? t.exitpl : null }); }
@@ -182,17 +216,26 @@ function Register() {
                     {Object.entries(RES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                   </select>
                 </td>
-                <td class={p === null ? "muted" : p >= 0 ? "pos" : "neg"}>{p === null && t.res === "exit"
+                <td class={`c-pl ${p === null ? "muted" : p >= 0 ? "pos" : "neg"}`}>{p === null && t.res === "exit"
                   ? <button type="button" class="mini-btn" onClick={() => setEdit(t)}>scrivi importo</button>
                   : <b>{p === null ? "aperto" : eur(p)}</b>}</td>
-                <td class="nowrap"><button class="mini-btn" type="button" onClick={() => setEdit(t)} aria-label="Modifica">✎</button> <button class="mini-btn" type="button" onClick={() => remove(t)} aria-label="Elimina">🗑</button></td>
+                <td class="nowrap c-act"><button class="mini-btn" type="button" onClick={() => setEdit(t)} aria-label="Modifica">✎</button> <button class="mini-btn" type="button" onClick={() => remove(t)} aria-label="Elimina">🗑</button></td>
               </tr>
             );
           })}</tbody>
-        </table></div> : <p class="empty">{!all.length ? "Nessun trade: aggiungine uno con “Nuovo trade” o dall'analisi di una partita."
+        </table></div>
+        <Pager page={pg.page} pages={pg.pages} total={shown.length} size={size} onPage={(p) => { pg.setPage(p); jump("trade-list"); }} onSize={setSize} label="trade" /></>
+        : <p class="empty">{!all.length ? "Nessun trade: aggiungine uno con “Nuovo trade” o dall'analisi di una partita."
           : f.stato === "open" && counts.closed ? "Nessun trade aperto con questi filtri: guarda “Chiusi” o “Tutti”." : "Nessun trade con questi filtri."}</p>}
       </Card>
-      {tot.length > 0 && <Breakdown list={tot} />}
+
+      <Card title="Profitto cumulato" right={<Seg<Curve> label="Curva" value={curve} onChange={setCurve} options={[["tot", "Totale"], ["strat", "Per strategia"]]} />}>
+        <PLChart list={tot} mode={curve} />
+      </Card>
+      {tot.length > 0 && <>
+        <p class="section-hint">Tocca una riga per vedere solo quei trade nell'elenco.</p>
+        <Breakdown list={tot} f={f} onPick={pick} />
+      </>}
     </>
   );
 }
@@ -348,24 +391,38 @@ function PLChart({ list, mode }: { list: Trade[]; mode: Curve }) {
   );
 }
 
-function Breakdown({ list }: { list: Trade[] }) {
+type PickKey = "st" | "mk" | "lg" | "side";
+/** Tabelle di riepilogo: toccando una riga l'elenco mostra solo quei trade (tocca di nuovo per togliere il filtro). */
+function Breakdown({ list, f, onPick }: { list: Trade[]; f: TradeFilter; onPick: (p: Partial<TradeFilter>) => void }) {
   const group = (key: (t: Trade) => string) => {
     const g = new Map<string, Trade[]>();
-    for (const t of list) { const k = key(t) || "—"; (g.get(k) ?? g.set(k, []).get(k)!).push(t); }
+    for (const t of list) { const k = key(t); (g.get(k) ?? g.set(k, []).get(k)!).push(t); }
     return [...g.entries()].map(([k, l]) => ({ k, s: summarize(l) })).sort((a, b) => b.s.pl - a.s.pl);
   };
-  const T = ({ title, rows }: { title: string; rows: { k: string; s: ReturnType<typeof summarize> }[] }) => (
-    <Card flush title={title}><div class="tw"><table class="t">
+  const T = ({ title, fk, label = (k: string) => k || "—", rows }: { title: string; fk: PickKey; label?: (k: string) => string; rows: { k: string; s: ReturnType<typeof summarize> }[] }) => {
+    const maxAbs = Math.max(0.01, ...rows.map((r) => Math.abs(r.s.pl)));
+    return (
+    <Card flush title={title}><div class="tw"><table class="t pickable">
       <thead><tr><th class="l">{title.replace("Per ", "").replace(/^./, (c) => c.toUpperCase())}</th><th>Trade</th><th>Vinti</th><th>P/L</th><th>Rendimento</th></tr></thead>
-      <tbody>{rows.map(({ k, s }) => <tr key={k}><td class="l">{k}</td><td>{s.n}</td><td>{s.closed ? `${Math.round((s.won / s.closed) * 100)}%` : "—"}</td><td class={s.pl >= 0 ? "pos" : "neg"}>{eur(s.pl)}</td><td>{s.risk ? pc(s.pl / s.risk) : "—"}</td></tr>)}</tbody>
+      <tbody>{rows.map(({ k, s }) => {
+        const on = f[fk] === k, can = k !== "";
+        const act = () => can && onPick({ [fk]: on ? "" : k } as Partial<TradeFilter>);
+        return (
+          <tr key={k} class={`${can ? "pick" : ""}${on ? " on" : ""}`} tabIndex={can ? 0 : undefined} aria-pressed={can ? on : undefined}
+            title={can ? (on ? "Togli il filtro" : "Mostra solo questi trade") : undefined} onClick={act} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); act(); } }}>
+            <td class="l">{on ? "✓ " : ""}{label(k)}</td><td>{s.n}</td><td>{s.closed ? `${Math.round((s.won / s.closed) * 100)}%` : "—"}</td><td class={s.pl >= 0 ? "pos" : "neg"}>{eur(s.pl)}<span class="plbar" aria-hidden="true"><i class={s.pl >= 0 ? "up" : "down"} style={`width:${Math.max(3, (100 * Math.abs(s.pl)) / maxAbs)}%`} /></span></td><td>{s.risk ? pc(s.pl / s.risk) : "—"}</td>
+          </tr>
+        );
+      })}</tbody>
     </table></div></Card>
-  );
+    );
+  };
   return (
     <div class="grid2">
-      <T title="Per strategia" rows={group(strategyOf)} />
-      <T title="Per mercato" rows={group(marketOf)} />
-      <T title="Per campionato" rows={group((t) => t.lg)} />
-      <T title="Per lato" rows={group((t) => (t.side === "lay" ? "Lay (banca)" : "Back (punta)"))} />
+      <T title="Per strategia" fk="st" rows={group(strategyOf)} />
+      <T title="Per mercato" fk="mk" rows={group(marketOf)} />
+      <T title="Per campionato" fk="lg" rows={group((t) => t.lg)} />
+      <T title="Per lato" fk="side" label={(k) => (k === "lay" ? "Lay (banca)" : "Back (punta)")} rows={group((t) => t.side)} />
     </div>
   );
 }
