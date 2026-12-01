@@ -247,7 +247,11 @@ export function newTrade(set: TradeSettings, base: Partial<Trade> = {}, balance 
 }
 
 /** Modulo nuovo trade / modifica. Si può collegare una partita dell'archivio. */
-export function TradeForm({ value, onSave, onCancel, isNew, strategies = [] }: { value: Trade; onSave: (t: Trade) => void | Promise<void>; onCancel: () => void; isNew?: boolean; strategies?: string[] }) {
+/** prices: quote back e lay scritte nel confronto con il mercato (se il trade nasce da lì): cambiando lato si usa quella giusta. */
+export function TradeForm({ value, onSave, onCancel, isNew, strategies = [], prices }: {
+  value: Trade; onSave: (t: Trade) => void | Promise<void>; onCancel: () => void; isNew?: boolean; strategies?: string[];
+  prices?: { back?: number | null; lay?: number | null };
+}) {
   const [t, setT] = useState<Trade>(value);
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false);
@@ -288,8 +292,8 @@ export function TradeForm({ value, onSave, onCancel, isNew, strategies = [] }: {
           </select>
           {!t.mkey && <input class="input" style="margin-top:6px" placeholder="Descrizione mercato" value={t.mk} onInput={(e) => upd({ mk: (e.target as HTMLInputElement).value })} />}
         </label>
-        <label>Lato<Seg<"back" | "lay"> label="Lato" value={t.side} onChange={(v) => upd({ side: v })} options={[["back", "Back (punta)"], ["lay", "Lay (banca)"]]} /></label>
-        <label>Quota<DecimalInput class="input" placeholder="es. 2,50" value={t.q} onValue={(n) => upd({ q: n ?? 0 })} /></label>
+        <label>Lato<Seg<"back" | "lay"> label="Lato" value={t.side} onChange={(v) => { const p = prices?.[v]; upd(p && p > 1 ? { side: v, q: p } : { side: v }); }} options={[["back", "Back (punta)"], ["lay", "Lay (banca)"]]} /></label>
+        <label>Quota{prices && !(prices[t.side] && prices[t.side]! > 1) && <small class="muted"> · quota {t.side} non scritta nel confronto: inserisci quella a cui {t.side === "lay" ? "banchi" : "punti"}</small>}<DecimalInput class="input" placeholder="es. 2,50" value={t.q} onValue={(n) => upd({ q: n ?? 0 })} /></label>
         <label>Stake (€){t.side === "lay" && <small class="muted"> · rischio {(risk(t) || 0).toFixed(2).replace(".", ",")} €</small>}<DecimalInput class="input" placeholder="es. 10" value={t.s} onValue={(n) => upd({ s: n ?? 0 })} /></label>
         <label>Commissione %<DecimalInput class="input" value={t.comm} onValue={(n) => upd({ comm: n ?? 0 })} /></label>
         <label>Esito<select class="input" value={t.res} onChange={(e) => upd({ res: (e.target as HTMLSelectElement).value })}>{Object.entries(RES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>

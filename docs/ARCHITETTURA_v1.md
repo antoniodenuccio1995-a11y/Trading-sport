@@ -163,6 +163,7 @@ select public.ta_call_sync('{"mode":"publish"}'::jsonb);
 - **Saldo di partenza** (`components/BalanceForm.tsx`, `balanceTrades`/`currentBalance` in `data/trades.ts`): saldo e data facoltativa "conta i trade dal"; i trade precedenti restano nel registro e nelle statistiche ma non toccano il saldo. Si cambia dal registro ("Saldo e limiti" o il saldo nella striscia di oggi) e dalla control room. Stake consigliato e nuovo trade usano il saldo attuale.
 - **Obiettivi** (`data/goals.ts`, `sections/Goals.tsx`, salvati in `ta_user_data` come `settings/goals`): risultato (settimana e mese in € o % del saldo a inizio periodo, con previsione a fine mese; traguardo di saldo), protezione (perdita massima del mese, calo massimo dal punto più alto), qualità del mese (trade vinti, rendimento, CLV; servono almeno 5 trade chiusi), disciplina del mese (massimo trade al giorno, nessun trade subito dopo una perdita, mai oltre il limite giornaliero). Proposta di partenza modificabile.
 - **Nuove sessioni:** `CLAUDE.md` (istruzioni lette all'avvio), `docs/HANDOFF.md` (stato e prossimi passi), `tools/e2e/` (verifiche nel browser con dati inventati: `make_data.py`, `run-all.sh`).
+- v1.10.1: trade aperto dall'analisi partita, cambiando lato (back/lay) il modulo usa la quota scritta per quel lato nel confronto con il mercato (`prices` di `TradeForm`); se manca lo dice. `DecimalInput` mostra subito i valori cambiati da fuori.
 
 ## Cosa manca (prossime fasi)
 

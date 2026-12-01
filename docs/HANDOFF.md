@@ -1,6 +1,6 @@
 # Passaggio di consegne · Trading Analytics
 
-Aggiornato al 1° dicembre 2026, versione **1.10**. Da leggere all'inizio di una nuova sessione, insieme a [`CLAUDE.md`](../CLAUDE.md).
+Aggiornato al 1° dicembre 2026, versione **1.10.1**. Da leggere all'inizio di una nuova sessione, insieme a [`CLAUDE.md`](../CLAUDE.md).
 
 ## Come ripartire (messaggio da incollare in una nuova sessione)
 
@@ -26,7 +26,7 @@ Aggiornato al 1° dicembre 2026, versione **1.10**. Da leggere all'inizio di una
 | 1.7 | chi ha segnato, forma casa–ospite, scontri diretti; 1.7.1 controllo di tutte le percentuali e taratura del modello; 1.7.2 installazione; 1.7.3 giro notturno e aggiornamenti con l'app aperta; 1.7.4 decimali con la virgola |
 | 1.8 | registro a pagine e ordinato, control room |
 | 1.9 | statistiche in gruppi, vista a barre, segnali; 1.9.1 media del campionato scritta sulla stanghetta |
-| 1.10 | saldo di partenza con data (anche dalla control room), obiettivi, istruzioni per le nuove sessioni, verifiche nel browser nel repository |
+| 1.10 | saldo di partenza con data (anche dalla control room), obiettivi, istruzioni per le nuove sessioni, verifiche nel browser nel repository; 1.10.1 quota giusta cambiando back/lay nel trade aperto dall'analisi partita |
 
 ## Decisioni già prese dal proprietario
 - Il registro trade resta accessibile solo con l'accesso (account Supabase).
