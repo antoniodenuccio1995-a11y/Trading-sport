@@ -89,14 +89,12 @@ const showDecimal = (n: number | null | undefined) => (n === null || n === undef
 export function DecimalInput({ value, onValue, ...rest }: { value: number | null | undefined; onValue: (n: number | null) => void }
   & Omit<JSX.InputHTMLAttributes<HTMLInputElement>, "value" | "onInput" | "type" | "inputMode">) {
   const [text, setText] = useState(() => showDecimal(value));
-  // se il valore cambia da fuori (es. modulo riempito da una partita) il testo si allinea
-  useEffect(() => {
-    const p = parseDecimal(text);
-    if (p === value || (p === null && !value)) return;
-    setText(showDecimal(value));
-  }, [value]);
+  // se il valore cambia da fuori (es. lato back → lay, modulo riempito da una partita) si mostra subito il nuovo valore;
+  // finché il testo scritto corrisponde al valore, resta com'è (anche "1," a metà)
+  const p = parseDecimal(text);
+  const shown = p === value || (p === null && !value) ? text : showDecimal(value);
   return (
-    <input {...rest} type="text" inputMode="decimal" autoComplete="off" value={text}
+    <input {...rest} type="text" inputMode="decimal" autoComplete="off" value={shown}
       onInput={(e) => {
         const v = (e.target as HTMLInputElement).value.replace(/[^0-9.,\-\s]/g, "");
         setText(v);

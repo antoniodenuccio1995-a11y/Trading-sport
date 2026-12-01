@@ -68,6 +68,7 @@ export function MarketCompare({ m, fc }: { m: Match; fc: Forecast }) {
   const remove = async (i: number) => { const next = { ...data, snaps: data.snaps.filter((_, k) => k !== i) }; setData(next); await saveQuotes(m.id, next); };
 
   const [adding, setAdding] = useState<Trade | null>(null);
+  const [addPrices, setAddPrices] = useState<{ back?: number | null; lay?: number | null }>({});
   const [tradeMsg, setTradeMsg] = useState("");
   const startTrade = async (key: string, p: number | null) => {
     if (!hasStoredSession()) { setTradeMsg("login"); return; }
@@ -75,6 +76,7 @@ export function MarketCompare({ m, fc }: { m: Match; fc: Forecast }) {
     const side: "back" | "lay" = !b && l ? "lay" : "back";
     const r = await loadTrades().catch(() => null), set = r?.settings ?? DEFAULT_SETTINGS;
     setTradeMsg("");
+    setAddPrices({ back: b, lay: ex === "book" ? null : l });
     setAdding(newTrade(set, {
       mid: m.id, mkey: key, mk: marketLabel(key), d: dayToIso(m.d), lg: leagueName(m.lg), m: `${teamName(m.h)} – ${teamName(m.a)}`,
       side, q: (side === "lay" ? l : b) ?? (p ? Math.round((1 / p) * 100) / 100 : 2), comm: ex === "book" ? 0 : (comms[ex] ?? 5),
@@ -128,7 +130,7 @@ export function MarketCompare({ m, fc }: { m: Match; fc: Forecast }) {
       </table></div>
       {tradeMsg === "login" && <div class="banner">Per registrare un trade accedi dall'<a href="#/personale"><b>Area personale</b></a>: il registro trade è riservato al tuo account.</div>}
       {tradeMsg && tradeMsg !== "login" && <div class="banner" role="status">{tradeMsg} <a href="#/registro"><b>Apri il registro trade →</b></a></div>}
-      {adding && <TradeForm isNew value={adding} onCancel={() => setAdding(null)} onSave={async (t) => {
+      {adding && <TradeForm isNew value={adding} prices={addPrices} onCancel={() => setAdding(null)} onSave={async (t) => {
         try { await saveTrade(t); setAdding(null); setTradeMsg(`Trade registrato: ${t.mk}, ${t.side} a ${t.q}.`); }
         catch (e) { setTradeMsg(`Non salvato: ${(e as Error).message}`); }
       }} />}
