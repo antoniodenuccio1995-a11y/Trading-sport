@@ -5,7 +5,8 @@ import { played, type Match } from "./types";
 
 export type { Trade };
 
-export interface TradeSettings { cap: number; pct: number; dl: number }
+/** cap = saldo di partenza; from = giorno da cui contano i trade per il saldo (vuoto = tutti); pct = stake %; dl = limite di perdita giornaliero %. */
+export interface TradeSettings { cap: number; pct: number; dl: number; from?: string }
 export const DEFAULT_SETTINGS: TradeSettings = { cap: 100, pct: 2, dl: 10 };
 
 /** Mercati gestiti (stesse chiavi del confronto con il mercato). */
@@ -95,6 +96,11 @@ export function clv(t: Trade): number | null {
   return t.side === "lay" ? cl / q - 1 : q / cl - 1;
 }
 
+/** Trade che contano per il saldo: reali e, se scelto, dal giorno di partenza in poi. */
+export const balanceTrades = (list: Trade[], set: TradeSettings) => list.filter((t) => !t.sim && (!set.from || t.d >= set.from));
+/** Saldo attuale = saldo di partenza + risultato dei trade che contano. */
+export const currentBalance = (list: Trade[], set: TradeSettings) => set.cap + balanceTrades(list, set).reduce((s, t) => s + (tradePL(t) ?? 0), 0);
+
 export interface Summary { n: number; open: number; closed: number; pl: number; risk: number; won: number; clvAvg: number | null; clvN: number }
 export function summarize(list: Trade[]): Summary {
   const closed = list.filter((t) => tradePL(t) !== null);
@@ -174,14 +180,15 @@ async function uid() {
   if (!s) throw new Error("Accedi per usare il registro trade.");
   return s.user.id;
 }
-export async function loadTrades(): Promise<{ trades: Trade[]; settings: TradeSettings }> {
+export async function loadTrades(): Promise<{ trades: Trade[]; settings: TradeSettings; goals: Goals }> {
   const sb = await supa();
   await uid();
   const { data, error } = await sb.from("ta_user_data").select("kind,key,value").in("kind", ["trade", "settings"]);
   if (error) throw new Error(error.message);
   const trades = (data ?? []).filter((r) => r.kind === "trade").map((r) => r.value as Trade);
   const set = (data ?? []).find((r) => r.kind === "settings" && r.key === "tradeset")?.value as Partial<TradeSettings> | undefined;
-  return { trades, settings: { ...DEFAULT_SETTINGS, ...(set ?? {}) } };
+  const goals = (data ?? []).find((r) => r.kind === "settings" && r.key === "goals")?.value as Goals | undefined;
+  return { trades, settings: { ...DEFAULT_SETTINGS, ...(set ?? {}) }, goals: goals ?? {} };
 }
 export async function saveTrade(t: Trade) {
   const sb = await supa(), user = await uid();
@@ -194,6 +201,19 @@ export async function deleteTrade(id: number) {
   const sb = await supa();
   await uid();
   const { error } = await sb.from("ta_user_data").delete().eq("kind", "trade").eq("key", String(id));
+  if (error) throw new Error(error.message);
+}
+/** Obiettivi del proprietario (tutti facoltativi). Importi in euro o in % del saldo all'inizio del periodo. */
+export interface GoalAmt { v: number; unit: "eur" | "pct" }
+export interface Goals {
+  week?: GoalAmt; month?: GoalAmt; balance?: number;          // risultato: settimana, mese, traguardo di saldo (€)
+  monthStop?: GoalAmt; maxDD?: number;                        // protezione: perdita massima del mese, calo massimo dal punto più alto (%)
+  winRate?: number; roi?: number; clv?: number;               // qualità del mese (%)
+  maxTradesDay?: number; noChase?: boolean; noOverLimit?: boolean; // disciplina del mese
+}
+export async function saveGoals(g: Goals) {
+  const sb = await supa(), user = await uid();
+  const { error } = await sb.from("ta_user_data").upsert({ user_id: user, kind: "settings", key: "goals", value: g, updated_at: new Date().toISOString() }, { onConflict: "user_id,kind,key" });
   if (error) throw new Error(error.message);
 }
 export async function saveSettings(v: TradeSettings) {

@@ -1,6 +1,6 @@
 # Roadmap · Trading Analytics
 
-Aggiornata al 27 novembre 2026 (versione 1.7). Ordine = priorità proposta; si cambia in qualsiasi momento.
+Aggiornata al 1° dicembre 2026 (versione 1.10). Ordine = priorità proposta; si cambia in qualsiasi momento.
 
 ## Fatto
 
@@ -21,6 +21,7 @@ Aggiornata al 27 novembre 2026 (versione 1.7). Ordine = priorità proposta; si c
 | 1.7.4 | Corretti i decimali (virgola) nei campi del registro trade e delle impostazioni |
 | 1.8 | Registro a pagine con filtri sempre visibili e tabelle cliccabili; control room nell'Area personale (oggi, andamento giornaliero, disciplina, capitale) |
 | 1.9 | Statistiche in gruppi con Over fino a 6,5 e nuove voci; vista a barre casa contro ospite, scala degli Over, segnali (forma relativa, SoTR, PDO, serie in corso) |
+| 1.10 | Saldo di partenza con data; obiettivi nella control room (risultato, protezione, qualità, disciplina); istruzioni e verifiche per le nuove sessioni |
 
 ## Prossimi passi
 

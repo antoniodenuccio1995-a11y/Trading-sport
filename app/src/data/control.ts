@@ -120,10 +120,11 @@ export function periods(list: Trade[], today: string): { week: Tally; month: Tal
   };
 }
 
-/** Capitale: attuale, massimo raggiunto e distanza dal massimo. */
+/** Capitale: attuale, massimo raggiunto e distanza dal massimo (dal giorno di partenza, se scelto). */
 export function capital(list: Trade[], set: TradeSettings) {
   let cum = 0, peak = 0;
-  for (const t of list.filter((x) => tradePL(x) !== null).sort((a, b) => a.d.localeCompare(b.d) || a.id - b.id)) {
+  // dal giorno di partenza scelto (se c'è): i trade prima restano nello storico ma non contano per il saldo
+  for (const t of list.filter((x) => tradePL(x) !== null && (!set.from || x.d >= set.from)).sort((a, b) => a.d.localeCompare(b.d) || a.id - b.id)) {
     cum += tradePL(t)!;
     peak = Math.max(peak, cum);
   }

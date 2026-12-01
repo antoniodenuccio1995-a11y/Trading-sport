@@ -159,6 +159,11 @@ select public.ta_call_sync('{"mode":"publish"}'::jsonb);
 - **Vista a barre** (`ui/sections/Compare.tsx`), scheda Statistiche della partita con "Grafico / Tabella": barre affiancate casa contro ospite per ogni voce, con la media del campionato come tacca e il lato migliore più acceso (nessun lato migliore per Over, GG e totali); scala degli Over a colonne verticali (0,5 → 6,5) con la media del campionato; segnali delle due squadre. Segnali anche nella pagina della squadra.
 - v1.9.1: valori delle squadre tutti con lo stesso stile (il lato migliore è indicato solo dalla barra più accesa); la media del campionato è scritta sopra la stanghetta e, nella scala degli Over, sotto ogni soglia.
 
+### v1.10 · saldo di partenza, obiettivi, passaggio di sessione
+- **Saldo di partenza** (`components/BalanceForm.tsx`, `balanceTrades`/`currentBalance` in `data/trades.ts`): saldo e data facoltativa "conta i trade dal"; i trade precedenti restano nel registro e nelle statistiche ma non toccano il saldo. Si cambia dal registro ("Saldo e limiti" o il saldo nella striscia di oggi) e dalla control room. Stake consigliato e nuovo trade usano il saldo attuale.
+- **Obiettivi** (`data/goals.ts`, `sections/Goals.tsx`, salvati in `ta_user_data` come `settings/goals`): risultato (settimana e mese in € o % del saldo a inizio periodo, con previsione a fine mese; traguardo di saldo), protezione (perdita massima del mese, calo massimo dal punto più alto), qualità del mese (trade vinti, rendimento, CLV; servono almeno 5 trade chiusi), disciplina del mese (massimo trade al giorno, nessun trade subito dopo una perdita, mai oltre il limite giornaliero). Proposta di partenza modificabile.
+- **Nuove sessioni:** `CLAUDE.md` (istruzioni lette all'avvio), `docs/HANDOFF.md` (stato e prossimi passi), `tools/e2e/` (verifiche nel browser con dati inventati: `make_data.py`, `run-all.sh`).
+
 ## Cosa manca (prossime fasi)
 
 - Scanner dei mercati, strategie e backtest, validazione cronologica.
