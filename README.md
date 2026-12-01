@@ -27,4 +27,6 @@ npm run dev
 npm test
 ```
 
-Prossimi passi: [docs/ROADMAP.md](docs/ROADMAP.md).
+Verifiche nel browser con dati inventati: [tools/e2e](tools/e2e/README.md).
+
+Prossimi passi: [docs/ROADMAP.md](docs/ROADMAP.md). Per riprendere il lavoro in una nuova sessione: [CLAUDE.md](CLAUDE.md) e [docs/HANDOFF.md](docs/HANDOFF.md).

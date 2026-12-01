@@ -51,3 +51,15 @@ describe("control room", () => {
     expect(capital(l, set)).toEqual({ now: 110, peak: 120, fromPeak: -10 });
   });
 });
+
+describe("saldo di partenza", () => {
+  it("conta solo i trade reali dal giorno scelto; senza data tutti", async () => {
+    const { currentBalance, balanceTrades } = await import("../src/data/trades");
+    seq = 0;
+    const l = [t("2026-11-01", "won"), t("2026-11-10", "lost"), { ...t("2026-11-12", "won"), sim: 1 }, t("2026-11-20", "won", 5)];
+    expect(currentBalance(l, { cap: 100, pct: 2, dl: 10 })).toBe(105);
+    expect(currentBalance(l, { cap: 250, pct: 2, dl: 10, from: "2026-11-10" })).toBe(245);
+    expect(balanceTrades(l, { cap: 250, pct: 2, dl: 10, from: "2026-11-10" }).length).toBe(2);
+    expect(capital(l.filter((x) => !x.sim), { cap: 250, pct: 2, dl: 10, from: "2026-11-10" })).toEqual({ now: 245, peak: 250, fromPeak: -5 });
+  });
+});

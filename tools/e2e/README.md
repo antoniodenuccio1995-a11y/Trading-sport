@@ -1,0 +1,33 @@
+# Verifiche nel browser (Playwright, dati inventati)
+
+Servono a controllare l'app come la vede il proprietario, su computer e telefono, senza dati personali e senza rete:
+il container non raggiunge Supabase, quindi gli script simulano le risposte (dati, accesso, registro trade).
+
+```bash
+bash tools/e2e/run-all.sh <cartella-temporanea>
+```
+
+Lo script:
+1. genera i dati di prova con `make_data.py` (5 campionati, 6 stagioni, squadre vere e risultati casuali; registro di prova di circa 90 trade, gli ultimi aperti);
+2. compila l'app (`app/dist`) e il file unico;
+3. lancia le verifiche e stampa per ognuna la riga `"errors"` (deve essere vuota; l'unica riga attesa in `run.js` è un `503` della chiamata non simulata all'elenco aggiornamenti).
+
+Le schermate finiscono in `<cartella>/e2e/shots`: guardale (strumento Read) prima di dire che una modifica grafica è a posto.
+
+| Script | Cosa controlla |
+|---|---|
+| `run.js <dist>` | apertura (tempi, memoria), pagine principali, telefono senza scorrimento orizzontale |
+| `v17.js` | linea dei gol (chi ha segnato), scontri diretti, forma |
+| `stats.js` | statistiche della partita: barre, scala degli Over, segnali, tabella (`THEME=diurna` per il tema chiaro) |
+| `v5.js` | registro: chiusura parziale con importo |
+| `dec.js` | registro: numeri con la virgola scritti un tasto alla volta |
+| `reg.js` | registro a pagine, filtri, tabelle cliccabili, control room (`DESKTOP=1` per il computer) |
+| `bal.js` | saldo di partenza con data |
+| `goals.js` | obiettivi (`DESKTOP=1` per il computer) |
+| `install.js <dist>` | pulsante "Installa l'app" (Chrome, iPhone, browser senza installazione) |
+| `update.js <dist>` | dati nuovi e avviso "Nuova versione" con l'app aperta |
+
+Note:
+- gli script vanno lanciati dalla cartella di lavoro (usano percorsi `e2e/...`); `run-all.sh` lo fa da solo e cancella i profili del browser prima di ogni script;
+- l'accesso è simulato (utente `test@example.com`, password finta); il registro di prova è in `<cartella>/e2e/trades-big.json`;
+- per una prova sui dati veri serve un ambiente con accesso a `cqfxjvrpspvycocvxghv.supabase.co` (oggi bloccato dal container).

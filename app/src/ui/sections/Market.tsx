@@ -6,7 +6,7 @@ import { agreement, evBack, evLay, marketProbs, maxLay, minBack, verdict, type Q
 import type { Forecast } from "../../stats/poisson";
 import { Card, DecimalInput, Seg, fmtOdd, fmtPct, usePref } from "../components/common";
 import { hasStoredSession } from "../../data/personal";
-import { DEFAULT_SETTINGS, loadTrades, marketLabel, saveTrade, type Trade } from "../../data/trades";
+import { DEFAULT_SETTINGS, currentBalance, loadTrades, marketLabel, saveTrade, type Trade } from "../../data/trades";
 import { dayToIso } from "../../data/dates";
 import { leagueName, teamName } from "../../data/store";
 import { TradeForm, newTrade } from "../pages/Trades";
@@ -73,13 +73,13 @@ export function MarketCompare({ m, fc }: { m: Match; fc: Forecast }) {
     if (!hasStoredSession()) { setTradeMsg("login"); return; }
     const b = q[key]?.b ?? null, l = q[key]?.l ?? null;
     const side: "back" | "lay" = !b && l ? "lay" : "back";
-    const set = await loadTrades().then((r) => r.settings).catch(() => DEFAULT_SETTINGS);
+    const r = await loadTrades().catch(() => null), set = r?.settings ?? DEFAULT_SETTINGS;
     setTradeMsg("");
     setAdding(newTrade(set, {
       mid: m.id, mkey: key, mk: marketLabel(key), d: dayToIso(m.d), lg: leagueName(m.lg), m: `${teamName(m.h)} – ${teamName(m.a)}`,
       side, q: (side === "lay" ? l : b) ?? (p ? Math.round((1 / p) * 100) / 100 : 2), comm: ex === "book" ? 0 : (comms[ex] ?? 5),
       st: "Da analisi partita", n: p ? `Modello ${Math.round(p * 100)}% · ${EX[ex].name}` : EX[ex].name,
-    }));
+    }, r ? currentBalance(r.trades, set) : set.cap));
   };
   const G = groups(fc);
   const diffs: number[] = [];

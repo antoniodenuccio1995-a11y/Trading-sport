@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Verifiche nel browser di Trading Analytics con dati di prova inventati.
+# Uso:  bash tools/e2e/run-all.sh <cartella-di-lavoro>     (es. la cartella temporanea della sessione)
+# Crea <cartella>/e2e con dati, app compilata e script; le schermate finiscono in <cartella>/e2e/shots.
+set -euo pipefail
+REPO="$(cd "$(dirname "$0")/../.." && pwd)"
+W="${1:?indica una cartella di lavoro}"
+mkdir -p "$W/e2e/shots"
+rm -rf "$W"/e2e/profile*
+python3 -I "$REPO/tools/e2e/make_data.py" "$W/e2e"
+(cd "$REPO/app" && npm run build >/dev/null && npm run build:file >/dev/null)
+cp "$REPO/app/dist-file/TradingAnalytics.html" "$W/e2e/"
+cp "$REPO"/tools/e2e/*.js "$W/e2e/"
+cd "$W"
+export REPO
+fail=0
+run() { echo "== $*"; rm -rf e2e/profile*; if ! out=$(timeout 300 node "$@" 2>&1); then echo "$out" | tail -15; fail=1; return; fi
+  echo "$out" | grep -E '"errors"' -A3 | head -4; }
+run e2e/run.js "$REPO/app/dist"     # pagine principali e tempi (server locale)
+run e2e/v17.js                      # linea dei gol, scontri diretti
+run e2e/stats.js                    # statistiche: barre, scala degli Over, segnali, tabella
+run e2e/v5.js                       # registro: chiusura parziale
+run e2e/dec.js                      # registro: decimali con la virgola
+run e2e/reg.js                      # registro a pagine, filtri, control room (telefono)
+DESKTOP=1 run e2e/reg.js            # … e computer
+run e2e/bal.js                      # saldo di partenza
+run e2e/goals.js                    # obiettivi (telefono)
+DESKTOP=1 run e2e/goals.js          # … e computer
+run e2e/install.js "$REPO/app/dist" # pulsante "Installa l'app"
+run e2e/update.js "$REPO/app/dist"  # dati nuovi e avviso di nuova versione con l'app aperta
+echo; [ $fail = 0 ] && echo "Tutte le verifiche sono terminate (controlla le righe \"errors\" qui sopra e le schermate in $W/e2e/shots)." || { echo "Almeno una verifica è fallita."; exit 1; }

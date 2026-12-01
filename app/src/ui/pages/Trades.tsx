@@ -5,7 +5,7 @@ import { tradePL } from "../../data/personal";
 import { getStore, leagueName, teamName } from "../../data/store";
 import {
   DEFAULT_SETTINGS, MARKETS, NO_FILTER, NO_STRATEGY, PERIODS, activeFilters, archiveClosing, clv, deleteTrade, enrich, filterTrades, loadTrades,
-  RES_LABEL, fullOutcomes, marketLabel, marketOf, maxDrawdown, risk, saveSettings, saveTrade, strategyOf, suggestedResult, summarize, tradesCsv,
+  RES_LABEL, currentBalance, fullOutcomes, marketLabel, marketOf, maxDrawdown, risk, saveSettings, saveTrade, strategyOf, suggestedResult, summarize, tradesCsv,
   type Trade, type TradeFilter, type TradeSettings,
 } from "../../data/trades";
 import { played } from "../../data/types";
@@ -13,6 +13,7 @@ import { todayStatus } from "../../data/control";
 import { TeamBadge } from "../components/badge";
 import { Legend, PALETTE, useChartWidth } from "../components/charts";
 import { Card, DecimalInput, Pager, Seg, fmtOdd, usePaged, usePref } from "../components/common";
+import { BalanceForm } from "../components/BalanceForm";
 import { Login, useSession } from "../components/session";
 import { href, useRoute } from "../router";
 
@@ -112,15 +113,15 @@ function Register() {
 
   if (trades === null) return <Card><p class="empty">{err || "Caricamento del registro…"}</p></Card>;
   const real = all.filter((t) => !t.sim), td = todayStatus(real, set, today);
-  const capNow = set.cap + summarize(real).pl;
+  const capNow = currentBalance(all, set);
   const QUICK: [TradeFilter["per"], string][] = [["all", "Tutto"], ["today", "Oggi"], ["yday", "Ieri"], ["7", "7 giorni"], ["30", "30 giorni"], ["month", "Mese"], ["year", "Anno"], ["custom", "Date…"]];
   const more = nf - (f.per !== "all" ? 1 : 0); // filtri attivi oltre al periodo
   return (
     <>
       {err && <div class="banner err">{err}</div>}
       <div class="reg-actions">
-        <button class="btn primary" type="button" onClick={() => setEdit(newTrade(set))}>＋ Nuovo trade</button>
-        <button class="btn" type="button" aria-expanded={showSet} onClick={() => setShowSet(!showSet)}>Capitale e limiti</button>
+        <button class="btn primary" type="button" onClick={() => setEdit(newTrade(set, {}, capNow))}>＋ Nuovo trade</button>
+        <button class="btn" type="button" aria-expanded={showSet} onClick={() => setShowSet(!showSet)}>Saldo e limiti</button>
         <button class="btn" type="button" disabled={!shown.length} onClick={download} title="Scarica le operazioni visibili (con i filtri attivi)">Esporta CSV</button>
         <a class="btn" href="#/personale">Control room →</a>
       </div>
@@ -130,10 +131,10 @@ function Register() {
         <span>{td.n} trade{td.open ? ` · ${td.open} aperti` : ""}</span>
         <span class="ts-limit">{td.light === "stop" ? "Limite di perdita raggiunto: fermati per oggi" : `Puoi perdere ancora ${td.left.toFixed(2).replace(".", ",")} € (limite ${set.dl}%)`}</span>
         <span class="spacer" />
-        <span class="muted">Capitale {capNow.toFixed(2).replace(".", ",")} € · stake {((capNow * set.pct) / 100).toFixed(2).replace(".", ",")} €</span>
+        <button type="button" class="link-btn" title="Cambia il saldo di partenza" onClick={() => setShowSet(true)}>Saldo {capNow.toFixed(2).replace(".", ",")} € · stake {((capNow * set.pct) / 100).toFixed(2).replace(".", ",")} € ✎</button>
       </div>
       {td.lastLoss && td.light !== "stop" && <p class="pause"><b>Ultimo trade di oggi in perdita.</b> Pausa di 30 minuti, poi chiediti: "se oggi fossi a zero, farei questo trade con questa puntata?"</p>}
-      {showSet && <Settings value={set} onSave={async (v) => { try { await saveSettings(v); setSet(v); setShowSet(false); } catch (e) { setErr((e as Error).message); } }} />}
+      {showSet && <BalanceForm value={set} onCancel={() => setShowSet(false)} onSave={async (v) => { try { await saveSettings(v); setSet(v); setShowSet(false); } catch (e) { setErr((e as Error).message); } }} />}
       {edit && <TradeForm value={edit} strategies={opts.st.filter((x) => x !== NO_STRATEGY)} onCancel={() => setEdit(null)} onSave={async (t) => { await persist(t); setEdit(null); }} />}
 
       {toClose.length > 0 && (
@@ -240,8 +241,9 @@ function Register() {
   );
 }
 
-export function newTrade(set: TradeSettings, base: Partial<Trade> = {}): Trade {
-  return { id: Date.now(), d: dayToIso(todayDay()), lg: "", m: "", mk: "", side: "back", q: 2, s: Math.round(set.cap * set.pct) / 100, comm: 5, res: "open", exitpl: null, cl: null, ...base };
+/** Nuovo trade con lo stake consigliato (% del saldo attuale, o di quello di partenza se non è noto). */
+export function newTrade(set: TradeSettings, base: Partial<Trade> = {}, balance = set.cap): Trade {
+  return { id: Date.now(), d: dayToIso(todayDay()), lg: "", m: "", mk: "", side: "back", q: 2, s: Math.round(balance * set.pct) / 100, comm: 5, res: "open", exitpl: null, cl: null, ...base };
 }
 
 /** Modulo nuovo trade / modifica. Si può collegare una partita dell'archivio. */
@@ -334,20 +336,6 @@ function Partial({ t, onChange }: { t: Trade; onChange: (v: number | null) => vo
       </div>
       <small class="muted">Netto, già tolta la commissione. Per confronto: vincita piena {eur(full.win)}, perdita piena {eur(full.loss)}.</small>
     </div>
-  );
-}
-
-function Settings({ value, onSave }: { value: TradeSettings; onSave: (v: TradeSettings) => void }) {
-  const [v, setV] = useState(value);
-  return (
-    <Card title="Capitale e limiti">
-      <div class="form-grid">
-        <label>Capitale iniziale (€)<DecimalInput class="input" value={v.cap} onValue={(x) => setV({ ...v, cap: Math.max(0, x ?? 0) })} /></label>
-        <label>Stake per trade (% del capitale)<DecimalInput class="input" value={v.pct} onValue={(x) => setV({ ...v, pct: Math.max(0, x ?? 0) })} /></label>
-        <label>Limite di perdita giornaliero (% del capitale)<DecimalInput class="input" value={v.dl} onValue={(x) => setV({ ...v, dl: Math.max(0, x ?? 0) })} /></label>
-      </div>
-      <div class="row" style="margin-top:10px"><button class="btn primary" type="button" onClick={() => onSave(v)}>Salva impostazioni</button></div>
-    </Card>
   );
 }
 
