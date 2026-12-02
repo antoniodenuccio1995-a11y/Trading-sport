@@ -731,3 +731,10 @@ tr.over td { background: color-mix(in srgb, var(--neg) 6%, transparent); }
 .amt-row { gap: 6px; flex-wrap: nowrap; }
 .amt-row .input { flex: 1; min-width: 0; }
 @media (prefers-reduced-motion: reduce) { .goal-bar i { transition: none; } }
+
+/* --- Fulvio nel menu e risultati completi --- */
+.fulvio-menu { display: flex; flex-wrap: wrap; gap: 6px; }
+.fulvio-menu .btn { font-size: 13px; padding: 5px 10px; }
+.see-all { display: flex; justify-content: center; padding: 8px 12px 12px; }
+.see-all .btn { font-size: 14px; }
+.content { padding-bottom: 150px; }

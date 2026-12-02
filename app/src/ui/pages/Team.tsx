@@ -1,4 +1,4 @@
-import { useMemo } from "preact/hooks";
+import { useMemo, useState } from "preact/hooks";
 import { todayDay } from "../../data/dates";
 import { leagueName } from "../../data/store";
 import { played } from "../../data/types";
@@ -30,6 +30,7 @@ export function Team({ route }: { route: Route }) {
   const tot = teamAgg(teamMatches(dom, id, "all"), id);
   // periodo scelto: stagioni dello stesso campionato (stessa categoria)
   const [period, setPeriod] = usePref<Period>("period.team", "season");
+  const [allRes, setAllRes] = useState(false);
   const lgSeasons = s.seasons.filter((x) => s.byLeagueSeason.has(`${domestic}|${x}`));
   const keep = new Set(periodSeasons(lgSeasons, season, period));
   const domP = all.filter((m) => m.lg === domestic && keep.has(m.s));
@@ -49,7 +50,8 @@ export function Team({ route }: { route: Route }) {
   if (!team) return <Card><p class="empty">Squadra non trovata.</p></Card>;
   const today = todayDay();
   const next = inSeason.filter((m) => !played(m) && m.d >= today - 2).slice(0, 8);
-  const results = inSeason.filter(played).slice(-12).reverse();
+  const allPlayed = inSeason.filter(played).reverse();
+  const results = allRes ? allPlayed : allPlayed.slice(0, 12);
 
   return (
     <>
@@ -70,7 +72,7 @@ export function Team({ route }: { route: Route }) {
         <div class="tile"><b>{fmtPct(pct(tot.o25, tot.n))}</b><span>Over 2,5</span></div>
         <div class="tile"><b>{fmtPct(pct(tot.btts, tot.n))}</b><span>Entrambe segnano</span></div>
       </div>
-      <TeamOverview team={id} list={dom} league={s.byLeagueSeason.get(`${domestic}|${season}`) ?? []} />
+      <div data-tour="profile"><TeamOverview team={id} list={dom} league={s.byLeagueSeason.get(`${domestic}|${season}`) ?? []} /></div>
       <Card title="Segnali" right={<span class="muted">{leagueName(domestic ?? "")} · {season}</span>}>
         <Signals name={team.name} list={teamMatches(dom, id, "all")} team={id} agg={tot} color="h" />
         <p class="note">Forma relativa: punti a partita nelle ultime 8 contro tutta la stagione. SoTR: quota dei tiri in porta. PDO: gol sui tiri in porta più parate × 1000 (lontano da 1000 di solito non dura). Serie in corso di almeno 3 partite.</p>
@@ -103,7 +105,8 @@ export function Team({ route }: { route: Route }) {
       </Card>
       <Card title="Gol e tempi"><TeamHalves team={id} list={domP} leagueList={leagueListP} label={periodLabel(period, season, lgSeasons)} /></Card>
       <GoalMinutes title={`Minuti dei gol · ${season}`} cols={[{ label: team.name, list: inSeason }, { label: leagueName(domestic ?? ""), list: s.byLeagueSeason.get(`${domestic}|${season}`) ?? [] }]} />
-      <Results title="Ultimi risultati" list={results} />
+      <Results title={allRes ? `Tutti i risultati · ${season}` : "Ultimi risultati"} list={results} tour="teamresults"
+        more={allPlayed.length > 12 && <div class="see-all"><button type="button" class="btn" aria-expanded={allRes} onClick={() => setAllRes(!allRes)}>{allRes ? "Solo le ultime 12" : `Vedi tutte (${allPlayed.length})`}</button></div>} />
       <Card title="Storico per stagione e categoria"><HistoryRankChart teams={[id]} /></Card>
       <Card title="Andamento per stagione" flush>
         <div class="tw"><table class="t">

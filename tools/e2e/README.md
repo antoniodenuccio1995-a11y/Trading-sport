@@ -26,6 +26,7 @@ Le schermate finiscono in `<cartella>/e2e/shots`: guardale (strumento Read) prim
 | `goals.js` | obiettivi (`DESKTOP=1` per il computer) |
 | `install.js <dist>` | pulsante "Installa l'app" (Chrome, iPhone, browser senza installazione) |
 | `update.js <dist>` | dati nuovi e avviso "Nuova versione" con l'app aperta |
+| `fulvio.js` | Fulvio: benvenuto, giro con riflettore e camminata, proposta del giro, trascinamento, striscia, pannello, abiti, nascondi/mostra, risultati completi |
 
 Note:
 - gli script vanno lanciati dalla cartella di lavoro (usano percorsi `e2e/...`); `run-all.sh` lo fa da solo e cancella i profili del browser prima di ogni script;

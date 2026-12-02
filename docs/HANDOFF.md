@@ -1,6 +1,6 @@
 # Passaggio di consegne · Trading Analytics
 
-Aggiornato al 1° dicembre 2026, versione **1.10.1**. Da leggere all'inizio di una nuova sessione, insieme a [`CLAUDE.md`](../CLAUDE.md).
+Aggiornato al 1° dicembre 2026, versione **1.11.0**. Da leggere all'inizio di una nuova sessione, insieme a [`CLAUDE.md`](../CLAUDE.md).
 
 ## Come ripartire (messaggio da incollare in una nuova sessione)
 
@@ -27,6 +27,7 @@ Aggiornato al 1° dicembre 2026, versione **1.10.1**. Da leggere all'inizio di u
 | 1.8 | registro a pagine e ordinato, control room |
 | 1.9 | statistiche in gruppi, vista a barre, segnali; 1.9.1 media del campionato scritta sulla stanghetta |
 | 1.10 | saldo di partenza con data (anche dalla control room), obiettivi, istruzioni per le nuove sessioni, verifiche nel browser nel repository; 1.10.1 quota giusta cambiando back/lay nel trade aperto dall'analisi partita |
+| 1.11 | Fulvio, la volpe d'area (assistente con giri per ogni scheda, parere del capitano, striscia da telecronaca, cambio d'abito, trascinabile); risultati e calendario completi |
 
 ## Decisioni già prese dal proprietario
 - Il registro trade resta accessibile solo con l'accesso (account Supabase).
@@ -34,6 +35,11 @@ Aggiornato al 1° dicembre 2026, versione **1.10.1**. Da leggere all'inizio di u
 - Vista a barre: resta l'evidenziazione del lato migliore (barra più chiara per chi va peggio). È stata preparata e **non** pubblicata una versione con un solo colore per squadra: se la chiede, basta togliere la classe `dim` in `app/src/ui/sections/Compare.tsx`. Nota: le voci "Vince con 2+ gol di scarto", "Vince a porta inviolata", "Segna/Subisce almeno 2 gol" non hanno l'evidenziazione (hanno `heat: null` in `metrics.ts`); il proprietario ha detto che va bene così.
 - Risultati in diretta, Play Store, quote automatiche: in roadmap, non ancora avviati.
 - Valutazione di vendita in abbonamento: fatta (documenti privati, vedi sotto); per ora nessuna decisione di vendere.
+
+## Fulvio (v1.11): cosa sapere
+- Nome, personaggio (volpe con occhiali, capitano, maglia blu con il 9 e la fascia), voce da capitano e striscia da telecronaca sono scelte del proprietario. Le immagini vengono da ChatGPT (fatte da lui); oggi ci sono tre figure ferme ritagliate (maglia, felpa, tuta) con movimenti CSS.
+- Le **animazioni vere** (camminare, correre, pensare, sfilare il cartellino, cambio d'abito…) si aggiungono mettendo i file in `app/public/fulvio/` e una voce in `manifest.json` (vedi il README lì): nessuna modifica al codice. Il proprietario ha giudicato "troppo robotici" i soli movimenti CSS: è il prossimo lavoro grafico.
+- Per le verifiche nel browser: `localStorage` `ta.fulvio.quiet = true` spegne le proposte automatiche (Fulvio resta visibile).
 
 ## Prossimi passi consigliati (in ordine)
 1. **Disciplina 7b** in ROADMAP: piano di uscita nel modulo del trade (obiettivo, stop, minuto massimo; "piano rispettato?" alla chiusura) e freno anti-revenge (pausa dopo una perdita, conferma oltre il limite). Va dritto sui punti deboli del proprietario.

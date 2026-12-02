@@ -4,7 +4,7 @@ import { currentSeasonOf, teamName } from "../../data/store";
 import { played, type Match } from "../../data/types";
 import { formTable, standings } from "../../stats/standings";
 import { avg, leagueAgg, pct, teamAgg, teamMatches, type Agg, type Venue } from "../../stats/team";
-import { Card, Form, PctTd, Seg, Tabs, TeamLink, fmtNum, fmtPct, useSort, useStore, usePref } from "../components/common";
+import { Card, Form, Pager, PctTd, Seg, Tabs, TeamLink, fmtNum, fmtPct, usePaged, useSort, useStore, usePref } from "../components/common";
 import { href, type Route } from "../router";
 import { PALETTE } from "../components/charts";
 import { SeasonRankChart } from "../sections/RankCharts";
@@ -50,14 +50,14 @@ export function League({ route }: { route: Route }) {
         <div class="tile"><b>{fmtPct(pct(g.ht05, g.htN))}</b><span>Over 0,5 primo tempo{g.htN < g.n ? ` (${g.htN} gare)` : ""}</span></div>
       </div>
       <Tabs tabs={TABS} active={tab} link={(k) => href(["lega", code], { s: season, tab: k })} />
-      {tab === "classifica" && <Standings code={code} list={list} season={season} />}
+      {tab === "classifica" && <div data-tour="standings"><Standings code={code} list={list} season={season} /></div>}
       {tab === "andamento" && <Trend code={code} list={list} season={season} />}
-      {tab === "gol" && <><LeagueDonuts list={list} /><GoalStats list={list} season={season} /></>}
-      {tab === "tempi" && <><LeagueHalves list={list} season={season} /><GoalMinutes title={`Minuti dei gol · ${season}`} cols={[{ label: "Campionato", list }]} /></>}
-      {tab === "quote" && <LeagueMoves list={leagueAll(code)} name={leagueName(code)} />}
-      {tab === "forma" && <FormTable list={list} season={season} />}
-      {tab === "risultati" && <Results list={list.filter(played).slice(-60).reverse()} />}
-      {tab === "calendario" && <Results list={list.filter((m) => !played(m) && m.d >= todayDay() - 3).slice(0, 80)} upcoming />}
+      {tab === "gol" && <div data-tour="leaguegoals"><LeagueDonuts list={list} /><GoalStats list={list} season={season} /></div>}
+      {tab === "tempi" && <><div data-tour="lhalves"><LeagueHalves list={list} season={season} /></div><GoalMinutes title={`Minuti dei gol · ${season}`} cols={[{ label: "Campionato", list }]} /></>}
+      {tab === "quote" && <div data-tour="moves"><LeagueMoves list={leagueAll(code)} name={leagueName(code)} /></div>}
+      {tab === "forma" && <div data-tour="formtable"><FormTable list={list} season={season} /></div>}
+      {tab === "risultati" && <Results tour="results" list={list.filter(played).reverse()} />}
+      {tab === "calendario" && <Results tour="results" list={list.filter((m) => !played(m) && m.d >= todayDay() - 3)} upcoming />}
     </>
   );
 }
@@ -113,18 +113,23 @@ function FormTable({ list, season }: { list: Match[]; season: string }) {
   );
 }
 
-export function Results({ list, upcoming, title }: { list: Match[]; upcoming?: boolean; title?: string }) {
-  if (!list.length) return <Card title={title} flush={!!title}><p class="empty">{upcoming ? "Nessuna partita in programma." : "Nessun risultato."}</p></Card>;
+/** Elenco di partite a pagine (risultati dalla più recente, calendario dalla più vicina). `more` = pulsante sotto l'elenco. */
+export function Results({ list, upcoming, title, tour, size: size0 = 50, more }: { list: Match[]; upcoming?: boolean; title?: string; tour?: string; size?: number; more?: preact.ComponentChildren }) {
+  const [size, setSize] = usePref<number>("results.pageSize", size0);
+  const pg = usePaged(list, size, `${list.length}|${list[0]?.id ?? 0}`);
+  if (!list.length) return <Card title={title} flush={!!title} tour={tour}><p class="empty">{upcoming ? "Nessuna partita in programma." : "Nessun risultato."}</p>{more}</Card>;
   return (
-    <Card flush title={title}>
+    <Card flush title={title} tour={tour}>
       <div class="tw"><table class="t">
         <thead><tr><th class="l">Data</th><th class="l">Ora</th><th class="l" style="text-align:right">Casa</th><th class="c">{upcoming ? "Quote 1X2" : "Ris."}</th><th class="l">Ospite</th>{!upcoming && <th>1T</th>}</tr></thead>
-        <tbody>{list.map((m) => (
+        <tbody>{pg.slice.map((m) => (
           <tr key={m.id}><td class="l">{dateShort(m.d)}</td><td class="l muted">{kickoffTime(m.ko)}</td>
             <td style="font-weight:600"><TeamLink id={m.h} season={m.s} /></td>
             <td class="c"><a href={href(["partita", m.id])}><b>{played(m) ? `${m.fh}–${m.fa}` : m.oh ? `${m.oh.toFixed(2)} ${m.od?.toFixed(2)} ${m.oa?.toFixed(2)}` : "analisi"}</b></a></td>
             <td class="l" style="font-weight:600"><TeamLink id={m.a} season={m.s} /></td>{!upcoming && <td class="muted">{m.hh !== null ? `${m.hh}–${m.ha}` : "—"}</td>}</tr>))}
         </tbody></table></div>
+      {list.length > 20 && <Pager page={pg.page} pages={pg.pages} total={list.length} size={size} onPage={pg.setPage} onSize={setSize} label="partite" />}
+      {more}
     </Card>
   );
 }
@@ -135,7 +140,7 @@ function Trend({ code, list, season }: { code: string; list: Match[]; season: st
   const [sel, setSel] = useState<number[]>(() => table.slice(0, 4).map((r) => r.team));
   const toggle = (t: number) => setSel(sel.includes(t) ? sel.filter((x) => x !== t) : sel.length >= 6 ? [...sel.slice(1), t] : [...sel, t]);
   return (
-    <Card title={`Posizione in classifica nel corso della stagione ${season}`}>
+    <Card title={`Posizione in classifica nel corso della stagione ${season}`} tour="trend">
       <p class="muted" style="margin-top:0">Tocca le squadre per aggiungerle o toglierle dal grafico (massimo 6).</p>
       <div class="chips">{table.map((r) => {
         const i = sel.indexOf(r.team);

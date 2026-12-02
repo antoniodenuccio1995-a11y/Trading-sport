@@ -13,6 +13,8 @@ import { BrandMark, Stadium } from "./components/Stadium";
 import { InstallButton } from "./components/Install";
 import { UpdateNotice } from "./components/UpdateNotice";
 import { go, href, useRoute } from "./router";
+import { fulvioCmd, getPrefs, onPrefs, resetTours, setFulvioOn } from "../assistant/prefs";
+import type { FunctionComponent } from "preact";
 
 type Theme = "auto" | "diurna" | "notturna" | "azzurri" | "classica";
 const THEMES: { key: Theme; label: string; preview: string }[] = [
@@ -33,6 +35,15 @@ export function App() {
   const s = useStore();
   const route = useRoute();
   const [menu, setMenu] = useState(false);
+  // Fulvio arriva dopo l'apertura (pezzo di codice a parte), così la prima schermata resta veloce
+  const [Fulvio, setFulvio] = useState<FunctionComponent | null>(null);
+  const [fulvioOn, setFulvioOnState] = useState(getPrefs().on);
+  useEffect(() => onPrefs(() => setFulvioOnState(getPrefs().on)), []);
+  useEffect(() => {
+    if (!fulvioOn || Fulvio) return;
+    const t = setTimeout(() => { import("../assistant/Assistant").then((m) => setFulvio(() => m.Assistant)).catch(() => {}); }, 500);
+    return () => clearTimeout(t);
+  }, [fulvioOn]);
   const [themePref, setTheme] = usePref<string>("theme", "auto");
   const theme: Theme = themePref === "light" ? "diurna" : themePref === "dark" ? "notturna" : (themePref as Theme);
   const [fav] = usePref<string[]>("favLeagues", []);
@@ -91,6 +102,10 @@ export function App() {
           ))}
         </nav>
         <div class="side-foot">
+          <div class="fulvio-menu">
+            <button type="button" class="btn" aria-pressed={fulvioOn} onClick={() => setFulvioOn(!fulvioOn)}>{fulvioOn ? "Nascondi Fulvio" : "Mostra Fulvio"}</button>
+            <button type="button" class="btn" onClick={() => { resetTours(); setFulvioOn(true); setMenu(false); setTimeout(() => fulvioCmd({ kind: "tour", id: "auto" }), 900); }}>Rivedi i tutorial</button>
+          </div>
           <InstallButton />
           <div class="theme-pick">
             <span>Tema: <b>{theme === "auto" ? `automatico (${THEMES.find((x) => x.key === resolveTheme("auto"))!.label})` : THEMES.find((x) => x.key === theme)?.label}</b></span>
@@ -117,6 +132,7 @@ export function App() {
         <main class="content">{body}</main>
       </div>
       <UpdateNotice />
+      {Fulvio && <Fulvio />}
     </div>
   );
 }

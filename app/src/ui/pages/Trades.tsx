@@ -16,6 +16,7 @@ import { Card, DecimalInput, Pager, Seg, fmtOdd, usePaged, usePref } from "../co
 import { BalanceForm } from "../components/BalanceForm";
 import { Login, useSession } from "../components/session";
 import { href, useRoute } from "../router";
+import { publishTrades } from "../../assistant/prefs";
 
 /** Percentuale con la virgola (0.123 → "12,3%"). */
 const pc = (v: number) => `${v < 0 ? "−" : ""}${Math.abs(v * 100).toFixed(1).replace(".", ",")}%`;
@@ -52,6 +53,8 @@ function Register() {
 
   const reload = () => loadTrades().then((r) => { setTrades(r.trades.map(enrich)); setSet(r.settings); }).catch((e) => setErr((e as Error).message));
   useEffect(() => { reload(); }, []);
+  // Fulvio legge la giornata da qui, senza altre richieste al server
+  useEffect(() => { if (trades) publishTrades(trades, set); }, [trades, set]);
   // link da altre pagine (es. control room): #/registro?giorno=2026-11-28 oppure ?lg=…&st=…&mk=…
   const route = useRoute(), qs = route.q.toString();
   useEffect(() => {

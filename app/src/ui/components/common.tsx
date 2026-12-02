@@ -53,9 +53,9 @@ export function Tabs({ tabs, active, link }: { tabs: [string, string][]; active:
   return <nav class="tabs" role="tablist">{tabs.map(([k, t]) => <a key={k} role="tab" aria-selected={k === active} class={k === active ? "on" : ""} href={link(k)}>{t}</a>)}</nav>;
 }
 
-export function Card({ title, children, flush, right, id }: { title?: ComponentChildren; children: ComponentChildren; flush?: boolean; right?: ComponentChildren; id?: string }) {
+export function Card({ title, children, flush, right, id, tour }: { title?: ComponentChildren; children: ComponentChildren; flush?: boolean; right?: ComponentChildren; id?: string; tour?: string }) {
   return (
-    <section class={`card${flush ? " flush" : ""}`} id={id}>
+    <section class={`card${flush ? " flush" : ""}`} id={id} data-tour={tour}>
       {title && (flush ? <div class="card-h">{title}<span class="spacer" />{right}</div> : <div class="row" style="margin-bottom:10px"><h2 style="margin:0">{title}</h2><span class="spacer" />{right}</div>)}
       {children}
     </section>

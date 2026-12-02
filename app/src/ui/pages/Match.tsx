@@ -1,4 +1,4 @@
-import { useMemo } from "preact/hooks";
+import { useMemo, useState } from "preact/hooks";
 import { dateShort, dayLong, kickoffTime } from "../../data/dates";
 import { leagueName, matchById, teamName } from "../../data/store";
 import { played, type Match as M } from "../../data/types";
@@ -7,7 +7,7 @@ import { implied, type Forecast } from "../../stats/poisson";
 import { standings } from "../../stats/standings";
 import { h2h, leagueTeamAgg, teamAgg, teamMatches } from "../../stats/team";
 import { h2hSummary } from "../../stats/h2h";
-import { Card, Form, Seg, Tabs, TeamLink, fmtOdd, fmtPct, heat, usePref, useStore } from "../components/common";
+import { Card, Form, Pager, Seg, Tabs, TeamLink, fmtOdd, fmtPct, heat, usePaged, usePref, useStore } from "../components/common";
 import { CompareBars, CompareLegend, OverLadder, Signals } from "../sections/Compare";
 import { PeriodSeg, periodLabel, periodSeasons, type Period } from "../components/period";
 import { href, type Route } from "../router";
@@ -62,7 +62,7 @@ function Analysis({ m, tab }: { m: M; tab: string }) {
       <Tabs tabs={TABS} active={tab} link={(k) => href(["partita", m.id], { tab: k })} />
       {tab === "panoramica" && <Overview m={m} fc={fc} />}
       {tab === "statistiche" && <Stats m={m} all={all} />}
-      {tab === "tempi" && <><MatchHalves m={m} leagueAll={all} model={fc?.halves ?? null} /><MatchMinutes m={m} /></>}
+      {tab === "tempi" && <><div data-tour="halves"><MatchHalves m={m} leagueAll={all} model={fc?.halves ?? null} /></div><div data-tour="minutes"><MatchMinutes m={m} /></div></>}
       {tab === "classifica" && <StandingsTab m={m} season={season} />}
       {tab === "forma" && <FormTab m={m} />}
     </>
@@ -77,7 +77,7 @@ function Overview({ m, fc }: { m: M; fc: Forecast | null }) {
       <MatchProfiles m={m} />
       <MatchMoves m={m} />
       <div class="grid2">
-        <Card title="Previsione statistica (Poisson)">
+        <Card title="Previsione statistica (Poisson)" tour="poisson">
           {fc ? (
             <>
               <div class="tw"><table class="t">
@@ -106,7 +106,7 @@ function Overview({ m, fc }: { m: M; fc: Forecast | null }) {
           <p class="note">Fonte: football-data.co.uk, aggiornata più volte a settimana. Le quote live di Betfair o Betflag le inserisci tu qui sotto.</p>
         </Card>
       </div>
-      {fc ? <MarketCompare m={m} fc={fc} /> : null}
+      {fc ? <div data-tour="market"><MarketCompare m={m} fc={fc} /></div> : null}
     </>
   );
 }
@@ -136,17 +136,17 @@ function Stats({ m, all }: { m: M; all: M[] }) {
         <span class="muted">{periodLabel(period, m.s, seasons)} · solo partite di {leagueName(m.lg)} prima di questa</span>
       </div>
       {view === "chart" ? <>
-        <Card title="Confronto tra le squadre" right={<Seg<"venue" | "all"> label="Partite" value={basis} onChange={setBasis} options={[["venue", "Casa / trasferta"], ["all", "Tutte"]]} />}>
+        <Card title="Confronto tra le squadre" tour="compare" right={<Seg<"venue" | "all"> label="Partite" value={basis} onChange={setBasis} options={[["venue", "Casa / trasferta"], ["all", "Tutte"]]} />}>
           <CompareLegend home={`${H}${venue ? " in casa" : ""} · ${home.n} partite`} away={`${A}${venue ? " in trasferta" : ""} · ${away.n} partite`} />
           <CompareBars home={home} away={away} refH={rH} refA={rA} />
           <p class="note">Barra più lunga = valore più alto; il lato più acceso è il migliore per quella voce (per gol subiti, sconfitte e tiri contro vince il valore più basso). La tacca scura è la media del campionato {venue ? "nella stessa sede" : ""}. Passa sopra una voce con ⓘ per la spiegazione; tutti i numeri sono anche in "Tabella".</p>
         </Card>
-        <Card title="Scala degli Over">
+        <Card title="Scala degli Over" tour="ladder">
           <CompareLegend home={H} away={A} />
           <OverLadder home={home} away={away} league={rH} names={[H, A]} />
           <p class="note">Quota di partite con più gol della soglia (Over 2,5 = almeno 3 gol). La linea è la media del campionato. Over 5,5 e 6,5 sono rari: guardali insieme al numero di partite.</p>
         </Card>
-        <Card title="Segnali">
+        <Card title="Segnali" tour="signals">
           <div class="signals-grid">
             <Signals name={H} list={teamMatches(base, m.h, "all")} team={m.h} agg={hAll} color="h" />
             <Signals name={A} list={teamMatches(base, m.a, "all")} team={m.a} agg={aAll} color="a" />
@@ -191,9 +191,9 @@ function StandingsTab({ m, season }: { m: M; season: M[] }) {
   const table = standings(season, "all", m.d, teamName);
   return (
     <>
-      <Card title="Posizione nel corso della stagione"><SeasonRankChart lg={m.lg} season={m.s} teams={[m.h, m.a]} before={m.d} /></Card>
-      <Card title="Storico per stagione e categoria"><HistoryRankChart teams={[m.h, m.a]} /></Card>
-      <Card title="Classifica prima della partita" flush>
+      <Card title="Posizione nel corso della stagione" tour="rankchart"><SeasonRankChart lg={m.lg} season={m.s} teams={[m.h, m.a]} before={m.d} /></Card>
+      <Card title="Storico per stagione e categoria" tour="history"><HistoryRankChart teams={[m.h, m.a]} /></Card>
+      <Card title="Classifica prima della partita" flush tour="table">
         <StandingsTable rows={table} lg={m.lg} season={m.s} highlight={[m.h, m.a]} ppg={false} />
       </Card>
     </>
@@ -207,12 +207,12 @@ function FormTab({ m }: { m: M }) {
   const lastA = teamMatches(s.byTeam.get(m.a) ?? [], m.a, "all", { before: m.d, last: 10 }).reverse();
   return (
     <>
-      <div class="grid2">
-        <LastMatches title={`Ultime 10 · ${teamName(m.h)}`} list={lastH} team={m.h} />
-        <LastMatches title={`Ultime 10 · ${teamName(m.a)}`} list={lastA} team={m.a} />
+      <div class="grid2" data-tour="last10">
+        <LastMatches title={`Ultime 10 · ${teamName(m.h)}`} list={lastH} team={m.h} season={m.s} all={s.byTeam.get(m.h) ?? []} />
+        <LastMatches title={`Ultime 10 · ${teamName(m.a)}`} list={lastA} team={m.a} season={m.s} all={s.byTeam.get(m.a) ?? []} />
       </div>
       {meetings.length > 0 && <H2HCard m={m} meetings={meetings} />}
-      <Card title={`Precedenti (${meetings.length})`} flush>
+      <Card title={`Precedenti (${meetings.length})`} flush tour="meetings">
         {meetings.length ? <div class="tw"><table class="t"><tbody>{meetings.map((x) => (
           <tr key={x.id}><td class="l">{dateShort(x.d)}</td><td class="l muted">{leagueName(x.lg)}</td><td style="font-weight:600">{teamName(x.h)}</td>
             <td class="c"><a href={href(["partita", x.id])}><b>{x.fh}–{x.fa}</b></a></td><td class="l" style="font-weight:600">{teamName(x.a)}</td><td class="muted">{x.hh !== null ? `1T ${x.hh}–${x.ha}` : ""}</td></tr>))}
@@ -229,7 +229,7 @@ function H2HCard({ m, meetings }: { m: M; meetings: M[] }) {
   const r = (v: number, n: number) => (n ? `${fmtPct((100 * v) / n)}` : "—");
   const dec = (v: number) => (v / x.n).toFixed(1).replace(".", ",");
   return (
-    <Card title={`Scontri diretti · ${x.n === 1 ? "l'unico precedente" : `ultimi ${x.n} precedenti`}`}>
+    <Card title={`Scontri diretti · ${x.n === 1 ? "l'unico precedente" : `ultimi ${x.n} precedenti`}`} tour="h2h">
       <div class="bar3" role="img" aria-label={`${H} ${x.w} vittorie, ${x.d} pareggi, ${A} ${x.l} vittorie`}>
         {x.w > 0 && <div class="b1" style={w(x.w)}>{x.w}</div>}
         {x.d > 0 && <div class="bx" style={w(x.d)}>{x.d}</div>}
@@ -248,10 +248,15 @@ function H2HCard({ m, meetings }: { m: M; meetings: M[] }) {
   );
 }
 
-function LastMatches({ title, list, team }: { title: string; list: M[]; team: number }) {
+function LastMatches({ title, list, team, season, all }: { title: string; list: M[]; team: number; season: string; all: M[] }) {
+  const [open, setOpen] = useState(false);
+  // "Vedi tutte": tutte le partite giocate della stagione, in tutte le competizioni, dalla più recente
+  const full = useMemo(() => all.filter((x) => x.s === season && played(x)).reverse(), [all, season]);
+  const pg = usePaged(full, 20, `${team}|${season}`);
+  const rows = open ? pg.slice : list;
   return (
-    <Card title={title} flush>
-      {list.length ? <div class="tw"><table class="t"><tbody>{list.map((x) => {
+    <Card title={open ? `${teamName(team)} · tutta la stagione ${season}` : title} flush>
+      {rows.length ? <div class="tw"><table class="t"><tbody>{rows.map((x) => {
         const f = x.h === team ? x.fh! : x.fa!, a = x.h === team ? x.fa! : x.fh!;
         const r = f > a ? "V" : f === a ? "N" : "P";
         // punteggi sempre nell'ordine casa–ospite, come si leggono di solito; la squadra analizzata è in grassetto
@@ -260,6 +265,8 @@ function LastMatches({ title, list, team }: { title: string; list: M[]; team: nu
           <td class="l fixture">{side(x.h)} <span class="muted">–</span> {side(x.a)}</td>
           <td><a href={href(["partita", x.id])}><b>{x.fh}–{x.fa}</b></a></td><td class="muted">{x.hh !== null ? `1T ${x.hh}–${x.ha}` : ""}</td><td><span class="form"><i class={r}>{r}</i></span></td></tr>;
       })}</tbody></table></div> : <p class="empty">Nessuna partita precedente.</p>}
+      {open && full.length > 20 && <Pager page={pg.page} pages={pg.pages} total={full.length} size={20} onPage={pg.setPage} label="partite" />}
+      {full.length > 0 && <div class="see-all"><button type="button" class="btn" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Solo le ultime 10" : `Vedi tutte (${full.length})`}</button></div>}
     </Card>
   );
 }
@@ -280,7 +287,7 @@ function KeyPoints({ m, fc }: { m: M; fc: Forecast | null }) {
   const pts = matchInsights(m, fc, list, { h: teamName(m.h), a: teamName(m.a) }, lgs, h2h(s.matches, m.h, m.a, m.d));
   if (!pts.length) return null;
   return (
-    <Card title="Punti chiave">
+    <Card title="Punti chiave" tour="keypoints">
       <ul class="keypts">{pts.map((p, i) => <li key={i} class={p.tone}>{p.text}</li>)}</ul>
       <p class="note">Lettura automatica dei numeri, non una certezza. Le soglie di quota usano la commissione Betfair del 5% e le quote medie dei bookmaker: confrontale con quelle che trovi davvero, anche nella sezione mercato qui sotto.</p>
     </Card>
