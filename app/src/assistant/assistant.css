@@ -13,9 +13,12 @@
 
 /* figura: la faccia si gira solo con le clip animate (le figure ferme guardano chi usa l'app) */
 .fv-face { height: 100%; display: flex; justify-content: center; transition: transform .25s ease; }
-.fv-face.left.anim { transform: scaleX(-1); }
+/* niente specchiamento: le clip hanno il numero di maglia e la camminata è frontale */
 .fv { height: 100%; transform-origin: 50% 100%; will-change: transform; }
 .fv img, .fv video { height: 100%; width: auto; display: block; pointer-events: none; user-select: none; -webkit-user-drag: none; }
+.fv { position: relative; }
+.fv .fv-hold { position: absolute; left: 50%; top: 0; transform: translateX(-50%); }
+.fv .fv-loading { opacity: 0; }
 
 /* movimenti delle figure ferme: curve morbide, anticipo e assestamento */
 .fv-idle { animation: fv-breathe 3.8s cubic-bezier(.45, 0, .55, 1) infinite; }

@@ -18,6 +18,8 @@ export interface ArtClip {
   src: string;
   /** image = figura ferma (si muove con il CSS), animated = WebP/GIF animata, video = WebM/MP4 */
   kind: "image" | "animated" | "video";
+  /** per i video: WebP animata da usare dove il WebM trasparente non funziona (iPhone, Safari) */
+  alt?: string;
   /** durata di una ripetizione, per le azioni che finiscono (stop, land, change, card) */
   ms?: number;
   loop?: boolean;
@@ -47,7 +49,8 @@ export function sanitizeManifest(raw: unknown): ArtManifest {
       const c = byAction[a] as Partial<ArtClip> | undefined;
       if (!c || typeof c.src !== "string" || !/^[\w./-]+$/.test(c.src) || c.src.includes("..") || c.src.startsWith("/")) continue;
       if (c.kind !== "image" && c.kind !== "animated" && c.kind !== "video") continue;
-      (out[o] ??= {})[a] = { src: c.src, kind: c.kind, ms: typeof c.ms === "number" ? c.ms : undefined, loop: c.loop !== false };
+      const alt = typeof c.alt === "string" && /^[\w./-]+$/.test(c.alt) && !c.alt.includes("..") && !c.alt.startsWith("/") ? c.alt : undefined;
+      (out[o] ??= {})[a] = { src: c.src, kind: c.kind, alt, ms: typeof c.ms === "number" ? c.ms : undefined, loop: c.loop !== false };
     }
   }
   return out;
@@ -68,9 +71,29 @@ export function loadArt(): Promise<ArtManifest> {
   return loading;
 }
 
+let webmAlphaOk: boolean | null = null;
+/**
+ * Il WebM con trasparenza (VP9 + alfa) funziona in Chrome, Edge, Firefox e su Android; Safari e tutti i browser
+ * di iPhone e iPad lo mostrano con lo sfondo nero, quindi lì si usa la WebP animata.
+ */
+export function webmAlpha(): boolean {
+  if (webmAlphaOk !== null) return webmAlphaOk;
+  if (typeof navigator === "undefined" || typeof document === "undefined") return (webmAlphaOk = false);
+  const ua = navigator.userAgent;
+  const ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const safari = /safari/i.test(ua) && !/chrome|chromium|crios|fxios|edg|android/i.test(ua);
+  if (ios || safari) return (webmAlphaOk = false);
+  const v = document.createElement("video");
+  return (webmAlphaOk = typeof v.canPlayType === "function" && v.canPlayType('video/webm; codecs="vp9"') !== "");
+}
+
 /** Cosa mostrare per un abito e un'azione: la clip se esiste, altrimenti la figura ferma con il movimento CSS. */
 export function clipFor(o: Outfit, a: Action): { src: string; kind: ArtClip["kind"]; css: boolean; ms?: number; loop: boolean } {
   const c = ART[o]?.[a];
+  if (c && c.kind === "video" && !webmAlpha()) {
+    if (c.alt) return { src: c.alt, kind: "animated", css: false, ms: c.ms, loop: c.loop !== false };
+    return { src: STILL[o], kind: "image", css: true, ms: ONCE_MS[a], loop: !(a in ONCE_MS) };
+  }
   if (c) return { src: c.src, kind: c.kind, css: c.kind === "image", ms: c.ms, loop: c.loop !== false };
   return { src: STILL[o], kind: "image", css: true, ms: ONCE_MS[a], loop: !(a in ONCE_MS) };
 }

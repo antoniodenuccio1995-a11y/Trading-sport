@@ -1,5 +1,23 @@
 {
-  "version": 1,
-  "note": "Animazioni di Fulvio: vedi README.md in questa cartella. Senza voci restano le figure ferme incorporate nell'app.",
-  "art": {}
+  "version": 2,
+  "note": "Animazioni di Fulvio ricavate dai video di Canva (sfondo verde tolto). src = WebM con trasparenza (Chrome, Android, computer), alt = WebP animata (iPhone e Safari). Vedi README.md.",
+  "art": {
+    "kit": {
+      "idle": { "src": "fulvio/kit-idle.1.webm", "alt": "fulvio/kit-idle.1.webp", "kind": "video" },
+      "talk": { "src": "fulvio/kit-idle.1.webm", "alt": "fulvio/kit-idle.1.webp", "kind": "video" },
+      "walk": { "src": "fulvio/kit-walk.1.webm", "alt": "fulvio/kit-walk.1.webp", "kind": "video" },
+      "run": { "src": "fulvio/kit-walk.1.webm", "alt": "fulvio/kit-walk.1.webp", "kind": "video" },
+      "stroll": { "src": "fulvio/kit-walk.1.webm", "alt": "fulvio/kit-walk.1.webp", "kind": "video" },
+      "stop": { "src": "fulvio/kit-stop.1.webm", "alt": "fulvio/kit-stop.1.webp", "kind": "video", "ms": 833, "loop": false },
+      "think": { "src": "fulvio/kit-think.1.webm", "alt": "fulvio/kit-think.1.webp", "kind": "video" },
+      "card": { "src": "fulvio/kit-card.1.webm", "alt": "fulvio/kit-card.1.webp", "kind": "video", "ms": 4167, "loop": false }
+    },
+    "coach": {
+      "idle": { "src": "fulvio/kit-idle.1.webm", "alt": "fulvio/kit-idle.1.webp", "kind": "video" },
+      "talk": { "src": "fulvio/kit-idle.1.webm", "alt": "fulvio/kit-idle.1.webp", "kind": "video" },
+      "walk": { "src": "fulvio/kit-walk.1.webm", "alt": "fulvio/kit-walk.1.webp", "kind": "video" },
+      "think": { "src": "fulvio/kit-think.1.webm", "alt": "fulvio/kit-think.1.webp", "kind": "video" },
+      "card": { "src": "fulvio/kit-card.1.webm", "alt": "fulvio/kit-card.1.webp", "kind": "video", "ms": 4167, "loop": false }
+    }
+  }
 }
