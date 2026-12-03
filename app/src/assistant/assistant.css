@@ -1,9 +1,7 @@
 /* Fulvio, la volpe d'area: figura, movimenti, striscia da telecronaca, pannello e giri.
    Livelli: contenuto < Fulvio (15) < menu del telefono (20) < giri (70-75) < striscia (85) < avviso nuova versione (90) < pannello (95). */
 .fulvio-dock { position: fixed; z-index: 15; height: 124px; width: 54px; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
-.fulvio-dock::before { content: ""; position: absolute; left: 8%; right: 8%; bottom: -3px; height: 9px; border-radius: 50%; background: rgba(0, 0, 0, .28); }
 .fulvio-dock.dragging { cursor: grabbing; }
-.fulvio-dock.dragging::before { transform: translateY(10px) scale(.7); opacity: .5; }
 .fulvio-dock.touring { z-index: 75; }
 .fulvio-dock.onstage { z-index: 86; }
 .fulvio-dock:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 12px; }
@@ -112,3 +110,14 @@
 .fquick b { display: block; font-size: 15px; }
 .fquick small { display: block; font-size: 13px; color: #a5b6d6; }
 .fnote { margin: 12px 0 0; font-size: 13px; color: #a5b6d6; }
+
+/* entrata e spostamenti: arriva camminando verso chi guarda (l'ombra è nelle clip) */
+.fulvio-dock .fv-face { transform-origin: 50% 100%; }
+.fulvio-dock.m-pre .fv-face { opacity: 0; }
+.fulvio-dock.m-enter .fv-face { animation: fvEnter 3s linear both; }
+.fulvio-dock.m-arrive .fv-face { animation: fvArrive .9s linear both; }
+.fulvio-dock.m-leave .fv-face { animation: fvLeave .2s ease-in both; }
+@keyframes fvEnter { from { transform: translateY(-18px) scale(.62); opacity: 0; } 8% { opacity: 1; } 84% { transform: translateY(-2px) scale(.97); } to { transform: none; opacity: 1; } }
+@keyframes fvArrive { from { transform: translateY(-10px) scale(.78); opacity: 0; } 15% { opacity: 1; } to { transform: none; opacity: 1; } }
+@keyframes fvLeave { to { transform: scale(.9); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .fulvio-dock .fv-face { animation: none !important; opacity: 1 !important; } }

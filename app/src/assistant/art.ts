@@ -11,7 +11,7 @@ import coach from "./img/coach.webp";
 export type Outfit = "kit" | "hoodie" | "coach";
 export type Action =
   | "idle" | "walk" | "run" | "stroll" | "think" | "stop" | "talk" | "wave"
-  | "flag" | "card" | "cheer" | "fly" | "land" | "change";
+  | "flag" | "card" | "cheer" | "fly" | "land" | "change" | "enter";
 
 export interface ArtClip {
   /** percorso relativo alla pagina (es. "assistente/cat-walk.1.webm") */
@@ -27,12 +27,12 @@ export interface ArtClip {
 export type ArtManifest = Partial<Record<Outfit, Partial<Record<Action, ArtClip>>>>;
 
 export const OUTFITS: Outfit[] = ["kit", "hoodie", "coach"];
-export const ACTIONS: Action[] = ["idle", "walk", "run", "stroll", "think", "stop", "talk", "wave", "flag", "card", "cheer", "fly", "land", "change"];
+export const ACTIONS: Action[] = ["idle", "walk", "run", "stroll", "think", "stop", "talk", "wave", "flag", "card", "cheer", "fly", "land", "change", "enter"];
 /** Figure ferme di ripiego, sempre disponibili (anche offline e nel file unico). */
 export const STILL: Record<Outfit, string> = { kit, hoodie, coach };
 
 /** Durata dei movimenti CSS che finiscono da soli (ms); le azioni non elencate si ripetono. */
-export const ONCE_MS: Partial<Record<Action, number>> = { stop: 520, land: 480, change: 560, card: 900, wave: 1500 };
+export const ONCE_MS: Partial<Record<Action, number>> = { stop: 520, land: 480, change: 560, card: 900, wave: 1500, enter: 3000 };
 
 /** Animazioni lette da public/assistente/manifest.json (vuoto finché non ci sono file). */
 export let ART: ArtManifest = {};

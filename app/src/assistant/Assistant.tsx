@@ -19,8 +19,8 @@ import { NAME } from "./name";
 interface Msg { level: Level; title: string; tag?: string; notes?: Note[]; text?: string; actions?: StripAction[]; ttl?: number; outfit?: Outfit; action?: Action; at?: "top" | "bottom" }
 interface Pos { x: number; y: number }
 
+const LEAVE_MS = 200, ARRIVE_MS = 900, ENTER_MS = 3000;
 const reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
-const ease = (k: number) => 0.5 - Math.cos(Math.PI * k) / 2;
 
 /** Margini di sicurezza dello schermo (notch, barra del telefono) letti dal CSS env(). */
 function insets() {
@@ -39,7 +39,20 @@ export function Assistant() {
   const [prefs, setPrefs] = useState(getPrefs());
   useEffect(() => onPrefs(() => setPrefs(getPrefs())), []);
   const [, setArtReady] = useState(0);
-  useEffect(() => { loadArt().then(() => setArtReady((x) => x + 1)); }, []);
+  const [entering, setEntering] = useState(false);
+  useEffect(() => {
+    let first = false;
+    try { first = !sessionStorage.getItem("ta.assistente.entrato"); sessionStorage.setItem("ta.assistente.entrato", "1"); } catch { /* niente memoria: nessuna entrata */ }
+    const go = () => {
+      if (!first || reduced()) { setMotion(""); return; }
+      setEntering(true); setMotion("enter"); setAct("enter");
+      later(() => { setMotion(""); setAct((x) => (x === "enter" ? "idle" : x)); setEntering(false); }, ENTER_MS);
+    };
+    if (first && !reduced()) setMotion("pre");
+    const t = setTimeout(go, 1500); // se le animazioni tardano, entra lo stesso
+    loadArt().then(() => { setArtReady((x) => x + 1); clearTimeout(t); go(); });
+    return () => clearTimeout(t);
+  }, []);
 
   const view = useMemo(() => viewOf(route), [route, s.matches, s.status]);
   const [tradesAt, setTradesAt] = useState(getTrades()?.at ?? 0);
@@ -71,25 +84,21 @@ export function Assistant() {
   /** posizione "di casa": quella scelta trascinando (in frazioni), altrimenti in basso a destra */
   const home = (): Pos => { const b = bounds(), f = readPos() ?? { fx: 1, fy: 1 }; return { x: b.minX + f.fx * (b.maxX - b.minX), y: b.minY + f.fy * (b.maxY - b.minY) }; };
 
+  // niente scivolate di lato (le clip camminano verso chi guarda): sparisce e ricompare al nuovo posto
+  // camminando verso di te, come nell'entrata
+  const [motion, setMotion] = useState<"" | "pre" | "enter" | "leave" | "arrive">("");
   const moveTo = (target: Pos, kind: "walk" | "run" | "stroll", then: Action = "idle"): Promise<void> => {
     cancelAnimationFrame(anim.current);
     const from = posRef.current, to = clamp(target);
     const dist = Math.hypot(to.x - from.x, to.y - from.y);
     if (dist < 4) { setAct(then); return Promise.resolve(); }
     if (reduced()) { setPos(to); setAct(then); return Promise.resolve(); }
-    const speed = kind === "run" ? 620 : kind === "walk" ? 250 : 80;
-    const dur = Math.max(300, (dist / speed) * 1000);
-    if (Math.abs(to.x - from.x) > 3) setFacing(to.x < from.x ? -1 : 1);
-    setAct(kind);
     return new Promise((done) => {
-      const t0 = performance.now();
-      const step = (now: number) => {
-        const k = Math.min(1, (now - t0) / dur), e = kind === "stroll" ? k : ease(k);
-        setPos({ x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e });
-        if (k < 1) anim.current = requestAnimationFrame(step);
-        else { setAct("stop"); later(() => { setAct(then); done(); }, ONCE_MS.stop ?? 500); }
-      };
-      anim.current = requestAnimationFrame(step);
+      setMotion("leave");
+      later(() => {
+        setPos(to); setFacing(1); setMotion("arrive"); setAct(kind === "run" ? "run" : "walk");
+        later(() => { setMotion(""); setAct("stop"); later(() => { setAct(then); done(); }, ONCE_MS.stop ?? 500); }, ARRIVE_MS);
+      }, LEAVE_MS);
     });
   };
   const goHome = (then: Action = "idle") => moveTo(home(), Math.hypot(home().x - posRef.current.x, home().y - posRef.current.y) > 320 ? "run" : "walk", then);
@@ -164,7 +173,7 @@ export function Assistant() {
 
   // proposta del giro alla prima visita (il benvenuto alla prima apertura in assoluto)
   useEffect(() => {
-    if (!prefs.on || prefs.quiet || tourId || msg || panel || ending) return;
+    if (!prefs.on || prefs.quiet || tourId || msg || panel || ending || entering) return;
     if (!["registro", "personale"].includes(view.page) && s.status !== "ready") return;
     const t = setTimeout(() => {
       const p = getPrefs();
@@ -183,7 +192,7 @@ export function Assistant() {
         actions: [{ label: "Andiamo", primary: true, run: () => startTour(id) }, { label: "Dopo", run: closeMsg }] });
     }, 1400);
     return () => clearTimeout(t);
-  }, [view.key, s.status, prefs.on, prefs.quiet, tourId, !!msg, panel, ending]);
+  }, [view.key, s.status, prefs.on, prefs.quiet, tourId, !!msg, panel, ending, entering]);
 
   // dati nuovi arrivati con l'app aperta (non all'apertura)
   const gen = useRef(s.generatedAt), opened = useRef(Date.now());
@@ -229,8 +238,7 @@ export function Assistant() {
       const now = Date.now();
       if (busy() || document.hidden || reduced() || now - lastActive.current < 150000 || now - lastStroll.current < 240000) return;
       lastStroll.current = now;
-      const h = home(), dx = h.x > innerWidth / 2 ? -100 : 100;
-      moveTo({ x: h.x + dx, y: h.y }, "stroll", "think").then(() => later(() => { if (!busy()) moveTo(h, "stroll"); }, 2200));
+      setAct("think"); later(() => { if (!busy()) setAct((x) => (x === "think" ? "idle" : x)); }, 6000);
     }, 20000);
     return () => { clearInterval(iv); removeEventListener("pointerdown", touch); removeEventListener("keydown", touch); removeEventListener("scroll", touch); };
   }, []);
@@ -297,7 +305,7 @@ export function Assistant() {
 
   if (!prefs.on) return null;
   const thinking = (s.syncing || s.status === "loading") && act === "idle";
-  const action: Action = dragging ? "fly" : thinking ? "think" : act;
+  const action: Action = dragging ? "fly" : motion === "arrive" ? "walk" : motion === "enter" ? "enter" : thinking ? "think" : act;
   const outfit: Outfit = tourId ? "kit" : msg?.outfit ?? (panel ? view.talkOutfit : view.outfit);
   const showParere = () => say({ level: "parere", title: "Ascolta il capitano", notes, ttl: 15000, outfit: view.talkOutfit, action: "talk",
     text: notes.length ? undefined : "Su questa scheda non ho niente di speciale da dirti." });
@@ -308,7 +316,7 @@ export function Assistant() {
   return (
     <>
       {tour && <TourRunner key={tour.id} tour={tour} onEnd={endTour} onTarget={onTarget} />}
-      <div ref={dock} class={`fulvio-dock${tourId ? " touring" : ""}${dragging ? " dragging" : ""}${msg && !tourId ? " onstage" : ""}`} data-tour="fulvio" style={`left:${pos.x}px;top:${pos.y}px`}
+      <div ref={dock} class={`fulvio-dock${tourId ? " touring" : ""}${dragging ? " dragging" : ""}${msg && !tourId ? " onstage" : ""}${motion ? ` m-${motion}` : ""}`} data-tour="fulvio" style={`left:${pos.x}px;top:${pos.y}px`}
         role="button" tabIndex={0} aria-label={`${NAME}, il capitano: tocca per il suo parere e i giri dell'app, trascina per spostarlo`} aria-expanded={panel}
         onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
         onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setMsg(null); setPanel(!panel); } }}>
