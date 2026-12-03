@@ -14,6 +14,7 @@ import { discShown, getPrefs, getTrades, markDisc, markOffered, markSeen, onFulv
 import { Strip, type Level, type StripAction } from "./Strip";
 import { TOURS } from "./tours";
 import { findVisible, TourRunner } from "./TourRunner";
+import { NAME } from "./name";
 
 interface Msg { level: Level; title: string; tag?: string; notes?: Note[]; text?: string; actions?: StripAction[]; ttl?: number; outfit?: Outfit; action?: Action; at?: "top" | "bottom" }
 interface Pos { x: number; y: number }
@@ -169,7 +170,7 @@ export function Assistant() {
       const p = getPrefs();
       if (!p.seen.includes("welcome") && !p.offered.includes("welcome")) {
         markOffered("welcome");
-        say({ level: "tutorial", tag: "Benvenuto", title: "Benvenuto in squadra", text: "Sono Fulvio, il capitano. Ti faccio fare il giro dell'app? Pochi passaggi e sai dove mettere i piedi.", ttl: 15000, action: "wave", outfit: "kit",
+        say({ level: "tutorial", tag: "Benvenuto", title: "Benvenuto in squadra", text: `Sono ${NAME}, il capitano. Ti faccio fare il giro dell'app? Pochi passaggi e sai dove mettere i piedi.`, ttl: 15000, action: "wave", outfit: "kit",
           actions: [{ label: "Andiamo", primary: true, run: () => startTour("welcome") }, { label: "Dopo", run: closeMsg }] });
         return;
       }
@@ -308,7 +309,7 @@ export function Assistant() {
     <>
       {tour && <TourRunner key={tour.id} tour={tour} onEnd={endTour} onTarget={onTarget} />}
       <div ref={dock} class={`fulvio-dock${tourId ? " touring" : ""}${dragging ? " dragging" : ""}${msg && !tourId ? " onstage" : ""}`} data-tour="fulvio" style={`left:${pos.x}px;top:${pos.y}px`}
-        role="button" tabIndex={0} aria-label="Fulvio, il capitano: tocca per il suo parere e i giri dell'app, trascina per spostarlo" aria-expanded={panel}
+        role="button" tabIndex={0} aria-label={`${NAME}, il capitano: tocca per il suo parere e i giri dell'app, trascina per spostarlo`} aria-expanded={panel}
         onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
         onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setMsg(null); setPanel(!panel); } }}>
         <FulvioFigure outfit={outfit} action={action} facing={facing} />
@@ -320,10 +321,10 @@ export function Assistant() {
       )}
       {panel && (
         <div class="fpanel-back" onClick={() => setPanel(false)}>
-          <section class="fpanel" role="dialog" aria-modal="true" aria-label="Fulvio, il capitano" style={panelStyle} onClick={(e) => e.stopPropagation()}>
+          <section class="fpanel" role="dialog" aria-modal="true" aria-label={`${NAME}, il capitano`} style={panelStyle} onClick={(e) => e.stopPropagation()}>
             <header>
               <span class="favatar"><img src={STILL[view.talkOutfit]} alt="" /></span>
-              <div><b>Ciao! Sono Fulvio, il capitano.</b><span>{view.label}</span></div>
+              <div><b>Ciao! Sono {NAME}, il capitano.</b><span>{view.label}</span></div>
               <button type="button" class="fx" aria-label="Chiudi" onClick={() => setPanel(false)}>×</button>
             </header>
             <p class="fask">Come ti aiuto?</p>
@@ -332,7 +333,7 @@ export function Assistant() {
               <button type="button" disabled={!view.tour || !stepsOf(view.tour)} onClick={() => view.tour && startTour(view.tour)}><i aria-hidden="true">🚩</i><span><b>Giro di questa scheda</b><small>{view.tour && TOURS[view.tour] ? TOURS[view.tour].title : "Non c'è un giro qui"}</small></span></button>
               <button type="button" onClick={() => startTour("welcome")}><i aria-hidden="true">🧭</i><span><b>Giro dell'app</b><small>Menu, ricerca, aggiornamenti</small></span></button>
               <button type="button" onClick={() => { resetTours(); setPanel(false); say({ level: "tutorial", tag: "Giri azzerati", title: "Si ricomincia", text: "Ti riproporrò il giro di ogni scheda la prima volta che la apri.", ttl: 6000, action: "wave", outfit: "kit" }); }}><i aria-hidden="true">↺</i><span><b>Rivedi tutti i giri</b><small>Te li ripropongo scheda per scheda</small></span></button>
-              <button type="button" onClick={() => { setPanel(false); setFulvioOn(false); }}><i aria-hidden="true">⏸</i><span><b>Nascondi Fulvio</b><small>Torna dal menu, in basso</small></span></button>
+              <button type="button" onClick={() => { setPanel(false); setFulvioOn(false); }}><i aria-hidden="true">⏸</i><span><b>Nascondi {NAME}</b><small>Torna dal menu, in basso</small></span></button>
             </div>
             <p class="fnote">Leggo i numeri del passato: non sono certezze, e non ti dirò mai di puntare.</p>
           </section>

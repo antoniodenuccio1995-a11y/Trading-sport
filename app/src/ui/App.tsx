@@ -15,6 +15,7 @@ import { UpdateNotice } from "./components/UpdateNotice";
 import { go, href, useRoute } from "./router";
 import { fulvioCmd, getPrefs, onPrefs, resetTours, setFulvioOn } from "../assistant/prefs";
 import type { FunctionComponent } from "preact";
+import { NAME } from "../assistant/name";
 
 type Theme = "auto" | "diurna" | "notturna" | "azzurri" | "classica";
 const THEMES: { key: Theme; label: string; preview: string }[] = [
@@ -103,7 +104,7 @@ export function App() {
         </nav>
         <div class="side-foot">
           <div class="fulvio-menu">
-            <button type="button" class="btn" aria-pressed={fulvioOn} onClick={() => setFulvioOn(!fulvioOn)}>{fulvioOn ? "Nascondi Fulvio" : "Mostra Fulvio"}</button>
+            <button type="button" class="btn" aria-pressed={fulvioOn} onClick={() => setFulvioOn(!fulvioOn)}>{fulvioOn ? `Nascondi ${NAME}` : `Mostra ${NAME}`}</button>
             <button type="button" class="btn" onClick={() => { resetTours(); setFulvioOn(true); setMenu(false); setTimeout(() => fulvioCmd({ kind: "tour", id: "auto" }), 900); }}>Rivedi i tutorial</button>
           </div>
           <InstallButton />

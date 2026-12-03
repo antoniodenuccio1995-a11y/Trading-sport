@@ -1,5 +1,6 @@
 // I giri del campo: un tutorial per ogni pagina e scheda, ripetibile. Ogni passo indica un elemento
 // (il primo visibile tra i selettori); se non c'è (es. nessuna partita oggi, accesso non fatto) il passo si salta.
+import { NAME } from "./name";
 export interface Step { target?: string[]; title: string; text: string }
 export interface Tour { id: string; title: string; steps: Step[] }
 
@@ -10,7 +11,7 @@ const ME = s("[data-tour=fulvio]", "Io sto qui", "Trascinami dove ti do meno fas
 
 export const TOURS: Record<string, Tour> = {
   welcome: T("welcome", "Giro dell'app", [
-    s(null, "Benvenuto in squadra", "Sono Fulvio, il capitano. Ti faccio fare il giro del campo: pochi passaggi e sai dove mettere i piedi."),
+    s(null, "Benvenuto in squadra", `Sono ${NAME}, il capitano. Ti faccio fare il giro del campo: pochi passaggi e sai dove mettere i piedi.`),
     s([".menu-btn", ".side .nav"], "Il menu", "Da qui passi tra Partite, Registro trade, Area personale e i campionati."),
     s(".search", "Cerca", "Scrivi due lettere di una squadra o di un campionato e ci arrivi subito."),
     s(".refresh", "Aggiorna", "Scarica subito gli ultimi risultati. Se non lo tocchi, i dati arrivano da soli tre volte al giorno."),

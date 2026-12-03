@@ -4,6 +4,7 @@
 import type { ComponentChildren } from "preact";
 import { useEffect, useRef } from "preact/hooks";
 import type { Note } from "./notes";
+import { NAME } from "./name";
 
 export type Level = "parere" | "ultimora" | "dati" | "tutorial";
 const TAG: Record<Level, string> = { parere: "Il parere", ultimora: "Ultim'ora", dati: "Dati nuovi", tutorial: "Tutorial" };
@@ -23,7 +24,7 @@ export function Strip(p: StripProps) {
   const first = useRef<HTMLButtonElement>(null);
   useEffect(() => { if (p.dialog) first.current?.focus({ preventScroll: true }); }, [p.title, p.progress]);
   return (
-    <section class={`fstrip ${p.at} lv-${p.level}${p.ttl ? " timed" : ""}`} role={p.dialog ? "dialog" : "status"} aria-label={`Fulvio: ${p.title}`}
+    <section class={`fstrip ${p.at} lv-${p.level}${p.ttl ? " timed" : ""}`} role={p.dialog ? "dialog" : "status"} aria-label={`${NAME}: ${p.title}`}
       style={`${p.padLeft ? `--pl:${p.padLeft}px;` : ""}${p.padRight ? `--pr:${p.padRight}px;` : ""}${p.ttl ? `--ttl:${p.ttl}ms` : ""}`}
       onPointerEnter={stop} onPointerLeave={start} onFocusCapture={stop} onBlurCapture={start}>
       <div class="fstrip-in">
@@ -35,7 +36,7 @@ export function Strip(p: StripProps) {
         </div>
         <div class={`fstrip-body${p.onTap ? " tap" : ""}`} onClick={p.onTap} role={p.onTap ? "button" : undefined} tabIndex={p.onTap ? 0 : undefined}
           onKeyDown={(e) => { if (p.onTap && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); p.onTap(); } }}>
-          <b class="fwho">Fulvio <span>· {p.title}</span></b>
+          <b class="fwho">{NAME} <span>· {p.title}</span></b>
           {p.text && <p>{p.text}</p>}
           {p.notes && (p.notes.length === 1 ? <p class={`n-${p.notes[0].tone}`}>{p.notes[0].text}</p>
             : <ul>{p.notes.map((n, i) => <li key={i} class={`n-${n.tone}`}>{n.text}</li>)}</ul>)}
