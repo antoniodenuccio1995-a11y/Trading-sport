@@ -1,4 +1,4 @@
-// Fulvio, la volpe d'area: benvenuto, giro con riflettore e camminata, proposta del giro di una scheda,
+// L'assistente (il capitano): benvenuto, giro con riflettore e camminata, proposta del giro di una scheda,
 // trascinamento, striscia con il tempo, pannello, abito per pagina, nascondi/mostra, risultati completi.
 const { chromium, devices } = require('playwright');
 const path = require('path'), fs = require('fs');
@@ -27,7 +27,7 @@ const DATA = path.resolve('e2e/data'), FILE = 'file://' + path.resolve('e2e/Trad
     o.outfitHome = await page.getAttribute('.fulvio-dock .fv', 'data-outfit');
     o.start = await box();
     await page.screenshot({ path: `e2e/shots/fv-${tag}-welcome.png` });
-    // 2) giro dell'app: riflettore, Fulvio cammina vicino all'elemento, fino a "Fine"
+    // 2) giro dell'app: riflettore, l'assistente cammina vicino all'elemento, fino a "Fine"
     await page.click('.fstrip button:has-text("Andiamo")');
     await page.waitForSelector('.tour-block');
     await page.click('.fstrip button:has-text("Avanti")');
@@ -96,10 +96,10 @@ const DATA = path.resolve('e2e/data'), FILE = 'file://' + path.resolve('e2e/Trad
     o.calendario = await page.locator('[data-tour=results] tbody tr').count();
     // 9) nascondi dal pannello, rimetti dal menu
     await dock().click(); await page.waitForSelector('.fpanel');
-    await page.click('.fpanel button:has-text("Nascondi Fulvio")'); await page.waitForTimeout(300);
+    await page.click('.fpanel button:has-text("Nascondi ")'); await page.waitForTimeout(300);
     o.hidden = (await dock().count()) === 0;
     if (tag === 'mob') { await page.click('.menu-btn'); await page.waitForTimeout(300); }
-    await page.click('.fulvio-menu button:has-text("Mostra Fulvio")'); await page.waitForSelector('.fulvio-dock');
+    await page.click('.fulvio-menu button:has-text("Mostra ")'); await page.waitForSelector('.fulvio-dock');
     o.shownAgain = (await dock().count()) === 1;
     o.overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     await ctx.close();
