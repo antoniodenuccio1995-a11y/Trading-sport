@@ -29,4 +29,5 @@ DESKTOP=1 run e2e/goals.js          # … e computer
 run e2e/lay.js                      # trade dall'analisi partita: quota giusta cambiando back/lay
 run e2e/install.js "$REPO/app/dist" # pulsante "Installa l'app"
 run e2e/update.js "$REPO/app/dist"  # dati nuovi e avviso di nuova versione con l'app aperta
+run e2e/fulvio.js                    # Fulvio: giri, striscia, pannello, trascinamento, abiti, risultati completi
 echo; [ $fail = 0 ] && echo "Tutte le verifiche sono terminate (controlla le righe \"errors\" qui sopra e le schermate in $W/e2e/shots)." || { echo "Almeno una verifica è fallita."; exit 1; }

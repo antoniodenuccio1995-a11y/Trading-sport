@@ -1,0 +1,123 @@
+/* Fulvio, la volpe d'area: figura, movimenti, striscia da telecronaca, pannello e giri.
+   Livelli: contenuto < Fulvio (15) < menu del telefono (20) < giri (70-75) < striscia (85) < avviso nuova versione (90) < pannello (95). */
+.fulvio-dock { position: fixed; z-index: 15; height: 124px; width: 54px; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+.fulvio-dock.dragging { cursor: grabbing; }
+.fulvio-dock.touring { z-index: 75; }
+.fulvio-dock.onstage { z-index: 86; }
+.fulvio-dock:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 12px; }
+@media (min-width: 900px) { .fulvio-dock { height: 150px; width: 64px; } }
+.fulvio-dot { position: absolute; top: 4px; right: -4px; width: 13px; height: 13px; border-radius: 50%; background: #f3c641; box-shadow: 0 0 0 2px var(--bg); animation: fdot 2.4s ease-in-out infinite; }
+@keyframes fdot { 0%, 70%, 100% { transform: scale(1); } 80% { transform: scale(1.35); } 90% { transform: scale(.95); } }
+
+/* figura: la faccia si gira solo con le clip animate (le figure ferme guardano chi usa l'app) */
+.fv-face { height: 100%; display: flex; justify-content: center; transition: transform .25s ease; }
+/* niente specchiamento: le clip hanno il numero di maglia e la camminata è frontale */
+.fv { height: 100%; transform-origin: 50% 100%; will-change: transform; }
+.fv img, .fv video { height: 100%; width: auto; display: block; pointer-events: none; user-select: none; -webkit-user-drag: none; }
+.fv { position: relative; }
+.fv .fv-hold { position: absolute; left: 50%; top: 0; transform: translateX(-50%); }
+.fv .fv-loading { opacity: 0; }
+
+/* movimenti delle figure ferme: curve morbide, anticipo e assestamento */
+.fv-idle { animation: fv-breathe 3.8s cubic-bezier(.45, 0, .55, 1) infinite; }
+@keyframes fv-breathe { 0%, 100% { transform: scale(1, 1) rotate(0); } 30% { transform: scale(.996, 1.013) rotate(-.6deg); } 62% { transform: scale(1.003, .995) rotate(.45deg); } }
+.fv-walk { animation: fv-walk .62s cubic-bezier(.45, 0, .55, 1) infinite; }
+@keyframes fv-walk { 0% { transform: translateY(0) rotate(-2.2deg); } 25% { transform: translateY(-5px) rotate(0); } 50% { transform: translateY(0) rotate(2.2deg); } 75% { transform: translateY(-5px) rotate(0); } 100% { transform: translateY(0) rotate(-2.2deg); } }
+.fv-stroll { animation: fv-stroll .95s cubic-bezier(.45, 0, .55, 1) infinite; }
+@keyframes fv-stroll { 0% { transform: translateY(0) rotate(-1.2deg); } 25% { transform: translateY(-2.5px); } 50% { transform: translateY(0) rotate(1.2deg); } 75% { transform: translateY(-2.5px); } 100% { transform: translateY(0) rotate(-1.2deg); } }
+.fv-run { animation: fv-run .34s cubic-bezier(.4, 0, .6, 1) infinite; }
+@keyframes fv-run { 0%, 100% { transform: translateY(0) rotate(5deg) scale(1.03, .96); } 50% { transform: translateY(-9px) rotate(7deg) scale(.98, 1.03); } }
+.fv-think { transform-origin: 50% 75%; animation: fv-think 3.4s ease-in-out infinite; }
+@keyframes fv-think { 0%, 12% { transform: rotate(0); } 28%, 62% { transform: rotate(-3.5deg) translateX(-2px); } 70% { transform: rotate(-3deg) translateX(-2px) translateY(-1px); } 84%, 100% { transform: rotate(0); } }
+.fv-stop { animation: fv-stop .52s cubic-bezier(.2, .8, .3, 1) 1; }
+@keyframes fv-stop { 0% { transform: rotate(6deg) translateY(-2px); } 40% { transform: rotate(-3deg) scale(1.02, .98); } 72% { transform: rotate(1deg); } 100% { transform: none; } }
+.fv-talk { animation: fv-talk 1.7s ease-in-out infinite; }
+@keyframes fv-talk { 0%, 48%, 100% { transform: translateY(0) rotate(0); } 10% { transform: translateY(-5px) rotate(-1.2deg); } 20% { transform: translateY(0) scale(1.015, .985); } 30% { transform: translateY(-3px) rotate(.8deg); } 40% { transform: translateY(0); } }
+.fv-wave { animation: fv-wave .75s ease-in-out 2; }
+@keyframes fv-wave { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-3deg) translateY(-3px); } 75% { transform: rotate(3deg) translateY(-3px); } }
+.fv-flag { animation: fv-flag 1.5s ease-in-out infinite; }
+@keyframes fv-flag { 0%, 100% { transform: rotate(-2deg) translateY(0); } 50% { transform: rotate(-3deg) translateY(-4px); } }
+.fv-card { animation: fv-card .9s cubic-bezier(.2, .9, .3, 1.2) 1; }
+@keyframes fv-card { 0% { transform: translateY(6px) scale(.98, 1.02); } 35% { transform: translateY(-12px) scale(1.02, .98); } 55% { transform: translateY(0) rotate(-2deg); } 70% { transform: rotate(2deg); } 85% { transform: rotate(-1deg); } 100% { transform: none; } }
+.fv-cheer { animation: fv-cheer .85s cubic-bezier(.3, .7, .4, 1) infinite; }
+@keyframes fv-cheer { 0%, 100% { transform: translateY(0) scale(1.06, .92); } 14% { transform: translateY(0) scale(.96, 1.05); } 50% { transform: translateY(-34px) rotate(-4deg); } 84% { transform: translateY(0); } 92% { transform: scale(1.05, .94); } }
+.fv-fly { transform-origin: 50% 0; animation: fv-fly 1.1s ease-in-out infinite; }
+@keyframes fv-fly { 0%, 100% { transform: translateY(-6px) rotate(-8deg); } 50% { transform: translateY(-6px) rotate(8deg); } }
+.fv-land { animation: fv-land .48s cubic-bezier(.3, .7, .4, 1) 1; }
+@keyframes fv-land { 0% { transform: translateY(-8px); } 40% { transform: translateY(0) scale(1.08, .9); } 70% { transform: scale(.97, 1.04); } 100% { transform: none; } }
+.fv-change { animation: fv-change .56s ease-in-out 1; }
+@keyframes fv-change { 0% { transform: perspective(500px) rotateY(0); } 46% { transform: perspective(500px) rotateY(90deg) scale(.95); } 54% { transform: perspective(500px) rotateY(-90deg) scale(.95); } 100% { transform: perspective(500px) rotateY(0); } }
+.fulvio-paused .fv, .fulvio-paused .fulvio-dot { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .fv, .fulvio-dot { animation: none !important; } .fv-face { transition: none; } }
+
+/* striscia da telecronaca */
+.fstrip { position: fixed; z-index: 85; left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); bottom: calc(8px + env(safe-area-inset-bottom));
+  background: linear-gradient(90deg, #082c1b, #0f5233); color: #fff; border-top: 3px solid #f3c641; border-radius: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, .35); overflow: hidden; }
+.fstrip.top { bottom: auto; top: calc(8px + env(safe-area-inset-top)); border-top: 0; border-bottom: 3px solid #f3c641; }
+@media (min-width: 900px) { .fstrip { left: 50%; right: auto; width: min(720px, calc(100vw - 48px)); transform: translateX(-50%); } }
+.fstrip-in { padding: 9px 14px 12px; padding-left: max(14px, var(--pl, 14px)); padding-right: max(14px, var(--pr, 14px)); }
+.fstrip-head { display: flex; align-items: center; gap: 8px; }
+.ftag { display: inline-block; font: 700 13px/1 var(--font); border-radius: 4px; padding: 4px 7px; background: #1fbf6a; color: #04120a; }
+.ftag.ultimora { background: #ffd21f; }
+.ftag.dati { background: #6ea0ff; }
+.ftag.tutorial { background: #f3c641; }
+.fprog { font-size: 13px; color: #cfe3d5; }
+.fstrip .fx, .fpanel .fx { border: 0; background: rgba(255, 255, 255, .12); color: #fff; width: 32px; height: 32px; border-radius: 8px; font-size: 20px; line-height: 1; }
+.fstrip-body { margin-top: 4px; font-size: 15px; line-height: 1.4; }
+.fstrip-body.tap { cursor: pointer; }
+.fwho { display: block; font: 800 18px/1.15 var(--font-display); color: #f3c641; }
+.fwho span { color: #e3efe6; font-weight: 600; }
+.fstrip-body p { margin: 3px 0 0; }
+.fstrip-body ul { margin: 4px 0 0; padding-left: 18px; }
+.fstrip-body li { margin: 3px 0; }
+.fstrip-body .n-warn { color: #ffe08a; }
+.fstrip-body .n-value { color: #bdf5d2; }
+.facts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 9px; }
+.facts .btn { min-height: 40px; background: transparent; color: #fff; border-color: rgba(255, 255, 255, .45); }
+.facts .btn.primary { background: #f3c641; border-color: #f3c641; color: #1c1500; }
+.fstrip.timed::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: #f3c641; transform-origin: left; animation: fstrip-timer var(--ttl, 15000ms) linear forwards; }
+.fstrip.top.timed::after { bottom: auto; top: 0; }
+.fstrip:hover::after, .fstrip:focus-within::after { animation-play-state: paused; }
+@keyframes fstrip-timer { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+.fstrip { animation: fstrip-in .32s cubic-bezier(.2, .8, .3, 1); }
+@keyframes fstrip-in { from { opacity: 0; translate: 0 18px; } to { opacity: 1; translate: 0 0; } }
+.fstrip.top { animation-name: fstrip-in-top; }
+@keyframes fstrip-in-top { from { opacity: 0; translate: 0 -18px; } to { opacity: 1; translate: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .fstrip { animation: none; } .fstrip.timed::after { animation-duration: 0s; animation-fill-mode: none; } }
+
+/* giri: pagina oscurata, elemento illuminato (sotto la barra in alto, che resta ferma) */
+[data-tour], .tabs, .datebar, .mgroup, .tiles, .stats-bar, .vs, .reg-actions, .today-strip, #trade-filters, #trade-list, .page-head, .pager { scroll-margin-top: 72px; scroll-margin-bottom: 200px; }
+.tour-block { position: fixed; inset: 0; z-index: 70; }
+.tour-dim { position: fixed; inset: 0; z-index: 71; background: rgba(3, 10, 7, .62); pointer-events: none; }
+.tour-spot { position: fixed; z-index: 71; border-radius: 12px; box-shadow: 0 0 0 200vmax rgba(3, 10, 7, .62); outline: 2px solid #f3c641; outline-offset: 2px; pointer-events: none; transition: top .3s ease, left .3s ease, width .3s ease, height .3s ease; }
+@media (prefers-reduced-motion: reduce) { .tour-spot { transition: none; } }
+
+/* pannello "Ciao! Sono Fulvio" */
+.fpanel-back { position: fixed; inset: 0; z-index: 95; background: rgba(0, 0, 0, .35); }
+.fpanel { position: fixed; left: 0; right: 0; bottom: 0; max-height: 80vh; overflow: auto; background: #0b1730; color: #eef3ff; border-radius: 18px 18px 0 0; padding: 14px 14px calc(14px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 40px rgba(0, 0, 0, .4); }
+@media (min-width: 700px) { .fpanel-back { background: rgba(0, 0, 0, .12); } .fpanel { left: auto; right: auto; width: 360px; border-radius: 18px; padding-bottom: 14px; } }
+.fpanel header { display: grid; grid-template-columns: 52px minmax(0, 1fr) 32px; gap: 10px; align-items: center; }
+.favatar { width: 52px; height: 52px; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 50% 30%, #f6a04f, #b4500f); display: block; }
+.favatar img { width: 100%; height: 250%; object-fit: cover; object-position: 50% 0; display: block; }
+.fpanel header b { display: block; font: 800 19px/1.15 var(--font-display); }
+.fpanel header span { display: block; font-size: 13px; color: #a5b6d6; margin-top: 2px; }
+.fask { margin: 12px 0 8px; font-size: 15px; color: #cfd9ee; }
+.fquick { display: grid; gap: 8px; }
+.fquick button { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 10px; align-items: center; text-align: left; border: 1px solid rgba(205, 222, 255, .16); background: rgba(255, 255, 255, .04); color: inherit; border-radius: 12px; padding: 9px 10px; min-height: 48px; }
+.fquick button:hover:not(:disabled) { border-color: #5fd68f; background: rgba(95, 214, 143, .08); }
+.fquick button:disabled { opacity: .45; cursor: default; }
+.fquick i { width: 38px; height: 38px; border-radius: 10px; background: rgba(95, 214, 143, .14); display: grid; place-items: center; font-style: normal; font-size: 18px; }
+.fquick b { display: block; font-size: 15px; }
+.fquick small { display: block; font-size: 13px; color: #a5b6d6; }
+.fnote { margin: 12px 0 0; font-size: 13px; color: #a5b6d6; }
+
+/* entrata e spostamenti: arriva camminando verso chi guarda (l'ombra è nelle clip) */
+.fulvio-dock .fv-face { transform-origin: 50% 100%; }
+.fulvio-dock.m-pre .fv-face { opacity: 0; }
+.fulvio-dock.m-enter .fv-face { animation: fvEnter 3s linear both; }
+.fulvio-dock.m-arrive .fv-face { animation: fvArrive .9s linear both; }
+.fulvio-dock.m-leave .fv-face { animation: fvLeave .2s ease-in both; }
+@keyframes fvEnter { from { transform: translateY(-18px) scale(.62); opacity: 0; } 8% { opacity: 1; } 84% { transform: translateY(-2px) scale(.97); } to { transform: none; opacity: 1; } }
+@keyframes fvArrive { from { transform: translateY(-10px) scale(.78); opacity: 0; } 15% { opacity: 1; } to { transform: none; opacity: 1; } }
+@keyframes fvLeave { to { transform: scale(.9); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .fulvio-dock .fv-face { animation: none !important; opacity: 1 !important; } }

@@ -9,6 +9,7 @@ import { BalanceForm } from "../components/BalanceForm";
 import { useChartWidth } from "../components/charts";
 import { Card, Pager, Seg, usePaged, usePref } from "../components/common";
 import { href } from "../router";
+import { publishTrades } from "../../assistant/prefs";
 
 const eur = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(2).replace(".", ",")} €`;
 const money = (v: number) => `${v.toFixed(2).replace(".", ",")} €`;
@@ -26,6 +27,7 @@ export function ControlRoom() {
   const [goals, setGoals] = useState<Goals>({});
   const [err, setErr] = useState("");
   useEffect(() => { loadTrades().then((r) => { setTrades(r.trades.map(enrich)); setSet(r.settings); setGoals(r.goals); }).catch((e) => setErr((e as Error).message)); }, []);
+  useEffect(() => { if (trades) publishTrades(trades, set); }, [trades, set]);
   if (err) return <div class="banner err">{err}</div>;
   if (trades === null) return <Card title="Control room"><p class="muted">Caricamento del registro…</p></Card>;
   const real = trades.filter((t) => !t.sim);
@@ -60,7 +62,7 @@ function Room({ list, set, onSettings, goals, onGoals }: {
 
   return (
     <>
-      <Card title="Control room · oggi" right={<a class="btn" href="#/registro">Apri il registro</a>}>
+      <Card title="Control room · oggi" tour="cr-today" right={<a class="btn" href="#/registro">Apri il registro</a>}>
         <div class={`light ${td.light}`} role="status"><i aria-hidden="true" /><div><b>{light[0]}</b><span>{light[1]}</span></div></div>
         <div class="tiles" style="margin-top:12px">
           <div class="tile"><b class={td.pl > 0 ? "pos" : td.pl < 0 ? "neg" : ""}>{eur(td.pl)}</b><span>risultato di oggi</span></div>
@@ -76,9 +78,9 @@ function Room({ list, set, onSettings, goals, onGoals }: {
         {td.afterLossToday > 0 && <p class="muted" style="margin:6px 0 0">Oggi {td.afterLossToday === 1 ? "un trade è stato aperto" : `${td.afterLossToday} trade sono stati aperti`} subito dopo una perdita.</p>}
       </Card>
 
-      <GoalsCard list={list} set={set} goals={goals} today={today} timeOf={timeOf} onSave={onGoals} />
+      <div data-tour="goals"><GoalsCard list={list} set={set} goals={goals} today={today} timeOf={timeOf} onSave={onGoals} /></div>
 
-      <Card title="Andamento giornaliero" right={<Seg<Range> label="Periodo" value={range} onChange={setRange} options={[["30", "30 giorni"], ["90", "90 giorni"], ["all", "Tutto"]]} />}>
+      <Card title="Andamento giornaliero" tour="daily" right={<Seg<Range> label="Periodo" value={range} onChange={setRange} options={[["30", "30 giorni"], ["90", "90 giorni"], ["all", "Tutto"]]} />}>
         {closedDays.length ? <>
           <DailyChart days={closedDays} />
           <div class="tiles" style="margin-top:12px">
@@ -94,7 +96,7 @@ function Room({ list, set, onSettings, goals, onGoals }: {
 
       <DaysTable days={[...shown].reverse()} />
 
-      <Card title="Disciplina">
+      <Card title="Disciplina" tour="discipline">
         <div class="tiles">
           <DisTile t={dis.afterLoss} label="trade aperti subito dopo una perdita (stesso giorno)" />
           <DisTile t={dis.afterLossUp} label="di questi con rischio più alto del trade precedente" />

@@ -28,7 +28,7 @@ export function Login({ title = "Accedi" }: { title?: string }) {
     } catch (e) { setMsg((e as Error).message); } finally { setBusy(false); }
   };
   return (
-    <Card title={title}>
+    <Card title={title} tour="login">
       <form class="row" style="max-width:520px" onSubmit={(e) => { e.preventDefault(); act("in"); }}>
         <input class="input" type="email" autocomplete="email" required placeholder="Email" value={email} onInput={(e) => setEmail((e.target as HTMLInputElement).value)} />
         <input class="input" type="password" autocomplete="current-password" placeholder="Password (min. 6 caratteri)" value={pw} onInput={(e) => setPw((e.target as HTMLInputElement).value)} />

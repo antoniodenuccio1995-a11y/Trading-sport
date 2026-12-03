@@ -28,7 +28,7 @@ export function DataStatus() {
         <div class="tile"><b>{s.timings.firstData ?? "—"} ms</b><span>apertura dalla cache</span></div>
         <div class="tile"><b>{s.source === "cache" ? "cache locale" : s.source === "network" ? "rete" : "—"}</b><span>origine dati attuale</span></div>
       </div>
-      <Card title="Copertura per campionato" flush>
+      <Card title="Copertura per campionato" flush tour="coverage">
         <div class="tw"><table class="t">
           <thead><tr><th class="l">Campionato</th><th>Stagioni</th><th>Giocate</th><th>Con 1° tempo</th><th>In programma</th></tr></thead>
           <tbody>{perLeague.map(({ l, seasons, played: p, upcoming, ht }) => <tr key={l.code}><td class="l"><a href={href(["lega", l.code])}>{l.name}</a></td><td>{seasons}</td><td>{p}</td><td>{p ? `${Math.round((ht / p) * 100)}%` : "—"}</td><td>{upcoming}</td></tr>)}</tbody>
@@ -39,7 +39,7 @@ export function DataStatus() {
           : <p class="muted">Nessuna: tutti i nomi delle fonti sono collegati a una squadra verificata.</p>}
         <p class="note">Una squadra "nuova" è normale per le neopromosse. Se è un doppione di una squadra esistente, va aggiunto un alias nel database (tabella ta_team_aliases).</p>
       </Card>
-      <Card title="Ultime sincronizzazioni" flush>
+      <Card title="Ultime sincronizzazioni" flush tour="runs">
         {runs === null ? <p class="empty">Caricamento…</p> : <div class="tw"><table class="t">
           <thead><tr><th class="l">Quando</th><th class="l">Campionato</th><th class="l">Stagione</th><th class="l">Fonte</th><th>Righe</th><th>Nuove</th><th>Aggiornate</th><th>Rimosse</th><th class="l">Esito</th></tr></thead>
           <tbody>{runs.map((r, i) => <tr key={i}><td class="l">{new Date(r.at).toLocaleString("it-IT", { dateStyle: "short", timeStyle: "short" })}</td><td class="l">{r.league ? leagueName(r.league) : "—"}</td><td class="l">{r.season ?? "—"}</td>

@@ -1,6 +1,6 @@
 # Passaggio di consegne · Trading Analytics
 
-Aggiornato al 1° dicembre 2026, versione **1.10.1**. Da leggere all'inizio di una nuova sessione, insieme a [`CLAUDE.md`](../CLAUDE.md).
+Aggiornato al 3 dicembre 2026, versione **1.11.0**. Da leggere all'inizio di una nuova sessione, insieme a [`CLAUDE.md`](../CLAUDE.md).
 
 ## Come ripartire (messaggio da incollare in una nuova sessione)
 
@@ -27,6 +27,7 @@ Aggiornato al 1° dicembre 2026, versione **1.10.1**. Da leggere all'inizio di u
 | 1.8 | registro a pagine e ordinato, control room |
 | 1.9 | statistiche in gruppi, vista a barre, segnali; 1.9.1 media del campionato scritta sulla stanghetta |
 | 1.10 | saldo di partenza con data (anche dalla control room), obiettivi, istruzioni per le nuove sessioni, verifiche nel browser nel repository; 1.10.1 quota giusta cambiando back/lay nel trade aperto dall'analisi partita |
+| 1.11 | Rigio, il gatto capitano (assistente animato con giri per ogni scheda, parere del capitano, striscia da telecronaca, trascinabile); risultati e calendario completi |
 
 ## Decisioni già prese dal proprietario
 - Il registro trade resta accessibile solo con l'accesso (account Supabase).
@@ -34,6 +35,14 @@ Aggiornato al 1° dicembre 2026, versione **1.10.1**. Da leggere all'inizio di u
 - Vista a barre: resta l'evidenziazione del lato migliore (barra più chiara per chi va peggio). È stata preparata e **non** pubblicata una versione con un solo colore per squadra: se la chiede, basta togliere la classe `dim` in `app/src/ui/sections/Compare.tsx`. Nota: le voci "Vince con 2+ gol di scarto", "Vince a porta inviolata", "Segna/Subisce almeno 2 gol" non hanno l'evidenziazione (hanno `heat: null` in `metrics.ts`); il proprietario ha detto che va bene così.
 - Risultati in diretta, Play Store, quote automatiche: in roadmap, non ancora avviati.
 - Valutazione di vendita in abbonamento: fatta (documenti privati, vedi sotto); per ora nessuna decisione di vendere.
+
+## L'assistente (v1.11): cosa sapere
+- **Personaggio:** gatto tigrato grigio con occhiali, capitano (maglia blu con il 9 e la fascia), immagine fatta dal proprietario con ChatGPT. Nome provvisorio **Rigio** (si cambia solo in `app/src/assistant/name.ts`; "Tigro" sconsigliato: è il nome italiano della tigre Disney di Winnie the Pooh). Prima c'era una volpe (Fulvio): scartata dal proprietario.
+- **Animazioni:** vengono da video **Canva** (connettore Canva, modello gratuito **H3 Max**: quello avanzato è a pagamento e il proprietario non vuole pagare) su sfondo verde uniforme; lo sfondo si toglie fotogramma per fotogramma conservando l'**ombra vera** sotto i piedi; la camminata è accelerata del 40%. File in `app/public/assistente/` (WebM con trasparenza + WebP per iPhone/Safari) descritti in `manifest.json` (vedi il README lì). Per ogni nuovo video serve l'ok del proprietario; per scaricare servono gli host `www.canva.com` e `media.canva.com` (già aggiunti all'ambiente "Trading-sport").
+- **Richieste del proprietario sul movimento:** camminata **verso chi guarda**, mai scivolare di lato con una camminata frontale (sembra "volare"); l'ombra deve esserci. Per questo gli spostamenti sullo schermo sono "sparisce e ricompare camminando verso di te" (`moveTo`), e all'apertura (una volta per sessione) entra camminando dal fondo.
+- **Prossimi video proposti:** saluto, bandierina per i tutorial, esultanza; secondo abito (tuta con tablet, immagine del proprietario: va tolto il logo della marca sul tablet). Oggi maglia, felpa e tuta usano le stesse clip.
+- Immagini di ChatGPT con lo sfondo a scacchi **disegnato** (non trasparente): si ritagliano riconoscendo la scacchiera (quadretti bianchi e grigi alternati), non con una soglia di colore (il pelo grigio somiglia ai quadretti).
+- Per le verifiche nel browser: `localStorage` `ta.fulvio.quiet = true` spegne le proposte automatiche (l'assistente resta visibile).
 
 ## Prossimi passi consigliati (in ordine)
 1. **Disciplina 7b** in ROADMAP: piano di uscita nel modulo del trade (obiettivo, stop, minuto massimo; "piano rispettato?" alla chiusura) e freno anti-revenge (pausa dopo una perdita, conferma oltre il limite). Va dritto sui punti deboli del proprietario.
