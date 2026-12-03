@@ -1,4 +1,4 @@
-// Fulvio, la volpe d'area: il capitano che accompagna nell'app. Si trascina dove si vuole, cammina e corre
+// L'assistente, il capitano che accompagna nell'app. Si trascina dove si vuole, cammina e corre
 // sullo schermo, propone il giro di ogni scheda la prima volta, dice la sua con la striscia da telecronaca
 // e cambia abito a seconda della pagina (maglia, felpa da analista, tuta da allenatore).
 import "./assistant.css";

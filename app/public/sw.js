@@ -10,8 +10,8 @@ self.addEventListener("fetch", (e) => {
   if (url.pathname.includes("/matrimonio/")) return; // la partecipazione di nozze non fa parte dell'app
   if (url.pathname.includes("/scheda/")) return; // la scheda di investimento non fa parte dell'app
   if (url.pathname.includes("/finanza/")) return; // Finanza Personale ha il suo service worker
-  // file con nome versionato: dalla cache, altrimenti dalla rete (anche le animazioni di Fulvio, non il loro elenco)
-  if (url.pathname.includes("/assets/") || (url.pathname.includes("/fulvio/") && /\.(webm|webp)$/.test(url.pathname))) {
+  // file con nome versionato: dalla cache, altrimenti dalla rete (anche le animazioni dell'assistente, non il loro elenco)
+  if (url.pathname.includes("/assets/") || (url.pathname.includes("/assistente/") && /\.(webm|webp)$/.test(url.pathname))) {
     e.respondWith(caches.open(CACHE).then(async (c) => (await c.match(e.request)) || fetch(e.request).then((r) => { if (r.ok) c.put(e.request, r.clone()); return r; })));
   } else if (e.request.mode === "navigate") {
     // solo la pagina dell'app: le altre pagine pubblicate sullo stesso sito (es. /scheda/) non vanno in cache

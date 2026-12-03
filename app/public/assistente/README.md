@@ -1,11 +1,11 @@
-# Animazioni di Fulvio
+# Animazioni dell'assistente
 
 Le figure ferme (maglia, felpa, tuta) sono incorporate nell'app in `src/assistant/img/` e funzionano anche offline e nel file unico.
 
 Per aggiungere un'animazione vera basta mettere il file in questa cartella e una voce in `manifest.json`:
 
 ```json
-{ "version": 1, "art": { "kit": { "walk": { "src": "fulvio/kit-walk.webp", "kind": "animated", "loop": true } } } }
+{ "version": 1, "art": { "kit": { "walk": { "src": "assistente/cat-walk.1.webm", "alt": "assistente/cat-walk.1.webp", "kind": "video", "loop": true } } } }
 ```
 
 - abiti: `kit` (maglia da capitano), `hoodie` (felpa e occhiali), `coach` (tuta da allenatore);

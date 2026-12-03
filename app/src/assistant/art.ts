@@ -1,7 +1,7 @@
-// Fulvio, la volpe d'area: immagini e animazioni per abito e azione.
+// L'assistente (il capitano): immagini e animazioni per abito e azione.
 // Oggi ci sono solo le tre figure ferme (una per abito) e i movimenti in CSS; le animazioni vere
-// (camminata, corsa, cartellino…) si aggiungono mettendo i file in public/fulvio/ e descrivendoli in
-// public/fulvio/manifest.json, senza toccare il codice. Le figure ferme sono importate qui:
+// (camminata, corsa, cartellino…) si aggiungono mettendo i file in public/assistente/ e descrivendoli in
+// public/assistente/manifest.json, senza toccare il codice. Le figure ferme sono importate qui:
 // nel sito diventano file in assets/ (in cache per l'uso offline), nel file unico immagini incorporate.
 import kit from "./img/kit.webp";
 import hoodie from "./img/hoodie.webp";
@@ -14,7 +14,7 @@ export type Action =
   | "flag" | "card" | "cheer" | "fly" | "land" | "change";
 
 export interface ArtClip {
-  /** percorso relativo alla pagina (es. "fulvio/kit-walk.webp") */
+  /** percorso relativo alla pagina (es. "assistente/cat-walk.1.webm") */
   src: string;
   /** image = figura ferma (si muove con il CSS), animated = WebP/GIF animata, video = WebM/MP4 */
   kind: "image" | "animated" | "video";
@@ -34,7 +34,7 @@ export const STILL: Record<Outfit, string> = { kit, hoodie, coach };
 /** Durata dei movimenti CSS che finiscono da soli (ms); le azioni non elencate si ripetono. */
 export const ONCE_MS: Partial<Record<Action, number>> = { stop: 520, land: 480, change: 560, card: 900, wave: 1500 };
 
-/** Animazioni lette da public/fulvio/manifest.json (vuoto finché non ci sono file). */
+/** Animazioni lette da public/assistente/manifest.json (vuoto finché non ci sono file). */
 export let ART: ArtManifest = {};
 
 /** Tiene solo le voci valide: abito e azione noti, percorso relativo senza "..", tipo ammesso. */
@@ -63,7 +63,7 @@ export function loadArt(): Promise<ArtManifest> {
   loading = (async () => {
     if (typeof location === "undefined" || location.protocol === "file:") return ART;
     try {
-      const res = await fetch("./fulvio/manifest.json", { cache: "no-cache" });
+      const res = await fetch("./assistente/manifest.json", { cache: "no-cache" });
       if (res.ok) ART = sanitizeManifest(await res.json());
     } catch { /* offline o file assente: figure ferme */ }
     return ART;
