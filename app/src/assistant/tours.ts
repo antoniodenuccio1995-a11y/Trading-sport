@@ -12,7 +12,7 @@ const ME = s("[data-tour=fulvio]", "Io sto qui", "Trascinami dove ti do meno fas
 export const TOURS: Record<string, Tour> = {
   welcome: T("welcome", "Giro dell'app", [
     s(null, "Benvenuto in squadra", `Sono ${NAME}, il capitano. Ti faccio fare il giro del campo: pochi passaggi e sai dove mettere i piedi.`),
-    s([".menu-btn", ".side .nav"], "Il menu", "Da qui passi tra Partite, Registro trade, Area personale e i campionati."),
+    s([".menu-btn", ".side .nav"], "Il menu", "Da qui passi tra Partite, Registro trade, Schedina, Area personale e i campionati."),
     s(".search", "Cerca", "Scrivi due lettere di una squadra o di un campionato e ci arrivi subito."),
     s(".refresh", "Aggiorna", "Scarica subito gli ultimi risultati. Se non lo tocchi, i dati arrivano da soli tre volte al giorno."),
     s(".status-pill", "L'ora dei dati", "Qui vedi quando sono stati pubblicati i dati che stai guardando."),
@@ -29,6 +29,7 @@ export const TOURS: Record<string, Tour> = {
     TABS,
     s("[data-tour=keypoints]", "Punti chiave", "La lettura automatica di modello, quote e statistiche. Sono indicazioni, non certezze."),
     s("[data-tour=poisson]", "Il modello", "Probabilità e quota equa per ogni mercato: la quota equa è il prezzo giusto secondo il modello."),
+    s("[data-tour=addleg]", "In schedina", "Con + metti la giocata nella schedina: probabilità del modello e quota media già pronte."),
     s("[data-tour=market]", "Le tue quote", "Qui scrivi le quote di Betfair o Betflag e le confronti con il modello."),
   ]),
   "match:statistiche": T("match:statistiche", "Statistiche", [
@@ -100,6 +101,11 @@ export const TOURS: Record<string, Tour> = {
     s("[data-tour=daily]", "Giorno per giorno", "Come sono andate le giornate e il cumulato."),
     s("[data-tour=discipline]", "La disciplina", "Quante volte hai rigiocato subito dopo una perdita, e com'è andata."),
   ]),
+  schedina: T("schedina", "Schedina", [
+    s("[data-tour=legs]", "Le scelte", "Le aggiungi dalla partita (tasto + nella previsione) o a mano. La quota la puoi correggere con quella che vedi tu."),
+    s("[data-tour=conto]", "Il conto", "Quanto è probabile che entri tutta, la quota equa e quanto ti costano i margini. Più partite metti, più scende."),
+    s(".sch-dist", "Come si perde", "Quasi sempre per una partita sola: è il motivo per cui le schedine lunghe sembrano «sfortunate»."),
+  ]),
   dati: T("dati", "Stato dei dati", [
     s(".tiles", "L'archivio", "Quante partite ci sono e quando sono arrivate."),
     s("[data-tour=coverage]", "La copertura", "Stagioni e partite per ogni campionato."),
@@ -113,6 +119,6 @@ export function tourFor(page: string, tab: string | null): string | null {
   if (page === "partita") return `match:${tab ?? "panoramica"}`;
   if (page === "lega") return `league:${tab ?? "classifica"}`;
   if (page === "squadra") return "team";
-  if (page === "registro" || page === "personale" || page === "dati") return page;
+  if (page === "registro" || page === "personale" || page === "dati" || page === "schedina") return page;
   return null;
 }

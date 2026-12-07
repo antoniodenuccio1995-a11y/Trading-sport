@@ -16,6 +16,7 @@ Aggiornato al 3 dicembre 2026, versione **1.11.0**. Da leggere all'inizio di una
 ## Cosa fa l'app oggi (in breve)
 - **Partite:** calendario, modello di Poisson tarato (1X2, Over/Under, GG, tempi), confronto con quote di mercato (Betfair/Betflag/bookmaker inserite a mano o medie da football-data), punti chiave, movimenti di quota, linea dei gol con chi ha segnato (Germania completa), scontri diretti, forma.
 - **Statistiche:** tabelle in gruppi (Over fino a 6,5) e vista a barre casa contro ospite con la media del campionato, scala degli Over, segnali (forma relativa, SoTR, PDO, serie in corso); pagine squadra e campionato.
+- **Schedina:** scelte dalla partita (tasto +) o a mano; probabilità che entri tutta secondo il modello (stessa partita calcolata insieme), quota equa contro offerta, valore e statistiche di stagione per scelta, punto debole, margini. Solo nel browser.
 - **Registro trade** (solo con accesso): a pagine, filtri, tabelle cliccabili, chiusura parziale, CLV, grafico, esportazione CSV, saldo di partenza con data.
 - **Area personale → control room:** oggi (semaforo del limite), **obiettivi** (risultato, protezione, qualità, disciplina), andamento giornaliero, disciplina (revenge trade misurato), settimana/mese/anno, saldo.
 - **App:** installabile (Android, iPhone, PC), funziona offline, si aggiorna da sola e avvisa delle nuove versioni; dati aggiornati alle 00:30, 06:30 e 17:30 UTC più il pulsante "Aggiorna".
@@ -28,6 +29,7 @@ Aggiornato al 3 dicembre 2026, versione **1.11.0**. Da leggere all'inizio di una
 | 1.9 | statistiche in gruppi, vista a barre, segnali; 1.9.1 media del campionato scritta sulla stanghetta |
 | 1.10 | saldo di partenza con data (anche dalla control room), obiettivi, istruzioni per le nuove sessioni, verifiche nel browser nel repository; 1.10.1 quota giusta cambiando back/lay nel trade aperto dall'analisi partita |
 | 1.11 | Rigio, il gatto capitano (assistente animato con giri per ogni scheda, parere del capitano, striscia da telecronaca, trascinabile); risultati e calendario completi |
+| 1.12 | parere del capitano da solo all'apertura di una scheda (interruttore nel pannello); schedina con conto del modello, valore e statistiche per scelta, punto debole |
 
 ## Decisioni già prese dal proprietario
 - Il registro trade resta accessibile solo con l'accesso (account Supabase).
@@ -42,9 +44,10 @@ Aggiornato al 3 dicembre 2026, versione **1.11.0**. Da leggere all'inizio di una
 - **Richieste del proprietario sul movimento:** camminata **verso chi guarda**, mai scivolare di lato con una camminata frontale (sembra "volare"); l'ombra deve esserci. Per questo gli spostamenti sullo schermo sono "sparisce e ricompare camminando verso di te" (`moveTo`), e all'apertura (una volta per sessione) entra camminando dal fondo.
 - **Prossimi video proposti:** saluto, bandierina per i tutorial, esultanza; secondo abito (tuta con tablet, immagine del proprietario: va tolto il logo della marca sul tablet). Oggi maglia, felpa e tuta usano le stesse clip.
 - Immagini di ChatGPT con lo sfondo a scacchi **disegnato** (non trasparente): si ritagliano riconoscendo la scacchiera (quadretti bianchi e grigi alternati), non con una soglia di colore (il pelo grigio somiglia ai quadretti).
-- Per le verifiche nel browser: `localStorage` `ta.fulvio.quiet = true` spegne le proposte automatiche (l'assistente resta visibile).
+- Per le verifiche nel browser: `localStorage` `ta.fulvio.quiet = true` spegne le proposte automatiche e il parere da solo (l'assistente resta visibile); `ta.fulvio.auto = false` spegne solo il parere da solo.
 
 ## Prossimi passi consigliati (in ordine)
+0. **Richieste aperte del proprietario (dicembre 2026):** sfondo più professionale ("sembra incompleto") e grafica che "non sembri fatta da Claude" (riquadri arrotondati tutti uguali, icone emoji, sfondi sfumati): proporre 2–3 direzioni visive in anteprima prima di toccare l'app. Schedina, passo successivo consigliato: **storico delle schedine** (salvate, esito a partite finite, attese del modello contro uscite); poi eventualmente i sistemi (es. 3 su 4). Niente quote prese dai siti dei bookmaker (vietato dalle loro regole): medie delle fonti, quote scritte a mano, poi The Odds API (punto 2).
 1. **Disciplina 7b** in ROADMAP: piano di uscita nel modulo del trade (obiettivo, stop, minuto massimo; "piano rispettato?" alla chiusura) e freno anti-revenge (pausa dopo una perdita, conferma oltre il limite). Va dritto sui punti deboli del proprietario.
 2. **Quote automatiche** (The Odds API, piano gratuito; serve la chiave del proprietario salvata come segreto).
 3. **Scanner delle occasioni** (dipende dal punto 2).
