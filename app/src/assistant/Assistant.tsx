@@ -10,16 +10,17 @@ import { loadArt, ONCE_MS, STILL, type Action, type Outfit } from "./art";
 import { timeOf, toCloseCount, viewOf } from "./context";
 import { FulvioFigure } from "./Figure";
 import { disciplineNotes, type Note } from "./notes";
-import { discShown, getPrefs, getTrades, markDisc, markOffered, markSeen, onFulvioCmd, onPrefs, onTrades, readPos, resetTours, savePos, setFulvioOn } from "./prefs";
+import { discShown, getPrefs, getTrades, markDisc, markOffered, markSeen, onFulvioCmd, onPrefs, onTrades, readPos, resetTours, savePos, setAutoTalk, setFulvioOn } from "./prefs";
 import { Strip, type Level, type StripAction } from "./Strip";
 import { TOURS } from "./tours";
 import { findVisible, TourRunner } from "./TourRunner";
 import { NAME } from "./name";
+import { useLegs } from "../data/schedina";
 
 interface Msg { level: Level; title: string; tag?: string; notes?: Note[]; text?: string; actions?: StripAction[]; ttl?: number; outfit?: Outfit; action?: Action; at?: "top" | "bottom" }
 interface Pos { x: number; y: number }
 
-const LEAVE_MS = 200, ARRIVE_MS = 900, ENTER_MS = 3000;
+const LEAVE_MS = 200, ARRIVE_MS = 900, ENTER_MS = 3000, AUTO_MS = 1900, SPOKEN = "ta.assistente.detto";
 const reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Margini di sicurezza dello schermo (notch, barra del telefono) letti dal CSS env(). */
@@ -57,7 +58,8 @@ export function Assistant() {
   const view = useMemo(() => viewOf(route), [route, s.matches, s.status]);
   const [tradesAt, setTradesAt] = useState(getTrades()?.at ?? 0);
   useEffect(() => onTrades(() => setTradesAt(getTrades()?.at ?? 0)), []);
-  const notes = useMemo<Note[]>(() => { try { return view.notes(); } catch { return []; } }, [view, tradesAt]);
+  const legs = useLegs();
+  const notes = useMemo<Note[]>(() => { try { return view.notes(); } catch { return []; } }, [view, tradesAt, view.page === "schedina" ? legs : null]);
 
   // --- posizione, movimento, azione ---
   const dock = useRef<HTMLDivElement>(null);
@@ -132,8 +134,13 @@ export function Assistant() {
   const panelRef = useRef(false); panelRef.current = panel;
   const msgRef = useRef<Msg | null>(null); msgRef.current = msg;
 
-  const say = (m: Msg) => { setPanel(false); setMsg(m); setAct(m.action ?? "talk"); };
+  // schede in cui ha già parlato in questa sessione: al massimo un intervento automatico per scheda
+  const spoken = useRef<Set<string>>(new Set((() => { try { return JSON.parse(sessionStorage.getItem(SPOKEN) ?? "[]") as string[]; } catch { return []; } })()));
+  const markSpoken = (k: string) => { spoken.current.add(k); try { sessionStorage.setItem(SPOKEN, JSON.stringify([...spoken.current].slice(-200))); } catch { /* niente memoria */ } };
+  const say = (m: Msg) => { setPanel(false); setMsg(m); setAct(m.action ?? "talk"); markSpoken(view.key); };
   const closeMsg = () => { setMsg(null); setAct("idle"); };
+  const showParere = () => say({ level: "parere", title: "Ascolta il capitano", notes, ttl: 15000, outfit: view.talkOutfit, action: "talk",
+    text: notes.length ? undefined : "Su questa scheda non ho niente di speciale da dirti." });
   const stepsOf = (id: string) => (TOURS[id]?.steps ?? []).filter((x) => !x.target || findVisible(x.target)).length;
 
   const startTour = (id: string) => {
@@ -193,6 +200,23 @@ export function Assistant() {
     }, 1400);
     return () => clearTimeout(t);
   }, [view.key, s.status, prefs.on, prefs.quiet, tourId, !!msg, panel, ending, entering]);
+
+  // il parere da solo all'apertura di una scheda (se non è nascosto e se ha qualcosa da dire), una volta per scheda;
+  // la proposta del giro, se c'è, ha la precedenza
+  useEffect(() => {
+    if (!prefs.on || !prefs.auto || prefs.quiet || tourId || msg || panel || ending || entering || !notes.length) return;
+    if (spoken.current.has(view.key)) return;
+    const t = setTimeout(() => {
+      const p = getPrefs();
+      if (!p.seen.includes("welcome") && !p.offered.includes("welcome")) return;
+      if (view.tour && !p.seen.includes(view.tour) && !p.offered.includes(view.tour) && stepsOf(view.tour)) return;
+      if (busy() || spoken.current.has(view.key)) return;
+      const few = notes.slice(0, 2);
+      say({ level: "parere", title: "Ascolta il capitano", notes: few, ttl: 12000, outfit: view.talkOutfit, action: "talk",
+        actions: notes.length > few.length ? [{ label: `Tutto il parere (${notes.length})`, run: showParere }] : undefined });
+    }, AUTO_MS);
+    return () => clearTimeout(t);
+  }, [view.key, notes, prefs.on, prefs.auto, prefs.quiet, tourId, !!msg, panel, ending, entering]);
 
   // dati nuovi arrivati con l'app aperta (non all'apertura)
   const gen = useRef(s.generatedAt), opened = useRef(Date.now());
@@ -307,8 +331,6 @@ export function Assistant() {
   const thinking = (s.syncing || s.status === "loading") && act === "idle";
   const action: Action = dragging ? "fly" : motion === "arrive" ? "walk" : motion === "enter" ? "enter" : thinking ? "think" : act;
   const outfit: Outfit = tourId ? "kit" : msg?.outfit ?? (panel ? view.talkOutfit : view.outfit);
-  const showParere = () => say({ level: "parere", title: "Ascolta il capitano", notes, ttl: 15000, outfit: view.talkOutfit, action: "talk",
-    text: notes.length ? undefined : "Su questa scheda non ho niente di speciale da dirti." });
   const tour = tourId ? TOURS[tourId] : null;
   const desk = innerWidth >= 700;
   const panelStyle = desk ? (pos.x > innerWidth / 2 ? `right:${Math.max(8, innerWidth - pos.x + 8)}px;` : `left:${pos.x + size.current.w + 8}px;`) + `bottom:${Math.max(8, innerHeight - pos.y - size.current.h)}px` : "";
@@ -341,6 +363,7 @@ export function Assistant() {
               <button type="button" disabled={!view.tour || !stepsOf(view.tour)} onClick={() => view.tour && startTour(view.tour)}><i aria-hidden="true">🚩</i><span><b>Giro di questa scheda</b><small>{view.tour && TOURS[view.tour] ? TOURS[view.tour].title : "Non c'è un giro qui"}</small></span></button>
               <button type="button" onClick={() => startTour("welcome")}><i aria-hidden="true">🧭</i><span><b>Giro dell'app</b><small>Menu, ricerca, aggiornamenti</small></span></button>
               <button type="button" onClick={() => { resetTours(); setPanel(false); say({ level: "tutorial", tag: "Giri azzerati", title: "Si ricomincia", text: "Ti riproporrò il giro di ogni scheda la prima volta che la apri.", ttl: 6000, action: "wave", outfit: "kit" }); }}><i aria-hidden="true">↺</i><span><b>Rivedi tutti i giri</b><small>Te li ripropongo scheda per scheda</small></span></button>
+              <button type="button" role="switch" aria-checked={prefs.auto} class="fswitch" onClick={() => setAutoTalk(!prefs.auto)}><i aria-hidden="true">{prefs.auto ? "🗣" : "🤫"}</i><span><b>Parere all'apertura: {prefs.auto ? "sì" : "no"}</b><small>{prefs.auto ? "Ti dico la mia quando apri una scheda" : "Parlo solo se mi tocchi"}</small></span><em class={`fsw${prefs.auto ? " on" : ""}`} aria-hidden="true" /></button>
               <button type="button" onClick={() => { setPanel(false); setFulvioOn(false); }}><i aria-hidden="true">⏸</i><span><b>Nascondi {NAME}</b><small>Torna dal menu, in basso</small></span></button>
             </div>
             <p class="fnote">Leggo i numeri del passato: non sono certezze, e non ti dirò mai di puntare.</p>

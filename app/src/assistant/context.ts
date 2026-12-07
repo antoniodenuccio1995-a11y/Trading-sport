@@ -12,6 +12,7 @@ import type { Route } from "../ui/router";
 import type { Outfit } from "./art";
 import { disciplineNotes, homeNotes, leagueNotes, matchNotes, teamNotes, type Note } from "./notes";
 import { getTrades } from "./prefs";
+import { getLegs, report } from "../data/schedina";
 import { tourFor } from "./tours";
 
 export interface View {
@@ -88,6 +89,12 @@ export function viewOf(route: Route): View {
         if (!tr) return [{ tone: "info", text: "Quando apri il registro (con l'accesso fatto) ti dico com'è messa la giornata." }];
         return disciplineNotes(tr.list, tr.settings, dayToIso(todayDay()), toCloseCount(tr.list), timeOf).notes;
       },
+    };
+  }
+  if (page === "schedina") {
+    return {
+      ...base, key: "schedina", label: "Schedina", outfit: "hoodie", talkOutfit: "hoodie",
+      notes: () => report(getLegs()).notes.slice(0, 4),
     };
   }
   if (page === "dati") {

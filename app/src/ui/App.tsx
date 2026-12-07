@@ -7,6 +7,8 @@ import { MatchPage } from "./pages/Match";
 import { Personal } from "./pages/Personal";
 import { Team } from "./pages/Team";
 import { TradesPage } from "./pages/Trades";
+import { Schedina } from "./pages/Schedina";
+import { useLegs } from "../data/schedina";
 import { requestServerRefresh } from "../data/store";
 import { Flag, TeamBadge } from "./components/badge";
 import { BrandMark, Stadium } from "./components/Stadium";
@@ -48,6 +50,7 @@ export function App() {
   const [themePref, setTheme] = usePref<string>("theme", "auto");
   const theme: Theme = themePref === "light" ? "diurna" : themePref === "dark" ? "notturna" : (themePref as Theme);
   const [fav] = usePref<string[]>("favLeagues", []);
+  const legs = useLegs();
   useEffect(() => {
     const apply = () => {
       const t = resolveTheme(theme);
@@ -79,6 +82,7 @@ export function App() {
   else if (page === "squadra") body = <Team route={route} />;
   else if (page === "partita") body = <MatchPage route={route} />;
   else if (page === "dati") body = <DataStatus />;
+  else if (page === "schedina") body = <Schedina />;
   else body = <Home route={route} />;
 
   const active = (p: string, code?: string) => (page === p && (!code || route.path[1] === code) ? "active" : "");
@@ -90,6 +94,7 @@ export function App() {
         <nav class="nav">
           <a class={page === "" ? "active" : ""} href="#/"><span class="ico">⚽</span>Partite</a>
           <a class={active("registro")} href="#/registro"><span class="ico">📒</span>Registro trade</a>
+          <a class={active("schedina")} href="#/schedina"><span class="ico">🧮</span>Schedina{legs.length > 0 && <span class="nav-count" aria-label={`${legs.length} scelte`}>{legs.length}</span>}</a>
           <a class={active("personale")} href="#/personale"><span class="ico">👤</span>Area personale</a>
           <a class={active("dati")} href="#/dati"><span class="ico">🗂</span>Stato dei dati</a>
           {fav.length > 0 && <div class="nav-title">Preferiti</div>}

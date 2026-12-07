@@ -2,12 +2,13 @@
 // acceso/spento, giri già visti o proposti, posizione. Tutto nel browser, con ripiego se la memoria non c'è.
 import type { Trade, TradeSettings } from "../data/trades";
 
-const K = { on: "ta.fulvio.on", seen: "ta.fulvio.seen", offered: "ta.fulvio.offered", pos: "ta.fulvio.pos", quiet: "ta.fulvio.quiet", disc: "ta.fulvio.disc" };
+const K = { on: "ta.fulvio.on", seen: "ta.fulvio.seen", offered: "ta.fulvio.offered", pos: "ta.fulvio.pos", quiet: "ta.fulvio.quiet", disc: "ta.fulvio.disc", auto: "ta.fulvio.auto" };
 const read = <T,>(k: string, d: T): T => { try { const v = localStorage.getItem(k); return v === null ? d : (JSON.parse(v) as T); } catch { return d; } };
 const write = (k: string, v: unknown) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch { /* memoria non disponibile */ } };
 
-export interface FulvioPrefs { on: boolean; seen: string[]; offered: string[]; quiet: boolean }
-let prefs: FulvioPrefs = { on: read(K.on, true), seen: read(K.seen, []), offered: read(K.offered, []), quiet: read(K.quiet, false) };
+/** auto = il parere arriva da solo quando si apre una scheda (una volta per scheda a sessione) */
+export interface FulvioPrefs { on: boolean; seen: string[]; offered: string[]; quiet: boolean; auto: boolean }
+let prefs: FulvioPrefs = { on: read(K.on, true), seen: read(K.seen, []), offered: read(K.offered, []), quiet: read(K.quiet, false), auto: read(K.auto, true) };
 const subs = new Set<() => void>();
 export const getPrefs = () => prefs;
 export function onPrefs(fn: () => void) { subs.add(fn); return () => { subs.delete(fn); }; }
@@ -16,9 +17,11 @@ function set(p: Partial<FulvioPrefs>) {
   if (p.on !== undefined) write(K.on, prefs.on);
   if (p.seen) write(K.seen, prefs.seen);
   if (p.offered) write(K.offered, prefs.offered);
+  if (p.auto !== undefined) write(K.auto, prefs.auto);
   subs.forEach((f) => f());
 }
 export const setFulvioOn = (on: boolean) => set({ on });
+export const setAutoTalk = (auto: boolean) => set({ auto });
 export const markSeen = (id: string) => { if (!prefs.seen.includes(id)) set({ seen: [...prefs.seen, id] }); };
 export const markOffered = (id: string) => { if (!prefs.offered.includes(id)) set({ offered: [...prefs.offered, id] }); };
 /** "Rivedi i tutorial": i giri tornano nuovi e vengono riproposti alla prima visita. */

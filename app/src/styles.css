@@ -738,3 +738,60 @@ tr.over td { background: color-mix(in srgb, var(--neg) 6%, transparent); }
 .see-all { display: flex; justify-content: center; padding: 8px 12px 12px; }
 .see-all .btn { font-size: 14px; }
 .content { padding-bottom: 150px; }
+
+/* --- Schedina (v1.12) --- */
+.nav-count { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--accent); color: var(--accent-text); font-size: 12px; font-weight: 700; display: inline-grid; place-items: center; }
+.t th.addcol, .t td.addcol { width: 40px; padding-left: 2px; padding-right: 6px; text-align: center; }
+.addleg { width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface-solid, var(--surface)); color: var(--accent); font-weight: 800; font-size: 17px; line-height: 1; display: inline-grid; place-items: center; }
+.addleg:hover { border-color: var(--accent); }
+.addleg.on { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+.moreleg { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 10px; }
+.moreleg .muted { font-size: 12px; }
+.moreleg .chip { color: var(--text); padding: 5px 10px; }
+.moreleg .chip.on { border-color: var(--accent); background: var(--accent-weak); }
+.moreleg .chip.go { color: var(--accent); border-color: var(--accent); }
+.legs { list-style: none; margin: 0; padding: 0; }
+.leg { display: grid; grid-template-columns: minmax(0, 1fr) auto auto auto 32px; grid-template-areas: "what pick p q x"; gap: 6px 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.leg:last-child { border-bottom: 0; }
+.leg-what { grid-area: what; display: flex; flex-direction: column; min-width: 0; }
+.leg-what a, .leg-what > span:first-child { font-weight: 650; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.leg-what .muted { font-size: 12px; }
+.leg-pick { grid-area: pick; white-space: nowrap; }
+.leg-res { margin-left: 6px; font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 6px; }
+.leg-res.ok { background: var(--hm-5); color: var(--pos); } .leg-res.ko { background: var(--hm-1); color: var(--neg); }
+.leg-p, .leg-q { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-variant-numeric: tabular-nums; }
+.leg-p { grid-area: p; } .leg-q { grid-area: q; }
+.leg-p > span, .leg-q > span { font-size: 11px; color: var(--muted); }
+.leg-p .input, .leg-q .input { width: 68px; text-align: right; font-size: 15px; }
+.leg-x { grid-area: x; width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--line); background: none; color: var(--muted); font-size: 18px; }
+@media (max-width: 560px) {
+  .leg { grid-template-columns: minmax(0, 1fr) auto auto 32px; grid-template-areas: "what what what x" "pick p q q"; }
+  .leg-p, .leg-q { flex-direction: row; align-items: center; gap: 6px; }
+  .leg-q { justify-self: end; }
+}
+.manual { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); }
+.manual label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--muted); font-weight: 600; }
+.manual label .input { color: var(--text); font-weight: 400; font-size: 16px; }
+.manual-go { display: flex; gap: 8px; align-items: flex-end; }
+.sch-tiles { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+.sch-dist { margin: 4px 0 14px; }
+.sch-bar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: var(--surface-2); }
+.sch-bar i, .sch-leg i { display: block; }
+.sch-bar i.a, .sch-leg i.a { background: var(--pos); } .sch-bar i.o, .sch-leg i.o { background: var(--warn); } .sch-bar i.m, .sch-leg i.m { background: var(--neg); }
+.sch-leg { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; font-size: 12.5px; color: var(--muted); }
+.sch-leg span { display: inline-flex; align-items: center; gap: 6px; }
+.sch-leg i { width: 10px; height: 10px; border-radius: 3px; }
+.sch-stake { display: grid; grid-template-columns: 140px minmax(0, 1fr); gap: 12px 20px; align-items: start; }
+.sch-stake label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--muted); font-weight: 600; }
+.sch-stake .input { font-size: 16px; color: var(--text); }
+@media (max-width: 560px) { .sch-stake { grid-template-columns: 1fr; } }
+.sch-notes { margin: 12px 0 0; padding-left: 18px; }
+.sch-notes li { margin: 4px 0; }
+.sch-notes .n-warn { color: var(--warn); } .sch-notes .n-value { color: var(--pos); }
+.leg { grid-template-areas: "what pick p q x" "more more more more more"; }
+.leg-more { grid-area: more; display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.leg-more b { color: var(--text); font-weight: 650; }
+.leg-more .pos b { color: var(--pos); } .leg-more .neg b { color: var(--neg); }
+.leg-weak { font-weight: 700; color: var(--warn); }
+.leg.weak { box-shadow: inset 3px 0 0 var(--warn); padding-left: 10px; }
+@media (max-width: 560px) { .leg { grid-template-areas: "what what what x" "pick p q q" "more more more more"; } }

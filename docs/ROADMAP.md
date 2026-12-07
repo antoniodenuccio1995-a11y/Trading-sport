@@ -1,6 +1,6 @@
 # Roadmap · Trading Analytics
 
-Aggiornata al 3 dicembre 2026 (versione 1.11). Ordine = priorità proposta; si cambia in qualsiasi momento.
+Aggiornata al 7 dicembre 2026 (versione 1.12). Ordine = priorità proposta; si cambia in qualsiasi momento.
 
 ## Fatto
 
@@ -23,6 +23,7 @@ Aggiornata al 3 dicembre 2026 (versione 1.11). Ordine = priorità proposta; si c
 | 1.9 | Statistiche in gruppi con Over fino a 6,5 e nuove voci; vista a barre casa contro ospite, scala degli Over, segnali (forma relativa, SoTR, PDO, serie in corso) |
 | 1.10 | Saldo di partenza con data; obiettivi nella control room (risultato, protezione, qualità, disciplina); istruzioni e verifiche per le nuove sessioni |
 | 1.11 | Rigio, il gatto capitano: assistente animato (camminata vera con ombra, ricavata da video di Canva), entra in campo all'apertura, si trascina, propone il giro di ogni scheda e dice la sua con la striscia da telecronaca; risultati e calendario completi |
+| 1.12 | Il capitano dice la sua da solo all'apertura di una scheda (si può spegnere); calcolatore di schedine: probabilità che entri tutta secondo il modello, quota equa contro quota offerta, valore e statistiche di stagione per scelta, punto debole, peso dei margini |
 
 ## Prossimi passi
 
