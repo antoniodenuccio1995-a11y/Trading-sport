@@ -98,12 +98,17 @@ const showDecimal = (n: number | null | undefined) => (n === null || n === undef
 export function DecimalInput({ value, onValue, ...rest }: { value: number | null | undefined; onValue: (n: number | null) => void }
   & Omit<JSX.InputHTMLAttributes<HTMLInputElement>, "value" | "onInput" | "type" | "inputMode">) {
   const [text, setText] = useState(() => showDecimal(value));
-  // se il valore cambia da fuori (es. lato back → lay, modulo riempito da una partita) si mostra subito il nuovo valore;
+  const [typing, setTyping] = useState(false);
+  // mentre si scrive si vede sempre quello che si è scritto, anche se a metà non è ancora un valore accettato
+  // (es. "1" di "1,85": una quota 1 non vale, ma il campo non deve svuotarsi). Fuori dal campo: se il valore
+  // cambia da fuori (es. lato back → lay, modulo riempito da una partita) si mostra il nuovo valore;
   // finché il testo scritto corrisponde al valore, resta com'è (anche "1," a metà)
   const p = parseDecimal(text);
-  const shown = p === value || (p === null && !value) ? text : showDecimal(value);
+  const shown = typing || p === value || (p === null && !value) ? text : showDecimal(value);
   return (
     <input {...rest} type="text" inputMode="decimal" autoComplete="off" value={shown}
+      onFocus={() => { setText(shown); setTyping(true); }}
+      onBlur={() => setTyping(false)}
       onInput={(e) => {
         const v = (e.target as HTMLInputElement).value.replace(/[^0-9.,\-\s]/g, "");
         setText(v);

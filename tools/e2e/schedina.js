@@ -75,8 +75,15 @@ const tile = (sec, group, k) => `[data-tour=allmarkets] .mk-group:has(h3:text-is
     // quote scritte con la virgola: la quota della schedina è il prodotto (la combo ha una quota sola)
     const rows = page.locator('.legs .leg');
     await rows.nth(0).locator('.leg-q input').fill('3,1');
-    await rows.nth(1).locator('.leg-q input').fill('1,45');
-    await rows.nth(2).locator('.leg-q input').fill('1,9');
+    // scritte una cifra alla volta, come con la tastiera del telefono: "1" da solo non è una quota, ma il campo non deve svuotarsi
+    await rows.nth(1).locator('.leg-q input').fill('');
+    await rows.nth(1).locator('.leg-q input').pressSequentially('1,45', { delay: 40 });
+    o.typedShown = await rows.nth(1).locator('.leg-q input').inputValue();
+    await rows.nth(2).locator('.leg-q input').fill('');
+    await rows.nth(2).locator('.leg-q input').pressSequentially('1,9', { delay: 40 });
+    await page.locator('.sch-rule').click(); // esco dal campo
+    o.typedAfterBlur = await rows.nth(2).locator('.leg-q input').inputValue();
+    o.okTyped = o.typedShown === '1,45' && o.typedAfterBlur === '1,9';
     const expOdd = 3.1 * 1.45 * 1.9;
     o.oddShown = await page.locator('.sch-tiles .tile').nth(2).locator('b').innerText();
     o.okOdd = o.oddShown === expOdd.toFixed(2);
