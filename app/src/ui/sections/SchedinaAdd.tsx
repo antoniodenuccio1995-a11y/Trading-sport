@@ -51,8 +51,8 @@ export function SlipBar({ m, all = false }: { m: Match; all?: boolean }) {
   return (
     <div class="slipbar" aria-live="polite">
       {l ? (
-        <p class="slip-now"><span class="slip-tag">{l.evs.length > 1 ? "Combo" : "In schedina"}</span><b>{legPick(l)}</b>{p !== null && <span class="muted"> · {fmtPct(p * 100)} · equa {fmtOdd(p > 0 ? 1 / p : null)}</span>}</p>
-      ) : <p class="slip-now muted">Tocca <b>+</b> su una giocata per metterla in schedina. Più giocate su questa partita diventano una combo, come sui bookmaker.</p>}
+        <p class="slip-now"><span class="slip-tag">{l.evs.length > 1 ? "Combo" : "In schedina"}</span><b>{legPick(l)}</b>{p !== null && <span class="muted"> · {fmtPct(p * 100)} · quota equa {fmtOdd(p > 0 ? 1 / p : null)}</span>}</p>
+      ) : <p class="slip-now muted">Tocca <b>+</b> per aggiungere una giocata. Più giocate sulla stessa partita formano una combo.</p>}
       {f && <p class={`slip-msg${f.ok ? "" : " ko"}`}>{f.text}</p>}
       {legs.length > 0 && <a class="chip go" href="#/schedina">Apri la schedina ({legs.length}) →</a>}
     </div>
@@ -93,7 +93,7 @@ export function AllMarkets({ m, fc }: { m: Match; fc: Forecast }) {
           </div>
         </section>
       ))}
-      <p class="note">Probabilità del modello e quota equa (1 ÷ probabilità), da confrontare con la quota del tuo bookmaker. Solo puntate a favore, come nelle schedine: le bancate si fanno sugli exchange.</p>
+      <p class="note">Probabilità stimata dai dati e quota equa (1 ÷ probabilità): confrontala con la quota del tuo bookmaker. Solo puntate a favore.</p>
       {!noPoisson && f && f.where === "all" && <p class={`slip-msg mk-msg${f.ok ? "" : " ko"}`} role="status">{f.text}</p>}
     </div>
   );

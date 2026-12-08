@@ -1,6 +1,7 @@
 // Schedina da bookmaker: una riga per partita. Due giocate sulla stessa partita diventano una combo (una quota),
 // giocate incompatibili rifiutate, "Tutti i mercati" (doppia chance, multigol, tempi), conto ricalcolato qui da zero,
 // quote con la virgola, importo, giocata a mano, togli una giocata dalla combo, togli/svuota; telefono e computer.
+// Dalla 1.14 le quote le inserisce sempre chi gioca: l'app non ne mette nessuna da sola.
 const { chromium, devices } = require('playwright');
 const path = require('path'), fs = require('fs');
 const DATA = path.resolve('e2e/data'), FILE = 'file://' + path.resolve('e2e/TradingAnalytics.html');
@@ -71,7 +72,8 @@ const tile = (sec, group, k) => `[data-tour=allmarkets] .mk-group:has(h3:text-is
     const expP = pA * pB * pC;
     o.tileP = await page.locator('.sch-tiles .tile').nth(0).innerText();
     o.okP = o.tileP.startsWith(`${Math.round(expP * 100)}%`);
-    o.oddMissing = (await page.locator('.sch-tiles .tile').nth(2).locator('b').innerText()) === '—'; // combo e mercati senza quota dalle fonti
+    o.noPrefill = legs.every((l) => l.odd === null) && (await page.locator('.sch-tiles .tile').nth(1).locator('b').innerText()) === '—'; // nessuna quota messa dall'app
+    o.missingNote = (await page.locator('.sch-notes').innerText()).includes('Inserisci le 3 quote mancanti');
     // quote scritte con la virgola: la quota della schedina è il prodotto (la combo ha una quota sola)
     const rows = page.locator('.legs .leg');
     await rows.nth(0).locator('.leg-q input').fill('3,1');
@@ -85,14 +87,16 @@ const tile = (sec, group, k) => `[data-tour=allmarkets] .mk-group:has(h3:text-is
     o.typedAfterBlur = await rows.nth(2).locator('.leg-q input').inputValue();
     o.okTyped = o.typedShown === '1,45' && o.typedAfterBlur === '1,9';
     const expOdd = 3.1 * 1.45 * 1.9;
-    o.oddShown = await page.locator('.sch-tiles .tile').nth(2).locator('b').innerText();
+    o.oddShown = await page.locator('.sch-tiles .tile').nth(1).locator('b').innerText();
     o.okOdd = o.oddShown === expOdd.toFixed(2);
     await page.locator('.sch-stake input').fill('10');
     const win = (await page.locator('.sch-stake dd').first().innerText()).replace(/\s/g, ' ');
     o.okWin = win === `${(10 * expOdd).toFixed(2).replace('.', ',')} €`;
     const notes = (await page.locator('.sch-notes').innerText()).replace(/\s+/g, ' ');
     o.notes = notes.slice(0, 300);
-    o.comboNote = notes.includes('combo');
+    o.valueNote = /^Value [+−]?\d+%/.test(notes);
+    const text = await page.locator('main').innerText();
+    o.noOldWords = !/entra tutta|punto debole|salta per una|secondo il modello|valore atteso/i.test(text);
     o.legMore = (await rows.first().locator('.leg-more').innerText()).replace(/\s+/g, ' ');
     o.weak = await page.locator('.legs .leg.weak').count();
     o.rule = (await page.locator('.sch-rule').innerText()).includes('solo puntate a favore');
@@ -107,9 +111,10 @@ const tile = (sec, group, k) => `[data-tour=allmarkets] .mk-group:has(h3:text-is
     o.okManual = (await page.locator('.sch-tiles .tile').nth(0).innerText()).startsWith(`${Math.round(expP * 0.555 * 100)}%`);
     o.overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     await page.screenshot({ path: `e2e/shots/sch-${tag}-pagina.png`, fullPage: true });
-    // tolgo "Over 2,5" dalla combo: resta "1" semplice, con la quota media delle fonti se c'è
+    // tolgo "Over 2,5" dalla combo: resta "1" semplice e la quota va reinserita (quella della combo non vale più)
     await page.click('.legs .leg.combo .pick-chip:has-text("Over 2,5") button');
-    o.afterChip = await page.locator('.legs .leg.combo').count() === 0 && (await rows.nth(0).locator('.leg-pick').innerText()).trim() === '1';
+    o.afterChip = await page.locator('.legs .leg.combo').count() === 0 && (await rows.nth(0).locator('.leg-pick').innerText()).trim() === '1'
+      && (await rows.nth(0).locator('.leg-q input').inputValue()) === '';
     // togli e svuota
     await page.locator('.legs .leg .leg-x').first().click();
     o.afterRemove = await page.locator('.legs .leg').count();

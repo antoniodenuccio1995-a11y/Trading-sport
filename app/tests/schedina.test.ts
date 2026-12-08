@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type { Match } from "../src/data/types";
 import { probabilities, type Forecast } from "../src/stats/poisson";
-import { addToCombo, analyze, combine, legReadings, legStats, legValue, marketOdds, modelProb, oneIn, outcome, readings } from "../src/stats/schedina";
+import { addToCombo, analyze, combine, legReadings, legStats, legValue, modelProb, oneIn, outcome, readings } from "../src/stats/schedina";
 import { compatible, implies, modelOf } from "../src/stats/markets";
 
 // tabella dei risultati esatti rifatta da zero (Poisson + Dixon-Coles con rho −0,1, fino a 10 gol, normalizzata)
@@ -113,7 +113,7 @@ describe("stessa partita = combo (una riga, una quota)", () => {
     expect(c.dupes).toBe(0);
     expect(c.p).toBeCloseTo(0.31 * 0.3, 12);
     expect(c.odd).toBeCloseTo(3.1 * 3.2, 12);
-    expect(readings(c).map((r) => r.text).join(" ")).toContain("combo");
+    expect(readings(c).map((r) => r.text).join(" ")).not.toContain("due volte");
     expect(combine([{ matchId: 7, p: 0.5, odd: 2 }, { matchId: 7, p: 0.5, odd: 2 }]).dupes).toBe(1);
   });
 });
@@ -150,15 +150,7 @@ describe("il conto", () => {
   });
 });
 
-describe("quote dalle fonti ed esiti", () => {
-  const m = { oh: 2, od: 3.4, oa: 4, oo: 1.9, ou: 1.95, ch: null, cd: null, ca: null, co: null, cu: null } as Pick<Match, "oh" | "od" | "oa" | "oo" | "ou" | "ch" | "cd" | "ca" | "co" | "cu">;
-  it("quote medie e margine del mercato", () => {
-    expect(marketOdds("X", m)).toEqual({ odd: 3.4, margin: 1 / 2 + 1 / 3.4 + 1 / 4 - 1 });
-    expect(marketOdds("u25", m).margin).toBeCloseTo(1 / 1.9 + 1 / 1.95 - 1, 12);
-    expect(marketOdds("1X", m)).toEqual({ odd: null, margin: null });
-    expect(marketOdds(["1", "o25"], m)).toEqual({ odd: null, margin: null }); // la quota della combo la scrive chi gioca
-    expect(marketOdds("1", { ...m, oh: null, ch: 2.1, cd: 3.3, ca: 3.6 }).odd).toBe(2.1);
-  });
+describe("esiti", () => {
   it("esito a partita giocata", () => {
     const r = (fh: number, fa: number, hh: number | null = null, ha: number | null = null) => ({ fh, fa, hh, ha });
     expect(outcome("1", r(2, 1))).toBe(true);
@@ -185,13 +177,13 @@ describe("le letture", () => {
   });
   it("tono misurato, segno meno tipografico", () => {
     const t = readings(combine([{ matchId: 1, p: 0.5, odd: 1.8 }, { matchId: 2, p: 0.5, odd: 1.8 }])).map((r) => r.text).join(" ");
-    expect(t).toContain("25%");
-    expect(t).toContain("0,81 €");
-    expect(t).toContain("−19%");
-    expect(t).not.toMatch(/punta|scommetti|sicur/i);
+    expect(t).toBe("Value −19%: le tue quote pagano meno di quanto stimano i dati.");
+    expect(t).not.toMatch(/punta|scommetti|sicur|entra tutta|modello/i);
     const v = readings(combine([{ p: 0.6, odd: 2 }])).map((r) => r.text).join(" ");
-    expect(v).toContain("+20%");
-    expect(v).toContain("non è una certezza");
+    expect(v).toContain("Value +20%");
+    expect(v).toContain("non una certezza");
+    const miss = readings(combine([{ matchId: 1, p: 0.5, odd: null }, { matchId: 2, p: 0.5, odd: 1.8 }])).map((r) => r.text);
+    expect(miss).toEqual(["Inserisci la quota mancante del tuo bookmaker per vedere quota totale, vincita e value."]);
   });
 });
 
@@ -227,13 +219,12 @@ describe("scelta per scelta", () => {
     expect(a.legs[0].value).toBeCloseTo(0, 12);
     expect(analyze([{ matchId: 1, p: 0.5, odd: 2 }]).weak).toBeNull();
     const t = legReadings(a, legs.map((l, i) => ({ ...l, name: `P${i}` })), [null, null, null]).map((r) => r.text);
-    expect(t[0]).toBe("Il punto debole è P1 (40%): senza, la probabilità sale dal 19% al 48% e la quota scende da 4,80 a 2,00.");
+    expect(t).toEqual(["Più a rischio: P1 (40%). Senza, la probabilità di vincita sale dal 19% al 48%."]);
   });
-  it("quote sotto l'equa e disaccordo con le statistiche", () => {
+  it("pochi commenti: una sola lettura sulle partite (la più a rischio), il resto sta nei numeri della riga", () => {
     const legs = [{ matchId: 1, p: 0.35, odd: 1.67, name: "Parma – Sassuolo · 1" }, { matchId: 2, p: 0.5, odd: 2, name: "B" }];
     const st = [{ home: { hit: 7, n: 9 }, away: { hit: 4, n: 8 }, p: (7 / 9 + 4 / 8) / 2 }, null];
     const t = legReadings(analyze(legs), legs, st).map((r) => r.text);
-    expect(t).toContain("Parma – Sassuolo · 1: la quota offerta (1,67) è sotto quella equa del modello (2,86).");
-    expect(t).toContain("Parma – Sassuolo · 1: modello e statistiche non vanno d'accordo (35% contro 64% in stagione). Prudenza.");
+    expect(t).toEqual(["Più a rischio: Parma – Sassuolo · 1 (35%). Senza, la probabilità di vincita sale dal 18% al 50%."]);
   });
 });

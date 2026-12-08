@@ -104,9 +104,9 @@ export const TOURS: Record<string, Tour> = {
     s("[data-tour=discipline]", "La disciplina", "Quante volte hai rigiocato subito dopo una perdita, e com'è andata."),
   ]),
   schedina: T("schedina", "Schedina", [
-    s("[data-tour=legs]", "Le giocate", "Una riga per partita, come sui bookmaker: semplice o combo. Le aggiungi dalla partita (tasti + e Tutti i mercati) o a mano; la quota la correggi con quella del tuo bookmaker."),
-    s("[data-tour=conto]", "Il conto", "Quanto è probabile che entri tutta, la quota equa e quanto ti costano i margini. Più partite metti, più scende."),
-    s(".sch-dist", "Come si perde", "Quasi sempre per una partita sola: è il motivo per cui le schedine lunghe sembrano «sfortunate»."),
+    s("[data-tour=legs]", "Eventi", "Una riga per partita: singola o combo. Le aggiungi dalla partita con il tasto + o a mano. La quota la inserisci tu, quella del tuo bookmaker."),
+    s("[data-tour=conto]", "Riepilogo", "Probabilità di vincita, quota totale e value. Ogni partita in più abbassa la probabilità."),
+    s(".sch-dist", "Come finisce", "Quando una multipla è persa, spesso lo è per una partita sola."),
   ]),
   impostazioni: T("impostazioni", "Impostazioni", [
     s("[data-tour=vis]", "Cosa vedere", "Ogni pagina con le sue sezioni: spegni quelle che non usi. I calcoli non cambiano, cambia solo quello che vedi."),

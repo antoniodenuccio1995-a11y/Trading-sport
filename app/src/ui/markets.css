@@ -52,3 +52,7 @@
 .pick-chip button:hover { color: var(--text); }
 .sch-cap { margin: 8px 0 0; font-size: 13px; padding: 6px 10px; border-left: 3px solid var(--warn); background: var(--surface-2); }
 .sch-stake .kv dd { font-variant-numeric: tabular-nums; }
+/* 1.14: value colorato nel riepilogo, avvertenza corta */
+.sch-tiles .tile.pos b { color: var(--pos); } .sch-tiles .tile.neg b { color: var(--neg); }
+.sch-legal { margin-top: 12px; font-size: 12px; }
+.sch-leg b { color: var(--text); font-weight: 650; }
