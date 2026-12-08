@@ -53,7 +53,7 @@ Aggiornato all'8 dicembre 2026, versione **1.13.0**. Da leggere all'inizio di un
 ## Agenti e comandi (v1.13)
 - In `.claude/agents/`: **grafico** (stile Telecronaca, regole), **controllo** (ricalcolo indipendente, revisione, verifiche nel browser; non scrive nel repository), **commerciale** (ricerche di mercato e regole dei bookmaker; i rapporti restano privati, mai nel repository), **innovatore** (nuove API, strumenti per analisti, personalizzazione; proposte con priorità). Si chiamano per nome in una sessione.
 - `/coach` (`.claude/skills/coach/SKILL.md`): domande una alla volta per pensare novità, disciplina nel trading, vendita. Mai inviti a giocare; Telefono Verde se servisse; i trade del proprietario solo con il suo permesso.
-- **Innovatore settimanale:** attività programmata di Claude Code ogni lunedì alle 7:38 (ora italiana), sessione nuova, notifica sul telefono. Si cambia o si ferma chiedendolo in una sessione.
+- **Innovatore settimanale:** attività programmata di Claude Code ogni lunedì alle 7:38 (ora italiana), sessione nuova, notifica sul telefono. Gira nell'ambiente **"Ricerche innovatore Trading-sport"**: niente chiavi né connettori, solo il repository in lettura e una ventina di siti aperti (API del calcio, Betfair per sviluppatori, fbref, understat, Club Elo, GitHub, programmi di trading…); il resto arriva dalla ricerca web. Si cambia o si ferma chiedendolo in una sessione.
 - **Figma:** il proprietario deve ancora collegarlo (claude.ai → Personalizza → Connettori, poi una sessione nuova); l'host `mcp.figma.com` è già permesso nell'ambiente "Trading-sport".
 
 ## Prossimi passi consigliati (in ordine)
