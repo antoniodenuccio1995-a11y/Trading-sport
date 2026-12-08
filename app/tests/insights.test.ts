@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Match } from "../src/data/types";
-import { matchInsights } from "../src/stats/insights";
+import { matchInsights, pp } from "../src/stats/insights";
 import type { Forecast } from "../src/stats/poisson";
 
 const base = (o: Partial<Match>): Match => ({
@@ -30,21 +30,32 @@ describe("punti chiave", () => {
   it("mercato sopra il modello sull'Over 2,5: suggerisce il lay sotto una soglia", () => {
     const pts = matchInsights(base({ oo: 1.5, ou: 2.6 }), fc({ o25: 0.5 }), [], names);
     const v = pts.find((p) => p.text.startsWith("Over 2,5"))!;
-    expect(v.text).toContain("Lay da valutare solo sotto quota 1,95"); // 1 + 0,5·0,95/0,5
+    expect(v.text).toContain("Lay con value fino a quota 1,95"); // 1 + 0,5·0,95/0,5
   });
   it("senza quote invita a inserirle; campione piccolo segnalato", () => {
     const pts = matchInsights(base({}), fc({ sample: { league: 100, home: 3, away: 9 } }), [], names);
     expect(pts.some((p) => p.text.startsWith("Quote non ancora disponibili"))).toBe(true);
-    expect(pts.some((p) => p.tone === "warn" && p.text.includes("Campione piccolo"))).toBe(true);
+    expect(pts.some((p) => p.tone === "warn" && p.text.startsWith("Pochi dati: 3 partite in casa"))).toBe(true);
+  });
+  it("percentuali con la preposizione giusta (nel 45%, nell'80%, l'8%)", () => {
+    expect(pp("nel", 0.45)).toBe("nel 45%");
+    expect(pp("nel", 0.8)).toBe("nell'80%");
+    expect(pp("del", 0.11)).toBe("dell'11%");
+    expect(pp("al", 0.894)).toBe("all'89%");
+    expect(pp("il", 0.08)).toBe("l'8%");
+    expect(pp("del", 0.9)).toBe("del 90%");
+    expect(pp("nel", 0.18)).toBe("nel 18%");
+    expect(pp("nel", 0.001)).toBe("nello 0%");
+    expect(pp("il", 0)).toBe("lo 0%");
   });
   it("scontri diretti: solo con abbastanza precedenti e uno schema netto", () => {
     const g = (fh: number, fa: number, home = 1) => base({ fh, fa, h: home, a: home === 1 ? 2 : 1, d: 10 });
     const five = [g(2, 1), g(3, 1, 2), g(1, 1), g(2, 2), g(4, 0, 2)]; // 4 Over su 5; la squadra di casa ne perde 2
     const t = (list: Match[]) => matchInsights(base({}), fc(), [], names, undefined, list).map((p) => p.text);
     expect(t(five).some((x) => x.startsWith("Precedenti ricchi di gol"))).toBe(true);
-    expect(t(five).some((x) => x.includes("non ha mai perso"))).toBe(false);
+    expect(t(five).some((x) => x.includes("non perde da"))).toBe(false);
     const unbeaten = [g(2, 0), g(1, 1, 2), g(0, 1, 2), g(1, 0)];
-    expect(t(unbeaten).some((x) => x.startsWith("Casa non ha mai perso negli ultimi 4"))).toBe(true);
+    expect(t(unbeaten)).toContain("Casa non perde da 4 scontri diretti: 3 vittorie, 1 pareggio.");
     expect(t(unbeaten.slice(0, 3)).some((x) => x.includes("scontri diretti"))).toBe(false);
   });
 });

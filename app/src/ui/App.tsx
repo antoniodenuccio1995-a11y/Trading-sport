@@ -97,7 +97,7 @@ export function App() {
     <div class="layout">
       <Stadium />
       <aside class={`side${menu ? " open" : ""}`} aria-label="Menu">
-        <div class="brand"><span class="brand-mark" aria-hidden="true"><b>TA</b></span><span>Trading Analytics<small>Statistiche, modello e quote</small></span></div>
+        <div class="brand"><span class="brand-mark" aria-hidden="true"><b>TA</b></span><span>Trading Analytics<small>Statistiche, probabilità e quote</small></span></div>
         <nav class="nav">
           <a class={page === "" ? "active" : ""} href="#/"><span class="ico"><IcoBall /></span>Partite</a>
           <a class={active("registro")} href="#/registro"><span class="ico"><IcoBook /></span>Registro trade</a>

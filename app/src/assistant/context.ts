@@ -87,7 +87,7 @@ export function viewOf(route: Route): View {
       ...base, key: page, label: page === "registro" ? "Registro trade" : "Area personale", outfit: "coach", talkOutfit: "coach",
       notes: () => {
         const tr = getTrades();
-        if (!tr) return [{ tone: "info", text: "Quando apri il registro (con l'accesso fatto) ti dico com'è messa la giornata." }];
+        if (!tr) return [{ tone: "info", text: "Fai l'accesso e apri il registro: ti dico com'è messa la giornata." }];
         return disciplineNotes(tr.list, tr.settings, dayToIso(todayDay()), toCloseCount(tr.list), timeOf).notes;
       },
     };
@@ -108,15 +108,15 @@ export function viewOf(route: Route): View {
       notes: () => {
         const n = getLayout().hidden.length;
         return [n
-          ? { tone: "info", text: `Hai messo in panchina ${n === 1 ? "una sezione" : `${n} sezioni`}. Se ti servono, con un tocco tornano in campo.` }
-          : { tone: "info", text: "Tieni in campo solo quello che usi davvero: meno cose da guardare, decisioni più pulite." }];
+          ? { tone: "info", text: `In panchina ${n === 1 ? "una sezione" : `${n} sezioni`}: con un tocco tornano in campo.` }
+          : { tone: "info", text: "Tieni in campo solo quello che usi." }];
       },
     };
   }
   if (page === "dati") {
     return {
       ...base, key: "dati", label: "Stato dei dati", outfit: "kit", talkOutfit: "kit",
-      notes: () => [{ tone: "info", text: s.generatedAt ? `Dati pubblicati il ${new Date(s.generatedAt).toLocaleString("it-IT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}: ${s.matches.length.toLocaleString("it-IT")} partite in archivio.` : "Dati non ancora caricati." }],
+      notes: () => [{ tone: "info", text: s.generatedAt ? `${s.matches.length.toLocaleString("it-IT")} partite in archivio, dati del ${new Date(s.generatedAt).toLocaleString("it-IT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}.` : "Dati non ancora caricati." }],
     };
   }
   // Partite del giorno

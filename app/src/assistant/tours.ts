@@ -6,43 +6,43 @@ export interface Tour { id: string; title: string; steps: Step[] }
 
 const T = (id: string, title: string, steps: Step[]): Tour => ({ id, title, steps });
 const s = (target: string | string[] | null, title: string, text: string): Step => ({ target: target === null ? undefined : Array.isArray(target) ? target : [target], title, text });
-const TABS = s(".tabs", "Le schede", "Ogni scheda ha il suo giro: la prima volta che ne apri una te lo propongo.");
-const ME = s("[data-tour=fulvio]", "Io sto qui", "Trascinami dove ti do meno fastidio. Toccami per il mio parere, per rifare i giri o per mandarmi in panchina.");
+const TABS = s(".tabs", "Le schede", "Ogni scheda ha il suo giro: te lo propongo la prima volta che la apri.");
+const ME = s("[data-tour=fulvio]", "Io sto qui", "Trascinami dove vuoi. Toccami per il parere, per i giri o per mandarmi in panchina.");
 
 export const TOURS: Record<string, Tour> = {
   welcome: T("welcome", "Giro dell'app", [
-    s(null, "Benvenuto in squadra", `Sono ${NAME}, il capitano. Ti faccio fare il giro del campo: pochi passaggi e sai dove mettere i piedi.`),
-    s([".menu-btn", ".side .nav"], "Il menu", "Da qui passi tra Partite, Registro trade, Schedina, Area personale e i campionati."),
-    s(".search", "Cerca", "Scrivi due lettere di una squadra o di un campionato e ci arrivi subito."),
-    s(".refresh", "Aggiorna", "Scarica subito gli ultimi risultati. Se non lo tocchi, i dati arrivano da soli tre volte al giorno."),
-    s(".status-pill", "L'ora dei dati", "Qui vedi quando sono stati pubblicati i dati che stai guardando."),
-    s("[data-tour=settings-link]", "Su misura", "In Impostazioni scegli cosa vedere: le sezioni che non usi le nascondi, le altre restano dove sono."),
+    s(null, "Benvenuto in squadra", `Sono ${NAME}, il capitano. Pochi passaggi e conosci il campo.`),
+    s([".menu-btn", ".side .nav"], "Il menu", "Partite, Registro trade, Schedina, Area personale e campionati."),
+    s(".search", "Cerca", "Due lettere di una squadra o di un campionato e ci sei."),
+    s(".refresh", "Aggiorna", "Gli ultimi risultati, subito. In automatico arrivano tre volte al giorno."),
+    s(".status-pill", "L'ora dei dati", "Quando sono stati pubblicati i dati che vedi."),
+    s("[data-tour=settings-link]", "Su misura", "In Impostazioni scegli cosa vedere e nascondi il resto."),
     ME,
   ]),
   home: T("home", "Partite", [
-    s(".datebar", "Il giorno", "Scegli il giorno: accanto a ognuno c'è quante partite ci sono in archivio."),
-    s(".mgroup", "Le partite", "Ogni riga è una partita: toccala e apri l'analisi completa."),
-    s(".mrow:not(.mhead) .x12", "1 X 2", "Le probabilità del modello; sotto, la quota media dei bookmaker."),
-    s(".mrow:not(.mhead) .o25", "Over e GG", "Quanto spesso è successo: casa in casa e ospite fuori, nella stagione. Verde spesso, rosso di rado."),
+    s(".datebar", "Il giorno", "Scegli il giorno: il numero accanto conta le partite."),
+    s(".mgroup", "Le partite", "Tocca una partita per l'analisi completa."),
+    s(".mrow:not(.mhead) .x12", "1 X 2", "Probabilità stimate; sotto, la quota media dei bookmaker."),
+    s(".mrow:not(.mhead) .o25", "Over e GG", "Frequenza in stagione, casa in casa e ospite fuori. Verde spesso, rosso di rado."),
   ]),
   "match:panoramica": T("match:panoramica", "Panoramica e mercato", [
-    s(".vs", "La partita", "Squadre, posizione e forma; sotto, le probabilità del modello per 1, X e 2."),
+    s(".vs", "La partita", "Posizione, forma e probabilità di 1, X e 2."),
     TABS,
-    s("[data-tour=keypoints]", "Punti chiave", "La lettura automatica di modello, quote e statistiche. Sono indicazioni, non certezze."),
-    s("[data-tour=poisson]", "Il modello", "Probabilità e quota equa per ogni mercato: la quota equa è il prezzo giusto secondo il modello."),
-    s("[data-tour=allmarkets]", "Tutti i mercati", "Le giocate dei bookmaker con probabilità del modello e quota equa: tocca per metterle in schedina. Due giocate sulla stessa partita diventano una combo."),
-    s("[data-tour=market]", "Le tue quote", "Qui scrivi le quote di Betfair o Betflag e le confronti con il modello."),
-    s(".card .card-hide", "Solo quello che usi", "Con l'occhio barrato nascondi una sezione che non ti serve. La ritrovi in fondo alla pagina o in Impostazioni."),
+    s("[data-tour=keypoints]", "Punti chiave", "I numeri che contano, in poche righe. Letture, non certezze."),
+    s("[data-tour=poisson]", "Le probabilità", "Probabilità e quota equa per ogni mercato. La quota equa è il prezzo giusto secondo i dati."),
+    s("[data-tour=allmarkets]", "Tutti i mercati", "Le giocate dei bookmaker con probabilità e quota equa. Tocca per metterle in schedina: due sulla stessa partita fanno una combo."),
+    s("[data-tour=market]", "Le tue quote", "Scrivi le quote di Betfair o Betflag e vedi lo scarto con la stima."),
+    s(".card .card-hide", "Solo quello che usi", "L'occhio barrato nasconde una sezione. La ritrovi in fondo alla pagina o in Impostazioni."),
   ]),
   "match:statistiche": T("match:statistiche", "Statistiche", [
-    s(".stats-bar", "Periodo e vista", "Scegli quante stagioni guardare e se vedere il grafico o la tabella."),
+    s(".stats-bar", "Periodo e vista", "Quante stagioni guardare, grafico o tabella."),
     s("[data-tour=compare]", "Il confronto", "Casa in casa, ospite fuori. La stanghetta è la media del campionato; il lato più acceso è il migliore."),
     s("[data-tour=ladder]", "La scala degli Over", "Quanto spesso le loro partite superano ogni soglia di gol."),
     s("[data-tour=signals]", "I segnali", "Forma recente, tiri in porta e fortuna. Letture del passato, non previsioni."),
   ]),
   "match:tempi": T("match:tempi", "Gol e tempi", [
-    s("[data-tour=halves]", "Primo e secondo tempo", "Quanti gol arrivano in ciascun tempo, per le due squadre e per il campionato."),
-    s("[data-tour=minutes]", "I minuti dei gol", "In quali fasce di minuti si segna, dove la fonte li dà."),
+    s("[data-tour=halves]", "Primo e secondo tempo", "I gol tempo per tempo: le due squadre e il campionato."),
+    s("[data-tour=minutes]", "I minuti dei gol", "In quali minuti si segna, dove la fonte li ha."),
   ]),
   "match:classifica": T("match:classifica", "Classifica", [
     s("[data-tour=rankchart]", "La stagione", "Come sono cambiate le posizioni giornata dopo giornata."),
@@ -73,7 +73,7 @@ export const TOURS: Record<string, Tour> = {
     s("[data-tour=moves]", "Le quote che si muovono", "Da apertura a chiusura: dove il mercato ha cambiato idea."),
   ]),
   "league:forma": T("league:forma", "Forma", [
-    s("[data-tour=formtable]", "La classifica della forma", "Solo le ultime partite: chi è in salute adesso."),
+    s("[data-tour=formtable]", "La classifica della forma", "Solo le ultime partite: chi è in forma adesso."),
   ]),
   "league:risultati": T("league:risultati", "Risultati", [
     s("[data-tour=results]", "Tutta la stagione", "Dalle più recenti. Tocca il risultato per aprire l'analisi della partita."),
@@ -94,14 +94,14 @@ export const TOURS: Record<string, Tour> = {
     s(".reg-actions", "I comandi", "Nuovo trade, saldo e limiti, esportazione."),
     s(".today-strip", "La tua giornata", "Risultato di oggi e quanto puoi ancora perdere prima del limite."),
     s("#trade-filters", "I filtri", "Periodo, esito, campionato, strategia: restano ricordati."),
-    s("#trade-list", "L'elenco", "Tocca un trade per modificarlo o chiuderlo. Esci come avevi deciso."),
+    s("#trade-list", "L'elenco", "Tocca un trade per modificarlo o chiuderlo. Esci come da piano."),
   ]),
   personale: T("personale", "Area personale", [
     s("[data-tour=login]", "L'accesso", "La control room è solo tua: entra con email e password."),
-    s("[data-tour=cr-today]", "Il semaforo", "Verde puoi giocare, giallo rallenta, rosso per oggi basta."),
+    s("[data-tour=cr-today]", "Il semaforo", "Verde dentro il limite, giallo rallenta, rosso per oggi basta."),
     s("[data-tour=goals]", "Gli obiettivi", "Risultato, protezione, qualità e disciplina: il piano della squadra."),
     s("[data-tour=daily]", "Giorno per giorno", "Come sono andate le giornate e il cumulato."),
-    s("[data-tour=discipline]", "La disciplina", "Quante volte hai rigiocato subito dopo una perdita, e com'è andata."),
+    s("[data-tour=discipline]", "La disciplina", "I trade aperti subito dopo una perdita, e com'è andata."),
   ]),
   schedina: T("schedina", "Schedina", [
     s("[data-tour=legs]", "Eventi", "Una riga per partita: singola o combo. Le aggiungi dalla partita con il tasto + o a mano. La quota la inserisci tu, quella del tuo bookmaker."),
@@ -109,7 +109,7 @@ export const TOURS: Record<string, Tour> = {
     s(".sch-dist", "Come finisce", "Quando una multipla è persa, spesso lo è per una partita sola."),
   ]),
   impostazioni: T("impostazioni", "Impostazioni", [
-    s("[data-tour=vis]", "Cosa vedere", "Ogni pagina con le sue sezioni: spegni quelle che non usi. I calcoli non cambiano, cambia solo quello che vedi."),
+    s("[data-tour=vis]", "Cosa vedere", "Spegni le sezioni che non usi. I calcoli restano uguali, cambia solo quello che vedi."),
     s(".vis-page > summary", "Pagina per pagina", "Tocca una pagina per aprire l'elenco. Se hai nascosto qualcosa, qui c'è «Mostra tutto»."),
   ]),
   dati: T("dati", "Stato dei dati", [

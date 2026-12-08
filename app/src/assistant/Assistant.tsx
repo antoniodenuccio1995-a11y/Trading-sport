@@ -141,7 +141,7 @@ export function Assistant() {
   const say = (m: Msg) => { setPanel(false); setMsg(m); setAct(m.action ?? "talk"); markSpoken(view.key); };
   const closeMsg = () => { setMsg(null); setAct("idle"); };
   const showParere = () => say({ level: "parere", title: "Ascolta il capitano", notes, ttl: 15000, outfit: view.talkOutfit, action: "talk",
-    text: notes.length ? undefined : "Su questa scheda non ho niente di speciale da dirti." });
+    text: notes.length ? undefined : "Qui niente di speciale da segnalare." });
   const stepsOf = (id: string) => (TOURS[id]?.steps ?? []).filter((x) => !x.target || findVisible(x.target)).length;
 
   const startTour = (id: string) => {
@@ -161,7 +161,7 @@ export function Assistant() {
     goHome(done ? "cheer" : "idle").then(() => {
       setEnding(false);
       if (done) {
-        setMsg({ level: "tutorial", tag: "Fine giro", title: "Così si fa", text: "Giro finito. Quando vuoi lo rifacciamo: toccami e scegli «Giro di questa scheda».", ttl: 6000, action: "cheer" });
+        setMsg({ level: "tutorial", tag: "Fine giro", title: "Così si fa", text: "Giro finito. Per rifarlo toccami e scegli «Giro di questa scheda».", ttl: 6000, action: "cheer" });
         later(() => setAct("idle"), 2600);
       }
     });
@@ -187,7 +187,7 @@ export function Assistant() {
       const p = getPrefs();
       if (!p.seen.includes("welcome") && !p.offered.includes("welcome")) {
         markOffered("welcome");
-        say({ level: "tutorial", tag: "Benvenuto", title: "Benvenuto in squadra", text: `Sono ${NAME}, il capitano. Ti faccio fare il giro dell'app? Pochi passaggi e sai dove mettere i piedi.`, ttl: 15000, action: "wave", outfit: "kit",
+        say({ level: "tutorial", tag: "Benvenuto", title: "Benvenuto in squadra", text: `Sono ${NAME}, il capitano. Facciamo il giro dell'app? Pochi passaggi e conosci il campo.`, ttl: 15000, action: "wave", outfit: "kit",
           actions: [{ label: "Andiamo", primary: true, run: () => startTour("welcome") }, { label: "Dopo", run: closeMsg }] });
         return;
       }
@@ -224,7 +224,7 @@ export function Assistant() {
   useEffect(() => {
     if (gen.current && s.generatedAt && s.generatedAt !== gen.current && Date.now() - opened.current > 60000 && getPrefs().on && !tourRef.current && !panelRef.current) {
       const t = new Date(s.generatedAt).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
-      say({ level: "dati", title: "Palla nuova", text: `Dati aggiornati alle ${t}: le statistiche sono già rifatte.`, ttl: 8000, action: "cheer", outfit: "kit" });
+      say({ level: "dati", title: "Palla nuova", text: `Dati aggiornati alle ${t}, statistiche già ricalcolate.`, ttl: 8000, action: "cheer", outfit: "kit" });
       later(() => setAct((a) => (a === "cheer" ? "idle" : a)), 2600);
     }
     gen.current = s.generatedAt;

@@ -14,10 +14,10 @@ export function SettingsPage() {
   const [openAtStart] = useState(() => new Set(LAYOUT_PAGES.filter((p) => hiddenIn(p.key).length).map((p) => p.key)));
   return (
     <>
-      <div class="page-head"><h1>Impostazioni</h1><span class="sub">Costruisci l'app su misura: tieni in vista solo quello che usi</span></div>
+      <div class="page-head"><h1>Impostazioni</h1><span class="sub">Tieni in vista solo quello che usi</span></div>
       <Card title="Cosa vedere" tour="vis" right={total ? <button type="button" class="btn" onClick={() => showAll()}>Mostra tutto ({total})</button> : undefined}>
-        <p class="muted vis-intro">Spegni le sezioni che non ti servono: spariscono dalla pagina, i numeri e i calcoli non cambiano. Puoi farlo anche sul posto,
-          con il tasto <span class="vis-eye" aria-label="occhio barrato"><EyeOff size={15} /></span> nell'intestazione di ogni sezione; in fondo alla pagina trovi sempre quelle nascoste.</p>
+        <p class="muted vis-intro">Spegni le sezioni che non ti servono: i calcoli non cambiano. Puoi farlo anche sul posto
+          con <span class="vis-eye" aria-label="occhio barrato"><EyeOff size={15} /></span>; in fondo a ogni pagina ritrovi quelle nascoste.</p>
         {LAYOUT_PAGES.map((pg) => {
           const all = SECTIONS.filter((s) => s.page === pg.key), off = hiddenIn(pg.key);
           const tabs = pg.tabs ?? [["", ""] as [string, string]];
@@ -41,7 +41,7 @@ export function SettingsPage() {
             </details>
           );
         })}
-        <p class="note">Le scelte restano in questo browser; se hai fatto l'accesso nell'Area personale ti seguono anche sugli altri dispositivi.</p>
+        <p class="note">Scelte salvate in questo browser; con l'accesso ti seguono su tutti i dispositivi.</p>
       </Card>
       <Card title="Altre impostazioni">
         <dl class="kv vis-other">

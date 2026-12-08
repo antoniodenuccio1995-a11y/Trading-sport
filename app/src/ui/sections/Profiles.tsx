@@ -8,7 +8,7 @@ import { leagueAgg, teamAgg, teamMatches } from "../../stats/team";
 import { Donut, Legend, PALETTE, Radar } from "../components/charts";
 import { Card, heat } from "../components/common";
 
-const NOTE = "Ogni punta dell'esagono confronta la squadra con le altre del campionato nella stessa stagione: verso l'esterno è tra le migliori, la linea tratteggiata è la squadra media. Difesa: più è in fuori, meno gol subisce.";
+const NOTE = "Ogni punta confronta la squadra con il resto del campionato: più è in fuori, meglio è (anche in difesa). Il tratteggio è la squadra media.";
 
 function ProfileTable({ cols }: { cols: { name: string; p: Profile }[] }) {
   return (
@@ -44,7 +44,7 @@ export function MatchProfiles({ m }: { m: Match }) {
         </div>
         <ProfileTable cols={[{ name: H, p: ph }, { name: A, p: pa }]} />
       </div>
-      <p class="note">{NOTE} Partite considerate: {ph.n} e {pa.n}, in {leagueName(m.lg)} {m.s}.</p>
+      <p class="note">{NOTE} Base: {ph.n} e {pa.n} partite in {leagueName(m.lg)} {m.s}.</p>
     </Card>
   );
 }

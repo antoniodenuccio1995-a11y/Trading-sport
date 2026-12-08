@@ -75,19 +75,19 @@ export function Team({ route }: { route: Route }) {
       <div data-tour="profile"><TeamOverview team={id} list={dom} league={s.byLeagueSeason.get(`${domestic}|${season}`) ?? []} /></div>
       <Card title="Segnali" cid="squadra.segnali" right={<span class="muted">{leagueName(domestic ?? "")} · {season}</span>}>
         <Signals name={team.name} list={teamMatches(dom, id, "all")} team={id} agg={tot} color="h" />
-        <p class="note">Forma relativa: punti a partita nelle ultime 8 contro tutta la stagione. SoTR: quota dei tiri in porta. PDO: gol sui tiri in porta più parate × 1000 (lontano da 1000 di solito non dura). Serie in corso di almeno 3 partite.</p>
+        <p class="note">Forma relativa: punti a partita nelle ultime 8 contro tutta la stagione. SoTR: quota dei tiri in porta. PDO: gol sui tiri in porta + parate × 1000; lontano da 1000 di solito rientra.</p>
       </Card>
       <div class="grid2">
         <Card title="Statistiche" cid="squadra.statistiche" right={<PeriodSeg value={period} onChange={setPeriod} />}>
           <p class="muted" style="margin-top:0">{periodLabel(period, season, lgSeasons)} · {leagueName(domestic ?? "")}</p>
           <StatTable cols={[{ label: "Totale", agg: pTot, ref: L }, { label: "Casa", agg: pHome, ref: LH }, { label: "Trasferta", agg: pAway, ref: LA }]} refCol={{ label: "Media lega", agg: L }} />
-          <p class="note">Le frecce ▲▼ indicano la differenza dalla media del campionato nella stessa sede e nello stesso periodo. Solo partite di {leagueName(domestic ?? "")}: le stagioni in un'altra categoria non vengono mescolate.</p>
+          <p class="note">▲▼ scarto dalla media del campionato, stessa sede e stesso periodo. Solo partite di {leagueName(domestic ?? "")}.</p>
         </Card>
         <div>
           <Results title="Prossime partite" list={next} upcoming cid="squadra.prossime" />
           <Card title="Risultati esatti più frequenti" cid="squadra.esatti">
             <div class="row">{scorelines(dom, id).map(([sc, n]) => <span key={sc} class="tile" style="padding:6px 10px"><b style="font-size:16px">{sc}</b><span>{n === 1 ? "1 volta" : `${n} volte`}</span></span>)}</div>
-            <p class="note">Dal punto di vista della squadra (fatti–subiti), campionato nazionale.</p>
+            <p class="note">Gol fatti–subiti, campionato nazionale.</p>
           </Card>
         </div>
       </div>
@@ -99,9 +99,9 @@ export function Team({ route }: { route: Route }) {
               { label: `Totale ${season}`, agg: tot, ref: hTot }, { label: "Storico totale", agg: hTot, isRef: true },
               { label: `Casa ${season}`, agg: sHome, ref: hHome }, { label: `Trasferta ${season}`, agg: sAway, ref: hAway },
             ]} />
-            <p class="note">Storico: {histSeasons[0]} – {histSeasons[histSeasons.length - 1]} in {leagueName(domestic ?? "")}. Le frecce indicano la differenza dallo storico della squadra nella stessa sede.</p>
+            <p class="note">Storico: {histSeasons[0]} – {histSeasons[histSeasons.length - 1]} in {leagueName(domestic ?? "")}. ▲▼ scarto dallo storico della squadra, stessa sede.</p>
           </>
-        ) : <p class="muted">Nessuna stagione precedente di questa squadra in {leagueName(domestic ?? "")} nell'archivio.</p>}
+        ) : <p class="muted">Nessuna stagione precedente in {leagueName(domestic ?? "")} in archivio.</p>}
       </Card>
       <Card title="Gol e tempi" cid="squadra.tempi"><TeamHalves team={id} list={domP} leagueList={leagueListP} label={periodLabel(period, season, lgSeasons)} /></Card>
       <GoalMinutes cid="squadra.minuti" title={`Minuti dei gol · ${season}`} cols={[{ label: team.name, list: inSeason }, { label: leagueName(domestic ?? ""), list: s.byLeagueSeason.get(`${domestic}|${season}`) ?? [] }]} />
