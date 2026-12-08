@@ -136,7 +136,7 @@ function Register() {
         <span class="spacer" />
         <button type="button" class="link-btn" title="Cambia il saldo di partenza" onClick={() => setShowSet(true)}>Saldo {capNow.toFixed(2).replace(".", ",")} € · stake {((capNow * set.pct) / 100).toFixed(2).replace(".", ",")} € ✎</button>
       </div>
-      {td.lastLoss && td.light !== "stop" && <p class="pause"><b>Ultimo trade di oggi in perdita.</b> Pausa di 30 minuti, poi chiediti: "se oggi fossi a zero, farei questo trade con questa puntata?"</p>}
+      {td.lastLoss && td.light !== "stop" && <p class="pause"><b>Ultimo trade di oggi in perdita.</b> Pausa di 30 minuti. Poi: partendo da zero, faresti questo trade con questo stake?</p>}
       {showSet && <BalanceForm value={set} onCancel={() => setShowSet(false)} onSave={async (v) => { try { await saveSettings(v); setSet(v); setShowSet(false); } catch (e) { setErr((e as Error).message); } }} />}
       {edit && <TradeForm value={edit} strategies={opts.st.filter((x) => x !== NO_STRATEGY)} onCancel={() => setEdit(null)} onSave={async (t) => { await persist(t); setEdit(null); }} />}
 
@@ -153,7 +153,7 @@ function Register() {
               </div>
             );
           })}
-          <p class="note">Esito calcolato dal risultato in archivio; la quota di chiusura, se manca, viene presa dall'archivio (Betfair Exchange o media bookmaker). Se sei uscito prima (cash out) usa "Parziale…" e scrivi l'importo.</p>
+          <p class="note">Esito dal risultato in archivio, quota di chiusura dall'archivio se manca. Uscito prima (cash out)? Usa «Parziale…» e scrivi l'importo.</p>
         </Card>
       )}
 

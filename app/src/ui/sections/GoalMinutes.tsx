@@ -8,7 +8,7 @@ import { Card, PctTd } from "../components/common";
 
 export interface MinCol { label: string; list: Match[] }
 
-export const MINUTES_NOTE = "Minuti della stagione in corso (fonte Open Matchday): completi per Bundesliga e 2. Bundesliga; per Serie A, Premier League, Liga, Ligue 1 e Champions la fonte ne ha solo una parte e qui contano le sole partite con tutti i minuti. Per una squadra si contano tutti i gol delle sue partite, fatti e subiti.";
+export const MINUTES_NOTE = "Minuti della stagione in corso: completi per Bundesliga e 2. Bundesliga, parziali per Serie A, Premier League, Liga, Ligue 1 e Champions (contano solo le partite con tutti i minuti). Per una squadra: gol fatti e subiti.";
 
 function useMinuteLeagues() {
   const s = getStore();
@@ -53,7 +53,7 @@ export function GoalMinutes({ cols, title = "Minuti dei gol", cid }: { cols: Min
           <tr class="ref"><td class="l">Partite con i minuti</td>{aggs.map((a, i) => <td key={i} class="muted">{a.n}</td>)}</tr>
         </tbody>
       </table></div>
-      <p class="note" style="padding:0 14px 12px">Percentuali sulle partite con tutti i minuti dei gol. {MINUTES_NOTE}</p>
+      <p class="note" style="padding:0 14px 12px">{MINUTES_NOTE}</p>
     </Card>
   );
 }

@@ -140,8 +140,8 @@ function Trend({ code, list, season }: { code: string; list: Match[]; season: st
   const [sel, setSel] = useState<number[]>(() => table.slice(0, 4).map((r) => r.team));
   const toggle = (t: number) => setSel(sel.includes(t) ? sel.filter((x) => x !== t) : sel.length >= 6 ? [...sel.slice(1), t] : [...sel, t]);
   return (
-    <Card title={`Posizione in classifica nel corso della stagione ${season}`} tour="trend">
-      <p class="muted" style="margin-top:0">Tocca le squadre per aggiungerle o toglierle dal grafico (massimo 6).</p>
+    <Card title={`Posizione in classifica · ${season}`} tour="trend">
+      <p class="muted" style="margin-top:0">Tocca le squadre da confrontare (massimo 6).</p>
       <div class="chips">{table.map((r) => {
         const i = sel.indexOf(r.team);
         return <button type="button" key={r.team} class={`chip${i >= 0 ? " on" : ""}`} style={i >= 0 ? `color:${PALETTE[i % PALETTE.length]}` : ""} aria-pressed={i >= 0} onClick={() => toggle(r.team)}>
@@ -178,7 +178,7 @@ function LeagueHalves({ list, season }: { list: Match[]; season: string }) {
             <td>{fmtPct(pct(L.s1, L.n))}</td><td>{fmtPct(pct(L.c1, L.n))}</td><td>{fmtPct(pct(L.s2, L.n))}</td><td>{fmtPct(pct(L.c2, L.n))}</td><td>{fmtPct(pct(L.more2, L.n))}</td></tr>
         </tbody>
       </table></div>
-      <p class="note" style="padding:0 14px 12px">Dal risultato all'intervallo e finale (2° tempo = finale − intervallo). Clicca le intestazioni per ordinare.</p>
+      <p class="note" style="padding:0 14px 12px">2° tempo = finale − intervallo. Tocca le intestazioni per ordinare.</p>
     </Card>
   );
 }

@@ -33,12 +33,12 @@ describe("parere del capitano · partite del giorno", () => {
     const s = 1 / 2 + 1 / 3.4 + 1 / 4, impA = { home: 0.5 / s, draw: (1 / 3.4) / s, away: 0.25 / s };
     const fcs = new Map([[a.id, fc({ home: impA.home + 0.12, draw: impA.draw - 0.06, away: impA.away - 0.06 })], [b.id, fc({ home: 0.36, draw: 0.31, away: 0.33 })]]);
     const notes = homeNotes([a, b], "oggi", () => [...L, a, b], (m) => fcs.get(m.id) ?? null, name);
-    expect(notes[0].text).toBe("Oggi ci sono 2 partite in archivio.");
-    expect(notes[1].text).toBe(`La differenza più grande tra modello e quote medie: Alfa–Beta, 1 (Alfa): modello ${Math.round((impA.home + 0.12) * 100)}%, quote ${Math.round(impA.home * 100)}%. Guardala bene, non seguirla a occhi chiusi.`);
+    expect(notes[0].text).toBe("Oggi in campo 2 partite.");
+    expect(notes[1].text).toBe(`Lo scarto più ampio tra stima e mercato: Alfa–Beta, 1 (Alfa). Stima ${Math.round((impA.home + 0.12) * 100)}%, mercato ${Math.round(impA.home * 100)}%.`);
     expect(notes[2].text).toContain("Alfa–Beta, Over 2,5 nel 70%");
   });
   it("giorno senza partite", () => {
-    expect(homeNotes([], "domani", () => [], () => null, name)[0].text).toContain("Nessuna partita in archivio per domani");
+    expect(homeNotes([], "domani", () => [], () => null, name)[0].text).toContain("Nessuna partita per domani");
   });
 });
 
@@ -46,8 +46,12 @@ describe("parere del capitano · partita", () => {
   it("partita finita: esito e Over confrontati con il modello di prima del fischio", () => {
     const m = mk(20, 1, 2, 1, 2);
     const n = matchNotes("panoramica", m, { league: [], all: [], fc: fc({ home: 0.5, draw: 0.28, away: 0.22, o25: 0.61 }), name });
-    expect(n[0].text).toBe("Finita 1–2. Prima del fischio il modello dava la vittoria di Beta al 22%: non era l'esito più probabile per lui.");
-    expect(n[1].text).toBe("Over 2,5 arrivato: il modello lo dava al 61%.");
+    expect(n[0].text).toBe("Finita 1–2. Alla vigilia la probabilità della vittoria di Beta era del 22%, non l'esito favorito.");
+    expect(n[1].text).toBe("Over 2,5 arrivato: la probabilità era del 61%.");
+    // esito favorito e percentuale che inizia per vocale (dell'80%)
+    const w = matchNotes("panoramica", mk(21, 1, 2, 2, 0), { league: [], all: [], fc: fc({ home: 0.8, draw: 0.12, away: 0.08, o25: 0.4 }), name });
+    expect(w[0].text).toBe("Finita 2–0. Alla vigilia la probabilità della vittoria di Alfa era dell'80%, esito favorito.");
+    expect(w[1].text).toBe("Under 2,5: la probabilità dell'Over era del 40%.");
   });
   it("statistiche: differenze dalla media nella stessa sede, solo se nette", () => {
     // stagione: Alfa in casa segna 3 a partita (5 partite), il resto del campionato 1 a partita in casa
@@ -62,8 +66,8 @@ describe("parere del capitano · partita", () => {
     // Over 2,5 in casa nel campionato: solo le 5 partite 3-1 di Alfa su 20 → 25%; Alfa in casa 5 su 5
     const over = L.filter((x) => x.fh! + x.fa! > 2).length / L.length;
     const n = statsCandidates(m, all, name).map((x) => x.text);
-    expect(n).toContain(`Alfa in casa segna 3,0 gol a partita: la media del campionato in casa è ${home.toFixed(1).replace(".", ",")}.`);
-    expect(n).toContain(`Over 2,5 nel 100% delle partite di Alfa in casa, contro il ${Math.round(over * 100)}% del campionato.`);
+    expect(n).toContain(`Alfa in casa segna 3,0 gol a partita (media del campionato ${home.toFixed(1).replace(".", ",")}).`);
+    expect(n).toContain(`Over 2,5 nel 100% delle partite di Alfa in casa (media del campionato ${Math.round(over * 100)}%).`);
     // la differenza più netta viene prima: Over +75 punti (peso 1,5) contro gol +100% (peso 1,0)
     expect(n[0]).toContain("Over 2,5 nel 100%");
   });
@@ -79,8 +83,8 @@ describe("parere del capitano · partita", () => {
     const m = mk(10, 1, 2, null, null);
     const n = halvesNotes(m, [...L, m], name);
     const leagueShare = (4 * 2 + 4 * 2) / (4 * 3 + 4 * 2); // gol del 2T su tutti i gol del campionato
-    expect(n[0].text).toBe(`Gol nel secondo tempo: 67% di quelli visti con Alfa in casa, 100% con Beta fuori. Media del campionato: ${Math.round(leagueShare * 100)}%.`);
-    expect(n[1].text).toBe("Gol già nel primo tempo: in 4 partite su 4 di Alfa in casa e in 0 su 4 di Beta fuori.");
+    expect(n[0].text).toBe(`Gol nel 2° tempo: 67% del totale con Alfa in casa, 100% con Beta fuori (media del campionato ${Math.round(leagueShare * 100)}%).`);
+    expect(n[1].text).toBe("Gol nel 1° tempo: in 4 partite su 4 di Alfa in casa, in 0 su 4 di Beta fuori.");
   });
   it("classifica prima della partita e vantaggio della prima", () => {
     const L = [mk(1, 1, 2, 2, 0), mk(2, 1, 3, 1, 0), mk(3, 2, 3, 1, 1), mk(4, 4, 1, 0, 0)];
@@ -88,7 +92,7 @@ describe("parere del capitano · partita", () => {
     const n = tableNotes(m, [...L, m], name);
     // Alfa: 3+3+1 = 7 punti; Beta, Gamma e Delta 1 punto: decide la differenza reti (Delta 0, Gamma −1, Beta −2) → Beta 4ª
     expect(n[0].text).toBe("Alfa 1° con 7 punti, Beta 4° con 1: 6 punti di differenza.");
-    expect(n[1].text).toBe("Alfa è in testa con 6 punti sul secondo posto.");
+    expect(n[1].text).toBe("Alfa in testa, +6 sulla seconda.");
   });
   it("forma: punti nelle ultime 5 e precedenti", () => {
     const L = [mk(1, 1, 3, 1, 0), mk(2, 3, 1, 1, 1), mk(3, 1, 4, 0, 2), mk(4, 5, 1, 0, 3), mk(5, 1, 6, 2, 2), mk(6, 1, 3, 1, 0),
@@ -107,11 +111,11 @@ describe("parere del capitano · campionato e squadra", () => {
     const past = Array.from({ length: 50 }, (_, i) => mk(i + 1, 1, 2, i % 5 === 0 ? 2 : 1, 0, null, null, "2025/26")); // 10 da 2 gol, 40 da 1 gol
     const n = leagueNotes("risultati", season, [past], name);
     const gpm = (5 * 4 + 5 * 2) / 10, hg = (10 * 2 + 40 * 1) / 50;
-    expect(n[0].text).toBe(`In questa stagione ${gpm.toFixed(2).replace(".", ",")} gol a partita e Over 2,5 nel 50%; nella stagione precedente ${hg.toFixed(2).replace(".", ",")} gol e Over nel 0%.`);
+    expect(n[0].text).toBe(`Quest'anno ${gpm.toFixed(2).replace(".", ",")} gol a partita, Over 2,5 nel 50%. La stagione prima: ${hg.toFixed(2).replace(".", ",")} gol, Over nello 0%.`);
   });
   it("campionato: prima in classifica e distacco", () => {
     const season = [mk(1, 1, 2, 1, 0), mk(2, 1, 3, 2, 0), mk(3, 2, 3, 0, 0)];
-    expect(leagueNotes("classifica", season, [], name)[1].text).toBe("Alfa in testa con 6 punti, 5 sul secondo posto (Beta).");
+    expect(leagueNotes("classifica", season, [], name)[1].text).toBe("Alfa in testa con 6 punti, +5 su Beta.");
   });
   it("squadra: stagione contro storico e serie in corso", () => {
     const season = [mk(1, 1, 2, 2, 0), mk(2, 3, 1, 0, 1), mk(3, 1, 4, 3, 1), mk(4, 5, 1, 1, 2)]; // 4 vittorie: gol fatti 8, subiti 2
@@ -136,26 +140,26 @@ describe("parere del capitano · disciplina", () => {
     expect(d.notes[0].text).toContain("mezz'ora di pausa");
     const w = disciplineNotes([t("2026-12-01", "lost", 7)], set, "2026-12-01", 0);
     expect(w.light).toBe("warn");
-    expect(w.notes.find((x) => x.text.startsWith("Sei vicino"))!.text).toBe("Sei vicino al limite di oggi: puoi perdere ancora 3,00 €. Riduci o fermati.");
+    expect(w.notes.find((x) => x.text.startsWith("Vicino al limite"))!.text).toBe("Vicino al limite: puoi perdere ancora 3,00 €. Riduci o fermati.");
   });
   it("limite raggiunto: si va negli spogliatoi; chiave diversa per stato", () => {
     seq = 0;
     const d = disciplineNotes([t("2026-12-01", "lost", 6), t("2026-12-01", "lost", 5)], set, "2026-12-01", 0);
     expect(d.light).toBe("stop");
-    expect(d.notes[0].text).toBe("Per oggi si va negli spogliatoi: limite di perdita raggiunto (−11,00 €). Domani si riparte da zero, a mente fresca.");
+    expect(d.notes[0].text).toBe("Limite di perdita raggiunto (−11,00 €). Per oggi si va negli spogliatoi.");
     expect(d.key.startsWith("2026-12-01|stop|")).toBe(true);
   });
   it("trade da chiudere e trade aperti: uscire come deciso", () => {
     seq = 0;
     const d = disciplineNotes([t("2026-12-01", "open"), t("2026-12-01", "open"), t("2026-12-01", "open")], set, "2026-12-01", 1);
     expect(d.notes.map((x) => x.text)).toEqual([
-      "Hai un trade su partite già finite: chiudilo nel registro.",
-      "2 trade aperti: esci come avevi deciso. Il gol ce l'hai, non serve cercare il secondo.",
+      "Un trade su una partita già finita: chiudilo nel registro.",
+      "2 trade aperti: esci come da piano.",
     ]);
   });
   it("giornata tranquilla: dentro il limite", () => {
     seq = 0;
-    expect(disciplineNotes([t("2026-11-30", "won")], set, "2026-12-01", 0).notes[0].text).toBe("Oggi sei dentro il limite: puoi perdere ancora 10,00 €. Un trade alla volta, con il piano scritto.");
+    expect(disciplineNotes([t("2026-11-30", "won")], set, "2026-12-01", 0).notes[0].text).toBe("Dentro il limite di oggi: puoi perdere ancora 10,00 €. Un trade alla volta, con un piano.");
   });
 });
 

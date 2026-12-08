@@ -48,7 +48,7 @@ let FILE; // l'app servita da un piccolo server locale: sui file aperti direttam
     const cid = 'partita.poisson';
     const btn = sec(cid).locator('.card-hide');
     o.aria = await btn.getAttribute('aria-label');
-    check(tag, 'aria-label del tasto', o.aria === 'Nascondi Previsione statistica (Poisson)');
+    check(tag, 'aria-label del tasto', o.aria === 'Nascondi Probabilità stimate');
     const box = await btn.boundingBox();
     o.tapArea = box && [Math.round(box.width), Math.round(box.height)];
     check(tag, 'area di tocco 44 px', box && box.width >= 44 && box.height >= 44);
@@ -57,7 +57,7 @@ let FILE; // l'app servita da un piccolo server locale: sui file aperti direttam
     o.note = (await page.locator('.hidden-note').innerText()).replace(/\s+/g, ' ');
     o.toast = (await page.locator('.hide-toast').innerText()).replace(/\s+/g, ' ');
     check(tag, 'sezione sparita', o.goneAfterHide);
-    check(tag, 'riga in fondo', o.note.includes('1 sezione nascosta: Previsione statistica (Poisson)') && o.note.includes('Personalizza'));
+    check(tag, 'riga in fondo', o.note.includes('1 sezione nascosta: Probabilità stimate') && o.note.includes('Personalizza'));
     check(tag, 'avviso con Annulla', o.toast.includes('Nascosta:') && o.toast.includes('Annulla'));
     o.overflowMatch = await overflow();
     await page.screenshot({ path: `e2e/shots/pers-${tag}-partita-nascosta.png`, fullPage: true });

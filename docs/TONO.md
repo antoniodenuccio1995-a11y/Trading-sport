@@ -34,3 +34,25 @@ Da evitare perché sanno di gioco d'azzardo e spingono a giocare: "cassa", "bomb
 ## Obbligatori
 - In fondo alla schedina, **una volta sola e brevi:** gioco vietato ai minori di 18 anni e Telefono Verde dell'Istituto Superiore di Sanità 800 55 88 22.
 - Segno meno tipografico (−) nei numeri negativi e virgola nei decimali dentro le frasi.
+
+## Parole aggiunte nella riscrittura dei testi (dicembre 2026)
+| Invece di | Si dice |
+|---|---|
+| previsione statistica (Poisson), il modello vede | probabilità stimate, stima |
+| differenza tra modello e mercato | scarto (in punti) |
+| back interessante da quota X | back con value da quota X in su |
+| lay da valutare sotto quota X | lay con value fino a quota X |
+| prima del fischio il modello dava… | alla vigilia la probabilità era del… |
+| l'esito più probabile per lui | esito favorito |
+| campione piccolo, prendi i numeri con prudenza | pochi dati, numeri da leggere con cautela |
+| campione / su N partite | base: N partite |
+| oggi si giocano N partite | in campo N partite |
+| punti di vantaggio sulla seconda | +N sulla seconda |
+| tanti gol dopo il 75' / pochi | finali caldi / finali chiusi |
+| primo gol presto | partenze sprint |
+| più gol nel secondo tempo | ripresa più viva |
+| forma opposta | momento opposto |
+| puoi operare | dentro il limite |
+| chiudi come avevi deciso | esci come da piano |
+
+Percentuali con la preposizione giusta: "nel 45%", ma "nell'80%", "dell'11%", "l'8%", "nello 0%" (funzione `pp` in `app/src/stats/insights.ts`). Singolare e plurale sempre giusti: "1 partita", "2 partite".

@@ -4,6 +4,7 @@ import { oddsHistory, type OddsSnap } from "../../data/odds";
 import { played, type Match } from "../../data/types";
 import { MOVE_LABEL, STRONG, moveStudy, movesBetween, openCloseMoves, type Move, type MoveSel } from "../../stats/moves";
 import { Card, Seg, fmtOdd } from "../components/common";
+import { pp } from "../../stats/insights";
 
 const pts = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(1).replace(".", ",")} pt`;
 const pct = (x: number) => `${Math.round(x * 100)}%`;
@@ -43,7 +44,7 @@ export function MatchMoves({ m }: { m: Match }) {
     return (
       <Card title="Movimenti di quota" cid="partita.movimenti">
         <MoveTable moves={oc} from="Apertura" to="Chiusura" />
-        <p class="note">Quote medie dei bookmaker (football-data): apertura = prime quote rilevate, chiusura = prima del calcio d'inizio. Quota scesa ▼ = il mercato crede di più in quell'esito. Evidenziati i movimenti di almeno {Math.round(STRONG * 100)} punti di probabilità.</p>
+        <p class="note">Quote medie dei bookmaker. Quota scesa ▼ = il mercato ci crede di più. Evidenziati i movimenti da almeno {Math.round(STRONG * 100)} punti di probabilità.</p>
       </Card>
     );
   }
@@ -55,7 +56,7 @@ export function MatchMoves({ m }: { m: Match }) {
         : hist === null ? <p class="muted">Carico lo storico delle quote…</p>
         : !hist.length ? <p class="muted">Ancora nessuna quota registrata per questa partita.</p>
         : <>
-          {mv.length ? <MoveTable moves={mv} from={`${when(first!.taken_at)}`} to={`${when(last!.taken_at)}`} /> : <p class="muted">Una sola rilevazione finora ({when(first!.taken_at)}): i movimenti compaiono quando la quota cambia.</p>}
+          {mv.length ? <MoveTable moves={mv} from={`${when(first!.taken_at)}`} to={`${when(last!.taken_at)}`} /> : <p class="muted">Una sola rilevazione ({when(first!.taken_at)}): i movimenti compaiono quando la quota cambia.</p>}
           <div class="tw"><table class="t snaps">
             <thead><tr><th class="l">Rilevazione</th><th>1</th><th>X</th><th>2</th><th>Over 2,5</th><th>Under 2,5</th><th>Betfair 1 · X · 2</th></tr></thead>
             <tbody>{[...hist].reverse().slice(0, 12).map((s) => (
@@ -64,7 +65,7 @@ export function MatchMoves({ m }: { m: Match }) {
             ))}</tbody>
           </table></div>
         </>}
-      <p class="note">Ogni cambio di quota viene salvato. Oggi la fonte (football-data) aggiorna le quote un paio di volte a settimana; con il collegamento a Betfair le rilevazioni saranno ogni pochi minuti e i movimenti improvvisi verranno segnalati.</p>
+      <p class="note">Ogni cambio di quota viene salvato. La fonte aggiorna le quote un paio di volte a settimana.</p>
     </Card>
   );
 }
@@ -78,7 +79,7 @@ export function LeagueMoves({ list, name }: { list: Match[]; name: string }) {
   const top = b[0];
   return (
     <Card flush title="Quando la quota si muove" right={<Seg<MoveSel> label="Esito" value={sel} onChange={setSel} options={[["1", "1 · casa"], ["2", "2 · ospite"], ["o25", "Over 2,5"], ["u25", "Under 2,5"]]} />}>
-      {top.n >= 20 && <p class="lead-line">In {name}, quando la quota di <b>{MOVE_LABEL[sel]}</b> scende di almeno 5 punti tra apertura e chiusura ({top.n} partite), l'esito esce nel <b>{pct(top.wins / top.n)}</b> dei casi: l'apertura diceva {pct(top.pEarly)}, la chiusura {pct(top.pClose)}.</p>}
+      {top.n >= 20 && <p class="lead-line">In {name}, quota di <b>{MOVE_LABEL[sel]}</b> scesa di almeno 5 punti tra apertura e chiusura: esito uscito <b>{pp("nel", top.wins / top.n)}</b> di {top.n} partite (apertura {pct(top.pEarly)}, chiusura {pct(top.pClose)}).</p>}
       <div class="tw"><table class="t">
         <thead><tr><th class="l">Movimento (probabilità)</th><th>Partite</th><th>Esito uscito</th><th>Prob. apertura</th><th>Prob. chiusura</th><th title="Back a quota media di apertura, per 1 € puntato">Resa back apertura</th><th title="Back a quota media di chiusura, per 1 € puntato">Resa back chiusura</th></tr></thead>
         <tbody>{b.map((x, i) => (
@@ -92,7 +93,7 @@ export function LeagueMoves({ list, name }: { list: Match[]; name: string }) {
           </tr>
         ))}</tbody>
       </table></div>
-      <p class="note" style="padding:0 14px 12px">Tutte le stagioni in archivio, quote medie dei bookmaker (football-data). Probabilità senza margine. La resa è quella di un back a quota media: sugli exchange la quota è di solito più alta, ma c'è la commissione. La colonna "apertura" misura il vantaggio di chi entra prima che la quota si muova; a movimento avvenuto (chiusura) il vantaggio sparisce quasi sempre.</p>
+      <p class="note" style="padding:0 14px 12px">Tutte le stagioni in archivio, quote medie dei bookmaker, probabilità senza margine. Resa: back a quota media per 1 €. A movimento avvenuto (chiusura) il vantaggio di solito sparisce.</p>
     </Card>
   );
 }

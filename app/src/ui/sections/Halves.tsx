@@ -12,6 +12,9 @@ import { useHiddenFlag } from "../../data/layout";
 import { HideButton } from "../components/layout";
 
 const per = (x: number, n: number) => (n ? x / n : null);
+/** "1.25" → "1,25": decimali con la virgola dentro le frasi */
+const comma = (s: string) => s.replace(".", ",");
+const nPartite = (n: number) => `${n} ${n === 1 ? "partita" : "partite"}`;
 
 /** Scheda di una squadra (o della media lega se team è null). */
 export function HalfCard({ title, sub, g, bench, color, cid }: { title: string; sub: string; g: HalfAgg; bench: HalfAgg; color: string; cid?: string }) {
@@ -84,7 +87,7 @@ export function MatchHalves({ m, leagueAll, model }: { m: Match; leagueAll: Matc
       <div class="row" style="margin-bottom:10px">
         <PeriodSeg value={period} onChange={setPeriod} />
         <span class="muted">{periodLabel(period, m.s, seasons)}</span>
-        {few && period === "season" && <span class="muted">· poche partite in questa stagione: prova "Ultime 3".</span>}
+        {few && period === "season" && <span class="muted">· poche partite: prova «Ultime 3».</span>}
       </div>
       {model && <HalfModel model={model} />}
       <div class="half-grid">
@@ -101,28 +104,28 @@ export function MatchHalves({ m, leagueAll, model }: { m: Match; leagueAll: Matc
             {cross(`${teamName(m.a)} segna nel 2° tempo`, per(A.f2, A.n), per(H.a2, H.n), per(LA.f2, LA.n))}
           </tbody>
         </table></div>
-        <p class="note">Campionato, {LH.n} partite con risultato all'intervallo: {fmtNum(per(LH.f1 + LH.a1, LH.n))} gol a partita nel 1° tempo e {fmtNum(per(LH.f2 + LH.a2, LH.n))} nel 2°; almeno un gol nel 1° tempo nel {fmtPct(pct(LH.g1, LH.n))} delle partite, nel 2° tempo nel {fmtPct(pct(LH.g2, LH.n))}. Nelle schede sopra, la stanghetta sulle barre è la media del campionato.</p>
+        <p class="note">Campionato ({LH.n} partite): {comma(fmtNum(per(LH.f1 + LH.a1, LH.n)))} gol a partita nel 1° tempo, {comma(fmtNum(per(LH.f2 + LH.a2, LH.n)))} nel 2°. Partite con gol: 1° tempo {fmtPct(pct(LH.g1, LH.n))}, 2° tempo {fmtPct(pct(LH.g2, LH.n))}.</p>
       </Card>
-      <p class="note">Dati dal risultato all'intervallo e finale: non indicano il minuto esatto dei gol. Le partite di Danimarca e Romania non hanno il risultato all'intervallo.</p>
+      <p class="note">Dal risultato all'intervallo e finale, non dal minuto dei gol. Danimarca e Romania non hanno il risultato all'intervallo.</p>
     </>
   );
 }
 
 function HalfModel({ model }: { model: Halves }) {
   const g1 = model.h1.goal, g2 = model.h2.goal;
-  const lean = Math.abs(g2 - g1) < 0.04 ? "I due tempi sono simili per il modello." :
-    g2 > g1 ? `Il modello vede più probabile il gol nel 2° tempo (+${Math.round((g2 - g1) * 100)} punti).` :
-      `Il modello vede più probabile il gol nel 1° tempo (+${Math.round((g1 - g2) * 100)} punti).`;
+  const lean = Math.abs(g2 - g1) < 0.04 ? "Probabilità di gol simile nei due tempi." :
+    g2 > g1 ? `Gol più probabile nel 2° tempo: +${Math.round((g2 - g1) * 100)} punti.` :
+      `Gol più probabile nel 1° tempo: +${Math.round((g1 - g2) * 100)} punti.`;
   return (
-    <Card title="Modello per tempo (Poisson)" cid="partita.tempimodello">
+    <Card title="Probabilità per tempo" cid="partita.tempimodello">
       <div class="big-prob">
         <div class="kpi"><b>{fmtPct(g1 * 100)}</b><span>almeno un gol nel 1° tempo · Over 1,5 {fmtPct(model.h1.o15 * 100)}</span></div>
         <div class="kpi"><b>{fmtPct(g2 * 100)}</b><span>almeno un gol nel 2° tempo · Over 1,5 {fmtPct(model.h2.o15 * 100)}</span></div>
         <div class="kpi"><b>{fmtPct(model.more2 * 100)}</b><span>2° tempo con più gol del 1° (meno: {fmtPct(model.more1 * 100)}, uguali: {fmtPct(model.same * 100)})</span></div>
       </div>
       <p style="margin:10px 0 0"><b>{lean}</b></p>
-      <p class="note">Gol attesi: 1° tempo {model.h1.lh.toFixed(2)} – {model.h1.la.toFixed(2)}, 2° tempo {model.h2.lh.toFixed(2)} – {model.h2.la.toFixed(2)}.
-        Segna nel 1° tempo: casa {fmtPct(model.h1.home * 100)}, ospite {fmtPct(model.h1.away * 100)}. Campione: {model.sample.home} gare in casa e {model.sample.away} in trasferta con risultato all'intervallo.</p>
+      <p class="note">Gol attesi: 1° tempo {comma(model.h1.lh.toFixed(2))}–{comma(model.h1.la.toFixed(2))}, 2° tempo {comma(model.h2.lh.toFixed(2))}–{comma(model.h2.la.toFixed(2))}.
+        Segna nel 1° tempo: casa {fmtPct(model.h1.home * 100)}, ospite {fmtPct(model.h1.away * 100)}. Base: {nPartite(model.sample.home)} in casa, {model.sample.away} fuori.</p>
     </Card>
   );
 }
