@@ -28,7 +28,7 @@ Le schermate finiscono in `<cartella>/e2e/shots`: guardale (strumento Read) prim
 | `update.js <dist>` | dati nuovi e avviso "Nuova versione" con l'app aperta |
 | `fulvio.js` | Assistente: benvenuto, giro con riflettore e camminata, proposta del giro, trascinamento, striscia, pannello, abiti, nascondi/mostra, risultati completi |
 | `parere.js` | Il parere del capitano da solo all'apertura di una scheda: una volta per scheda, "Tutto il parere", interruttore nel pannello |
-| `schedina.js` | Schedina: + dalla partita (anche due giocate sulla stessa partita), conto ricalcolato da zero, quota con la virgola, importo, scelta a mano, valore e statistiche per scelta, punto debole, togli/svuota |
+| `schedina.js` | Schedina da bookmaker: una riga per partita, due giocate sulla stessa partita = combo con una quota, giocata incompatibile rifiutata, "Tutti i mercati" (doppia chance, multigol, tempi), conto ricalcolato da zero, quote con la virgola, importo, giocata a mano, togli una giocata dalla combo, togli/svuota |
 
 Note:
 - gli script vanno lanciati dalla cartella di lavoro (usano percorsi `e2e/...`); `run-all.sh` lo fa da solo e cancella i profili del browser prima di ogni script;

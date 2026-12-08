@@ -1,0 +1,32 @@
+// Schedine salvate: i dati della versione 1.12 (una riga per giocata) diventano una riga per partita.
+import { describe, expect, it } from "vitest";
+import { clean } from "../src/data/schedina";
+
+describe("lettura delle schedine salvate", () => {
+  it("versione 1.12: due giocate sulla stessa partita diventano una combo, la quota va riscritta", () => {
+    const old = [
+      { id: "a", matchId: 7, ev: "1", label: "Inter – Milan", pick: "1", d: 20000, p: 0.5, odd: 1.9, margin: 0.05, lh: 1.6, la: 1.1, src: "modello" },
+      { id: "b", matchId: 7, ev: "o25", label: "Inter – Milan", pick: "Over 2,5", d: 20000, p: 0.55, odd: 1.8, margin: 0.04, lh: 1.6, la: 1.1, src: "modello" },
+      { id: "c", matchId: 9, ev: "X", label: "Roma – Lazio", pick: "X", d: 20001, p: 0.3, odd: 3.2, margin: null, lh: 1.2, la: 1.2, src: "modello" },
+      { id: "d", matchId: null, ev: null, label: "Juve – Napoli, 1X", pick: "", d: null, p: 0.6, odd: 1.4, margin: null, lh: null, la: null, src: "manuale" },
+    ];
+    const l = clean(old);
+    expect(l.length).toBe(3);
+    expect(l[0]).toMatchObject({ id: "a", matchId: 7, evs: ["1", "o25"], odd: null, margin: null, src: "modello", mm: null });
+    expect(l[1]).toMatchObject({ id: "c", evs: ["X"], odd: 3.2, src: "modello" });
+    expect(l[2]).toMatchObject({ id: "d", matchId: null, evs: [], label: "Juve – Napoli, 1X", p: 0.6, odd: 1.4, src: "manuale" });
+  });
+  it("formato nuovo: giocate sconosciute (es. bancate) scartate, modello salvato controllato", () => {
+    const mm = { lh: 1.5, la: 1.1, h1: [0.6, 0.45], h2: [0.9, 0.65], halvesFromData: true };
+    const l = clean([
+      { id: "x", matchId: 3, evs: ["gg", "lay:1"], label: "A – B", d: 1, p: null, odd: 2.5, margin: null, mm, src: "modello" },
+      { id: "y", matchId: 4, evs: ["1"], label: "C – D", d: 1, p: null, odd: 2, margin: null, mm: { lh: -1 }, src: "modello" },
+      { id: "z", matchId: 5, evs: ["lay:1"], label: "E – F", d: 1, p: null, odd: 2, margin: null, mm, src: "modello" },
+      "spazzatura", null, { id: 3 },
+    ]);
+    expect(l[0]).toMatchObject({ evs: ["gg"], mm });
+    expect(l[1].mm).toBeNull();
+    expect(l[2]).toMatchObject({ src: "manuale", evs: [], matchId: null });
+    expect(l.length).toBe(3);
+  });
+});

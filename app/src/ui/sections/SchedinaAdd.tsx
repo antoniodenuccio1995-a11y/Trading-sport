@@ -1,41 +1,86 @@
-// Tasti per mettere una giocata della partita nella schedina (probabilità del modello e quota media già compilate).
-import { addLeg, findLeg, removeLeg, useLegs } from "../../data/schedina";
-import { teamName } from "../../data/store";
+// La schedina dalla pagina partita: tasti "+" sulla previsione e tutti i mercati da bookmaker (solo puntate a favore),
+// con probabilità del modello e quota equa. Più giocate sulla stessa partita diventano una combo (una riga, una quota).
+import "../markets.css";
+import { useEffect, useMemo, useState } from "preact/hooks";
+import { hasPick, legFor, legP, legPick, togglePick, useLegs } from "../../data/schedina";
 import type { Match } from "../../data/types";
+import { allProbs, groupsOf, market, modelOf, SECTIONS, type Section } from "../../stats/markets";
 import type { Forecast } from "../../stats/poisson";
-import { EV_LABEL, marketOdds, modelProb, type Ev } from "../../stats/schedina";
-import { fmtPct } from "../components/common";
+import { fmtOdd, fmtPct, Seg, usePref } from "../components/common";
 
-function toggle(m: Match, fc: Forecast, ev: Ev) {
-  const have = findLeg(m.id, ev);
-  if (have) { removeLeg(have.id); return; }
-  const { odd, margin } = marketOdds(ev, m);
-  addLeg({ matchId: m.id, ev, label: `${teamName(m.h)} – ${teamName(m.a)}`, pick: EV_LABEL[ev], d: m.d, p: modelProb(ev, fc), odd, margin, lh: fc.lh, la: fc.la, src: "modello" });
+// messaggio breve dopo un tocco (combo creata, giocata non compatibile…), condiviso tra i tasti della pagina
+let flash: { matchId: number; text: string; ok: boolean; t: number } | null = null;
+const flashSubs = new Set<() => void>();
+function setFlash(f: typeof flash) { flash = f; flashSubs.forEach((x) => x()); }
+function useFlash(matchId: number) {
+  const [, force] = useState(0);
+  useEffect(() => { const f = () => force((x) => x + 1); flashSubs.add(f); return () => { flashSubs.delete(f); }; }, []);
+  return flash && flash.matchId === matchId ? flash : null;
+}
+function tap(m: Match, fc: Forecast, ev: string) {
+  const r = togglePick(m, fc, ev);
+  setFlash(r.msg ? { matchId: m.id, text: r.msg, ok: r.ok, t: Date.now() } : null);
 }
 
 /** "+" accanto a una riga della previsione; "✓" se è già nella schedina (toccandolo si toglie). */
-export function AddLeg({ m, fc, ev }: { m: Match; fc: Forecast; ev: Ev }) {
+export function AddLeg({ m, fc, ev }: { m: Match; fc: Forecast; ev: string }) {
   useLegs();
-  const on = !!findLeg(m.id, ev);
+  const on = hasPick(m.id, ev);
+  const name = market(ev)?.label ?? ev;
   return (
     <button type="button" class={`addleg${on ? " on" : ""}`} aria-pressed={on} title={on ? "Togli dalla schedina" : "Aggiungi alla schedina"}
-      aria-label={`${on ? "Togli dalla" : "Aggiungi alla"} schedina: ${EV_LABEL[ev]}`} onClick={() => toggle(m, fc, ev)}>{on ? "✓" : "+"}</button>
+      aria-label={`${on ? "Togli dalla" : "Aggiungi alla"} schedina: ${name}`} onClick={() => tap(m, fc, ev)}>{on ? "✓" : "+"}</button>
   );
 }
 
-const MORE: Ev[] = ["1X", "X2", "12", "u25", "ng"];
-/** Le altre giocate più comuni (doppia chance, Under, No Goal), con la probabilità del modello. */
-export function MoreLegs({ m, fc }: { m: Match; fc: Forecast }) {
+/** La giocata di questa partita in schedina (semplice o combo) e l'ultimo messaggio. */
+export function SlipBar({ m }: { m: Match }) {
   const legs = useLegs();
-  const n = legs.length;
+  const f = useFlash(m.id);
+  const l = legFor(m.id);
+  const p = l ? legP(l) : null;
   return (
-    <div class="moreleg">
-      <span class="muted">Schedina:</span>
-      {MORE.map((ev) => {
-        const on = !!findLeg(m.id, ev), p = modelProb(ev, fc);
-        return <button key={ev} type="button" class={`chip${on ? " on" : ""}`} aria-pressed={on} onClick={() => toggle(m, fc, ev)}>{on ? "✓" : "+"} {EV_LABEL[ev]} <span class="muted">{p === null ? "" : fmtPct(p * 100)}</span></button>;
-      })}
-      {n > 0 && <a class="chip go" href="#/schedina">Apri la schedina ({n}) →</a>}
+    <div class="slipbar" aria-live="polite">
+      {l ? (
+        <p class="slip-now"><span class="slip-tag">{l.evs.length > 1 ? "Combo" : "In schedina"}</span><b>{legPick(l)}</b>{p !== null && <span class="muted"> · {fmtPct(p * 100)} · equa {fmtOdd(p > 0 ? 1 / p : null)}</span>}</p>
+      ) : <p class="slip-now muted">Tocca <b>+</b> su una giocata per metterla in schedina. Più giocate su questa partita diventano una combo, come sui bookmaker.</p>}
+      {f && <p class={`slip-msg${f.ok ? "" : " ko"}`}>{f.text}</p>}
+      {legs.length > 0 && <a class="chip go" href="#/schedina">Apri la schedina ({legs.length}) →</a>}
+    </div>
+  );
+}
+
+/** Tutti i mercati della partita, raggruppati come nei palinsesti dei bookmaker. */
+export function AllMarkets({ m, fc }: { m: Match; fc: Forecast }) {
+  useLegs();
+  const [saved, setSec] = usePref<Section>("mk.section", "principali");
+  const sec = SECTIONS.some((x) => x.id === saved) ? saved : "principali";
+  const mm = useMemo(() => modelOf(fc), [fc]);
+  const probs = useMemo(() => allProbs(mm), [mm]);
+  const groups = groupsOf(sec);
+  return (
+    <div class="allmk">
+      <Seg label="Gruppo di mercati" value={sec} options={SECTIONS.map((s) => [s.id, s.label] as [Section, string])} onChange={setSec} />
+      {sec === "tempi" && !mm.halvesFromData && <p class="note">Mancano i risultati all'intervallo: i tempi sono stimati (45% dei gol attesi nel 1° tempo, 55% nel 2°).</p>}
+      {groups.map((g) => (
+        <section class="mk-group" key={g.group}>
+          <h3>{g.group}</h3>
+          <div class={`mk-grid${g.sels.every((x) => /^(Under|Over) /.test(x.short)) ? " pairs" : g.sels.length > 12 ? " dense" : ""}`}>
+            {g.sels.map((s) => {
+              const p = probs.get(s.id) ?? 0, on = hasPick(m.id, s.id);
+              return (
+                <button type="button" key={s.id} class={`mk${on ? " on" : ""}`} aria-pressed={on} onClick={() => tap(m, fc, s.id)}
+                  aria-label={`${on ? "Togli dalla" : "Aggiungi alla"} schedina: ${s.label}, ${fmtPct(p * 100)}`}>
+                  <span class="mk-k">{s.short}</span>
+                  <b class="mk-p">{p > 0 && p < 0.005 ? "<1%" : fmtPct(p * 100)}</b>
+                  <span class="mk-q">{p >= 0.005 ? fmtOdd(1 / p) : "—"}</span>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      ))}
+      <p class="note">Probabilità del modello e quota equa (1 ÷ probabilità), da confrontare con la quota del tuo bookmaker. Solo puntate a favore, come nelle schedine: le bancate si fanno sugli exchange.</p>
     </div>
   );
 }

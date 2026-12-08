@@ -29,7 +29,7 @@ export const TOURS: Record<string, Tour> = {
     TABS,
     s("[data-tour=keypoints]", "Punti chiave", "La lettura automatica di modello, quote e statistiche. Sono indicazioni, non certezze."),
     s("[data-tour=poisson]", "Il modello", "Probabilità e quota equa per ogni mercato: la quota equa è il prezzo giusto secondo il modello."),
-    s("[data-tour=addleg]", "In schedina", "Con + metti la giocata nella schedina: probabilità del modello e quota media già pronte."),
+    s("[data-tour=allmarkets]", "Tutti i mercati", "Le giocate dei bookmaker con probabilità del modello e quota equa: tocca per metterle in schedina. Due giocate sulla stessa partita diventano una combo."),
     s("[data-tour=market]", "Le tue quote", "Qui scrivi le quote di Betfair o Betflag e le confronti con il modello."),
   ]),
   "match:statistiche": T("match:statistiche", "Statistiche", [
@@ -102,7 +102,7 @@ export const TOURS: Record<string, Tour> = {
     s("[data-tour=discipline]", "La disciplina", "Quante volte hai rigiocato subito dopo una perdita, e com'è andata."),
   ]),
   schedina: T("schedina", "Schedina", [
-    s("[data-tour=legs]", "Le scelte", "Le aggiungi dalla partita (tasto + nella previsione) o a mano. La quota la puoi correggere con quella che vedi tu."),
+    s("[data-tour=legs]", "Le giocate", "Una riga per partita, come sui bookmaker: semplice o combo. Le aggiungi dalla partita (tasti + e Tutti i mercati) o a mano; la quota la correggi con quella del tuo bookmaker."),
     s("[data-tour=conto]", "Il conto", "Quanto è probabile che entri tutta, la quota equa e quanto ti costano i margini. Più partite metti, più scende."),
     s(".sch-dist", "Come si perde", "Quasi sempre per una partita sola: è il motivo per cui le schedine lunghe sembrano «sfortunate»."),
   ]),

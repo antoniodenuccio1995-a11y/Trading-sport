@@ -1,5 +1,6 @@
-// Schedina: + dalla previsione della partita (anche due giocate sulla stessa partita), chip delle altre giocate,
-// pagina con il conto (ricalcolato qui da zero), valore e statistiche per scelta, punto debole, scelta a mano con la virgola, importo, togli/svuota; telefono e computer.
+// Schedina da bookmaker: una riga per partita. Due giocate sulla stessa partita diventano una combo (una quota),
+// giocate incompatibili rifiutate, "Tutti i mercati" (doppia chance, multigol, tempi), conto ricalcolato qui da zero,
+// quote con la virgola, importo, giocata a mano, togli una giocata dalla combo, togli/svuota; telefono e computer.
 const { chromium, devices } = require('playwright');
 const path = require('path'), fs = require('fs');
 const DATA = path.resolve('e2e/data'), FILE = 'file://' + path.resolve('e2e/TradingAnalytics.html');
@@ -14,6 +15,7 @@ function joint(lh, la, f) {
   }
   return hit / tot;
 }
+const tile = (sec, group, k) => `[data-tour=allmarkets] .mk-group:has(h3:text-is("${group}")) .mk:has(.mk-k:text-is("${k}"))`;
 
 (async () => {
   const b = await chromium.launch();
@@ -33,43 +35,62 @@ function joint(lh, la, f) {
     const o = out[tag] = {};
     await page.goto(FILE + '#/?d=2026-11-08'); await page.waitForSelector('a.mrow');
     const links = await page.$$eval('a.mrow', (as) => as.map((a) => a.getAttribute('href')));
-    // partita 1: "1" e "Over 2,5" dalla tabella; partita 2: "X2" dalle altre giocate
+    // partita 1: "1" e poi "Over 2,5" dalla tabella → combo; "X" viene rifiutata (non può uscire con "1")
     await page.goto(FILE + links[0]); await page.waitForSelector('[data-tour=poisson] .addleg');
     await page.click('[data-tour=poisson] tr:has(td:text-is("1")) .addleg');
     await page.click('[data-tour=poisson] tr:has(td:text-is("Over 2,5")) .addleg');
+    o.comboMsg = (await page.locator('.slip-msg').innerText()).slice(0, 80);
+    await page.click('[data-tour=poisson] tr:has(td:text-is("X")) .addleg');
+    o.refused = await page.locator('.slip-msg.ko').count() === 1;
     o.pressed = await page.locator('[data-tour=poisson] .addleg.on').count();
+    o.slip = (await page.locator('.slip-now').innerText()).replace(/\s+/g, ' ');
     o.navCount = await page.locator('.nav-count').innerText();
-    await page.locator('[data-tour=poisson]').screenshot({ path: `e2e/shots/sch-${tag}-partita.png` });
-    await page.goto(FILE + links[1]); await page.waitForSelector('.moreleg');
-    await page.click('.moreleg .chip:has-text("X2")');
-    o.chipOn = await page.locator('.moreleg .chip.on').count();
-    await page.click('.moreleg a.chip.go');
+    // in "Tutti i mercati" le giocate già prese sono accese anche lì
+    o.tilesOn = await page.locator('[data-tour=allmarkets] .mk.on').count();
+    await page.locator('[data-tour=allmarkets]').screenshot({ path: `e2e/shots/sch-${tag}-mercati.png` });
+    await page.click('[data-tour=allmarkets] .seg button:has-text("Tempi")');
+    o.pf = await page.locator(tile('tempi', 'Parziale/Finale', '1/1')).count();
+    await page.locator('[data-tour=allmarkets]').screenshot({ path: `e2e/shots/sch-${tag}-tempi.png` });
+    // partita 2: X2 da "Tutti i mercati"; partita 3: Multigol 2-4
+    await page.goto(FILE + links[1]); await page.waitForSelector('[data-tour=allmarkets] .mk');
+    o.keptSection = await page.locator('[data-tour=allmarkets] .seg button.on').innerText(); // resta "Tempi"
+    await page.click('[data-tour=allmarkets] .seg button:has-text("Principali")');
+    await page.click(tile('principali', 'Doppia chance', 'X2'));
+    await page.goto(FILE + links[2]); await page.waitForSelector('[data-tour=allmarkets] .mk');
+    await page.click('[data-tour=allmarkets] .seg button:has-text("Gol")');
+    await page.click(tile('gol', 'Multigol', '2-4'));
+    await page.click('.slipbar a.chip.go');
     await page.waitForSelector('.legs .leg');
     o.legs = await page.locator('.legs .leg').count();
+    o.comboRow = await page.locator('.legs .leg.combo .pick-chip').count();
     const legs = await page.evaluate(() => JSON.parse(localStorage.getItem('ta.schedina')));
-    // ricalcolo indipendente: (1 e Over 2,5 insieme sulla partita 1) × X2 della partita 2
-    const [a1, a2, b1] = legs;
-    const pA = joint(a1.lh, a1.la, (i, j) => i > j && i + j > 2), pB = joint(b1.lh, b1.la, (i, j) => i <= j);
-    const expP = pA * pB, expOdd = a1.odd * a2.odd;
-    o.expected = { p: Math.round(expP * 100), oddNoX2: +expOdd.toFixed(2) };
+    // ricalcolo indipendente: (1 e Over 2,5 insieme) × X2 × Multigol 2-4
+    const [a, bb, c] = legs;
+    o.evs = legs.map((l) => l.evs.join('+'));
+    const pA = joint(a.mm.lh, a.mm.la, (i, j) => i > j && i + j > 2), pB = joint(bb.mm.lh, bb.mm.la, (i, j) => i <= j), pC = joint(c.mm.lh, c.mm.la, (i, j) => i + j >= 2 && i + j <= 4);
+    const expP = pA * pB * pC;
     o.tileP = await page.locator('.sch-tiles .tile').nth(0).innerText();
     o.okP = o.tileP.startsWith(`${Math.round(expP * 100)}%`);
-    o.oddMissing = (await page.locator('.sch-tiles .tile').nth(2).locator('b').innerText()) === '—'; // X2 senza quota dalle fonti
-    // scrivo la quota del X2 con la virgola: la quota della schedina è il prodotto
-    await page.locator('.legs .leg').nth(2).locator('.leg-q input').fill('1,45');
-    const oddShown = await page.locator('.sch-tiles .tile').nth(2).locator('b').innerText();
-    o.okOdd = oddShown === (expOdd * 1.45).toFixed(2);
-    // importo 10 → se entra tutta = 10 × quota
+    o.oddMissing = (await page.locator('.sch-tiles .tile').nth(2).locator('b').innerText()) === '—'; // combo e mercati senza quota dalle fonti
+    // quote scritte con la virgola: la quota della schedina è il prodotto (la combo ha una quota sola)
+    const rows = page.locator('.legs .leg');
+    await rows.nth(0).locator('.leg-q input').fill('3,1');
+    await rows.nth(1).locator('.leg-q input').fill('1,45');
+    await rows.nth(2).locator('.leg-q input').fill('1,9');
+    const expOdd = 3.1 * 1.45 * 1.9;
+    o.oddShown = await page.locator('.sch-tiles .tile').nth(2).locator('b').innerText();
+    o.okOdd = o.oddShown === expOdd.toFixed(2);
     await page.locator('.sch-stake input').fill('10');
     const win = (await page.locator('.sch-stake dd').first().innerText()).replace(/\s/g, ' ');
-    o.okWin = win === `${(10 * expOdd * 1.45).toFixed(2).replace('.', ',')} €`;
-    o.notes = (await page.locator('.sch-notes').innerText()).replace(/\s+/g, ' ').slice(0, 400);
-    o.sameMatchNote = o.notes.includes('stessa partita');
-    // scelta per scelta: equa, valore, stagione; il punto debole segnato
-    o.legMore = (await page.locator('.legs .leg').first().locator('.leg-more').innerText()).replace(/\s+/g, ' ');
+    o.okWin = win === `${(10 * expOdd).toFixed(2).replace('.', ',')} €`;
+    const notes = (await page.locator('.sch-notes').innerText()).replace(/\s+/g, ' ');
+    o.notes = notes.slice(0, 300);
+    o.comboNote = notes.includes('combo');
+    o.legMore = (await rows.first().locator('.leg-more').innerText()).replace(/\s+/g, ' ');
     o.weak = await page.locator('.legs .leg.weak').count();
-    o.weakNote = o.notes.includes('punto debole');
-    // scelta a mano
+    o.rule = (await page.locator('.sch-rule').innerText()).includes('solo puntate a favore');
+    o.helpline = (await page.locator('[data-tour=conto] .note').innerText()).includes('800 55 88 22');
+    // giocata a mano
     await page.click('button:has-text("+ Aggiungi a mano")');
     await page.fill('.manual input >> nth=0', 'Roma – Lazio, GG');
     await page.locator('.manual input').nth(1).fill('55,5');
@@ -79,6 +100,9 @@ function joint(lh, la, f) {
     o.okManual = (await page.locator('.sch-tiles .tile').nth(0).innerText()).startsWith(`${Math.round(expP * 0.555 * 100)}%`);
     o.overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     await page.screenshot({ path: `e2e/shots/sch-${tag}-pagina.png`, fullPage: true });
+    // tolgo "Over 2,5" dalla combo: resta "1" semplice, con la quota media delle fonti se c'è
+    await page.click('.legs .leg.combo .pick-chip:has-text("Over 2,5") button');
+    o.afterChip = await page.locator('.legs .leg.combo').count() === 0 && (await rows.nth(0).locator('.leg-pick').innerText()).trim() === '1';
     // togli e svuota
     await page.locator('.legs .leg .leg-x').first().click();
     o.afterRemove = await page.locator('.legs .leg').count();

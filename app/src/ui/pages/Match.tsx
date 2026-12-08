@@ -23,8 +23,7 @@ import { MatchProfiles } from "../sections/Profiles";
 import { MatchMoves } from "../sections/OddsMoves";
 import { minuteLeagues } from "../../stats/minutes";
 import { getStore } from "../../data/store";
-import { AddLeg, MoreLegs } from "../sections/SchedinaAdd";
-import type { Ev } from "../../stats/schedina";
+import { AddLeg, AllMarkets, SlipBar } from "../sections/SchedinaAdd";
 
 const TABS: [string, string][] = [["panoramica", "Panoramica e mercato"], ["statistiche", "Statistiche"], ["tempi", "Gol e tempi"], ["classifica", "Classifica"], ["forma", "Forma e precedenti"]];
 
@@ -86,11 +85,11 @@ function Overview({ m, fc }: { m: M; fc: Forecast | null }) {
                 <thead><tr><th class="l">Mercato</th><th>Probabilità</th><th>Quota equa</th><th class="addcol"><span class="sr">Schedina</span></th></tr></thead>
                 <tbody>
                   {([["1", fc.home, "1"], ["X", fc.draw, "X"], ["2", fc.away, "2"], ["Over 1,5", fc.o15, "o15"], ["Over 2,5", fc.o25, "o25"], ["Over 3,5", fc.o35, "o35"], ["Goal (GG)", fc.btts, "gg"],
-                    ["Gol nel 1° tempo", fc.ht05, "ht05"], ["Over 1,5 nel 1° tempo", fc.ht15, "ht15"], ...(fc.halves ? [["Gol nel 2° tempo", fc.halves.h2.goal, "h2goal"]] : [])] as [string, number, Ev][])
+                    ["Gol nel 1° tempo", fc.ht05, "ht05"], ["Over 1,5 nel 1° tempo", fc.ht15, "ht15"], ...(fc.halves ? [["Gol nel 2° tempo", fc.halves.h2.goal, "h2goal"]] : [])] as [string, number, string][])
                     .map(([k, p, ev]) => <tr key={k}><td class="l">{k}</td><td class={k.length > 1 ? heat(p * 100) : ""}>{fmtPct(p * 100)}</td><td>{fmtOdd(1 / p)}</td><td class="addcol"><AddLeg m={m} fc={fc} ev={ev} /></td></tr>)}
                 </tbody>
               </table></div>
-              <div data-tour="addleg"><MoreLegs m={m} fc={fc} /></div>
+              <SlipBar m={m} />
               <p class="note">Gol attesi {fc.lh.toFixed(2)} – {fc.la.toFixed(2)}. Risultati più probabili: {fc.top.map((t) => `${t.score} (${fmtPct(t.p * 100)})`).join(", ")}.
                 Campione: {fc.sample.home} gare in casa, {fc.sample.away} in trasferta, {fc.sample.league} di lega negli ultimi 12 mesi; solo partite precedenti a questa.{fc.halves ? " Primo e secondo tempo calcolati dai risultati all'intervallo." : " Primo tempo stimato (mancano i risultati all'intervallo)."}</p>
             </>
@@ -109,6 +108,7 @@ function Overview({ m, fc }: { m: M; fc: Forecast | null }) {
           <p class="note">Fonte: football-data.co.uk, aggiornata più volte a settimana. Le quote live di Betfair o Betflag le inserisci tu qui sotto.</p>
         </Card>
       </div>
+      {fc ? <Card title="Tutti i mercati" tour="allmarkets"><AllMarkets m={m} fc={fc} /></Card> : null}
       {fc ? <div data-tour="market"><MarketCompare m={m} fc={fc} /></div> : null}
     </>
   );
