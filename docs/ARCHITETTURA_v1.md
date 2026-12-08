@@ -196,6 +196,10 @@ select public.ta_call_sync('{"mode":"publish"}'::jsonb);
 - **Controllo prima di pubblicare** (agente di controllo): ricalcolo indipendente in Python di multigol, somma gol, pari, Over di squadra, handicap, vince a zero, 1° tempo, Parziale/Finale e combo su 8 casi di gol attesi (scarto massimo 0,003 punti). Corretti: testo della barra "Dove cadono i gol" illeggibile su Telecronaca, riquadri "Gol per tempo delle due squadre" che non si nascondevano, tasti + della Previsione tagliati a 360 px (intestazioni e nomi vanno a capo), messaggi di Tutti i mercati, giocate già comprese accettate in un ordine, "1 volta su Infinity" con probabilità 0, contrasto dei pallini della forma su Telecronaca, tasti da dito portati ad almeno 40 px; le verifiche di schedina e Personalizza ora girano sul tema predefinito.
 - **Netlify (prova):** `netlify.toml` nella radice compila solo `app/` (test e build, pubblica `app/dist`); l'app non dipende dall'indirizzo, quindi gira uguale su GitHub Pages e su Netlify.
 
+### v1.13.1 · quote che iniziano per 1
+- **Correzione:** nei campi numerici (`DecimalInput`, `ui/components/common.tsx`) le quote che iniziano per 1 non si potevano scrivere una cifra alla volta: "1" da solo non è una quota valida (serve almeno 1,01), la schedina lo scartava e il campo si svuotava prima della virgola (da "1,45" restava "5"). Ora, mentre il campo è attivo, si vede sempre quello che si scrive; il valore si controlla e si mostra pulito quando si esce dal campo. Vale per tutti i campi con la virgola (schedina, registro, quote del mercato).
+- Verifica: `tools/e2e/schedina.js` scrive le quote cifra per cifra come la tastiera del telefono (prima le incollava tutte insieme, per questo non se n'era accorta).
+
 ## Cosa manca (prossime fasi)
 
 - Scanner dei mercati, strategie e backtest, validazione cronologica.

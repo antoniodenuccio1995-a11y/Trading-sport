@@ -1,6 +1,6 @@
 # Passaggio di consegne · Trading Analytics
 
-Aggiornato all'8 dicembre 2026, versione **1.13.0**. Da leggere all'inizio di una nuova sessione, insieme a [`CLAUDE.md`](../CLAUDE.md).
+Aggiornato all'8 dicembre 2026, versione **1.13.1**. Da leggere all'inizio di una nuova sessione, insieme a [`CLAUDE.md`](../CLAUDE.md).
 
 ## Come ripartire (messaggio da incollare in una nuova sessione)
 
@@ -34,7 +34,7 @@ Aggiornato all'8 dicembre 2026, versione **1.13.0**. Da leggere all'inizio di un
 | 1.10 | saldo di partenza con data (anche dalla control room), obiettivi, istruzioni per le nuove sessioni, verifiche nel browser nel repository; 1.10.1 quota giusta cambiando back/lay nel trade aperto dall'analisi partita |
 | 1.11 | Rigio, il gatto capitano (assistente animato con giri per ogni scheda, parere del capitano, striscia da telecronaca, trascinabile); risultati e calendario completi |
 | 1.12 | parere del capitano da solo all'apertura di una scheda (interruttore nel pannello); schedina con conto del modello, valore e statistiche per scelta, punto debole |
-| 1.13 | tutti i mercati da bookmaker; schedina una riga per partita con combo; grafica Telecronaca; sezioni nascondibili e pagina Impostazioni; agenti fissi e comando /coach |
+| 1.13 | (1.13.1: quote che iniziano per 1 di nuovo scrivibili) tutti i mercati da bookmaker; schedina una riga per partita con combo; grafica Telecronaca; sezioni nascondibili e pagina Impostazioni; agenti fissi e comando /coach |
 
 ## Decisioni già prese dal proprietario
 - Il registro trade resta accessibile solo con l'accesso (account Supabase).

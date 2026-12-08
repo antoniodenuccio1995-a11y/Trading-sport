@@ -1,6 +1,6 @@
 # Roadmap · Trading Analytics
 
-Aggiornata all'8 dicembre 2026 (versione 1.13). Ordine = priorità proposta; si cambia in qualsiasi momento.
+Aggiornata all'8 dicembre 2026 (versione 1.13.1). Ordine = priorità proposta; si cambia in qualsiasi momento.
 
 ## Fatto
 
@@ -25,6 +25,7 @@ Aggiornata all'8 dicembre 2026 (versione 1.13). Ordine = priorità proposta; si 
 | 1.11 | Rigio, il gatto capitano: assistente animato (camminata vera con ombra, ricavata da video di Canva), entra in campo all'apertura, si trascina, propone il giro di ogni scheda e dice la sua con la striscia da telecronaca; risultati e calendario completi |
 | 1.12 | Il capitano dice la sua da solo all'apertura di una scheda (si può spegnere); calcolatore di schedine: probabilità che entri tutta secondo il modello, quota equa contro quota offerta, valore e statistiche di stagione per scelta, punto debole, peso dei margini |
 | 1.13 | Tutti i mercati da bookmaker sulla pagina partita (circa 150 giocate: principali, gol, risultato, tempi, Parziale/Finale) con probabilità e quota equa; schedina come sui bookmaker (una riga per partita, combo con una quota, solo puntate a favore, limiti usuali); nuova grafica "Telecronaca" (notte blu, accento giallo, pannelli piatti, campo a linee, icone a linea); sezioni nascondibili e pagina Impostazioni "Cosa vedere"; agenti fissi (grafico, controllo, commerciale, innovatore settimanale) e comando /coach |
+| 1.13.1 | Le quote che iniziano per 1 (1,37, 1,45…) si scrivono di nuovo cifra per cifra: prima il campo si svuotava |
 
 ## Prossimi passi
 
