@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import type { Match } from "../src/data/types";
 import { probabilities, type Forecast } from "../src/stats/poisson";
 import { addToCombo, analyze, combine, legReadings, legStats, legValue, marketOdds, modelProb, oneIn, outcome, readings } from "../src/stats/schedina";
-import { modelOf } from "../src/stats/markets";
+import { compatible, implies, modelOf } from "../src/stats/markets";
 
 // tabella dei risultati esatti rifatta da zero (Poisson + Dixon-Coles con rho −0,1, fino a 10 gol, normalizzata)
 const fact = (k: number): number => (k <= 1 ? 1 : k * fact(k - 1));
@@ -88,6 +88,24 @@ describe("stessa partita = combo (una riga, una quota)", () => {
     expect(mix).toBeGreaterThan(0);
     expect(mix).toBeLessThanOrEqual(Math.min(modelProb("1", f)!, modelProb("ht05", f)!));
   });
+  it("la logica delle giocate vale in tutti e due gli ordini (non le probabilità)", () => {
+    const m = modelOf(f);
+    // la nuova giocata rende inutile una già presente: la sostituisce
+    expect(addToCombo(["1X"], "1", m)).toMatchObject({ impossible: false, redundant: false, replaces: ["1X"] });
+    expect(addToCombo(["o15"], "o25", m)).toMatchObject({ replaces: ["o15"] });
+    expect(addToCombo(["1X", "o15"], "1", m)).toMatchObject({ replaces: ["1X"] });
+    expect(addToCombo(["o05"], "h2goal", m)).toMatchObject({ replaces: ["o05"] });
+    // gol nel 2° tempo vuol dire almeno un gol: Over 0,5 è già compresa anche se i modelli dei tempi danno numeri un po' diversi
+    expect(addToCombo(["h2goal"], "o05", m)).toMatchObject({ redundant: true });
+    expect(addToCombo(["re:2-1"], "gg", m)).toMatchObject({ redundant: true });
+    expect(addToCombo(["re:0-0"], "gg", m)).toMatchObject({ impossible: true });
+    expect(addToCombo(["t1:1"], "X", m)).toMatchObject({ impossible: false, redundant: false, replaces: [] });
+    expect(addToCombo(["pf:1/2"], "2", m)).toMatchObject({ redundant: true });
+    expect(compatible(["1", "X"])).toBe(false);
+    expect(compatible(["1", "o25", "gg"])).toBe(true);
+    expect(implies(["1"], "1X")).toBe(true);
+    expect(implies(["1X"], "1")).toBe(false);
+  });
   it("nel conto la combo è una partita sola con la sua quota", () => {
     const c = combine([{ matchId: 7, evs: ["1", "o25"], p: 0.31, odd: 3.1 }, { matchId: 8, evs: ["X"], p: 0.3, odd: 3.2 }]);
     expect(c.n).toBe(2);
@@ -160,6 +178,8 @@ describe("le letture", () => {
   it("1 volta su N", () => {
     expect(oneIn(0.21)).toBe("circa 1 volta su 4,8");
     expect(oneIn(0.5)).toBe("circa 1 volta su 2");
+    expect(oneIn(0)).toBe("mai, con queste probabilità");
+    expect(oneIn(1e-7)).toBe("meno di 1 volta su un milione");
     expect(oneIn(0.04)).toBe("circa 1 volta su 25");
     expect(oneIn(0.003)).toBe("circa 1 volta su 330");
   });

@@ -242,6 +242,28 @@ export function prob(ids: string[], m: MatchModel): number | null {
   return Math.max(0, Math.min(p, ...singles));
 }
 
+/** Tutti i risultati possibili (da 0 a 7 gol per squadra in ogni tempo): servono a capire, senza probabilità, quali giocate possono uscire insieme. */
+let SPACE: Score[] | null = null;
+function space(): Score[] {
+  if (SPACE) return SPACE;
+  const out: Score[] = [];
+  for (let h1 = 0; h1 <= 7; h1++) for (let a1 = 0; a1 <= 7; a1++) for (let h2 = 0; h2 <= 7; h2++) for (let a2 = 0; a2 <= 7; a2++)
+    out.push({ h: h1 + h2, a: a1 + a2, h1, a1, h2, a2 });
+  return (SPACE = out);
+}
+/** Le giocate possono uscire tutte insieme in almeno un risultato? (es. "1" e "X" no; "1" e "Over 2,5" sì) */
+export function compatible(ids: string[]): boolean {
+  const sels = ids.map(market);
+  if (sels.some((x) => !x)) return false;
+  return space().some((s) => sels.every((x) => x!.hit(s)));
+}
+/** Quando escono tutte le giocate di `given`, esce sempre anche `id`? (es. "1" → "1X"; "Over 2,5" → "Over 1,5") */
+export function implies(given: string[], id: string): boolean {
+  const g = given.map(market), e = market(id);
+  if (!e || !g.length || g.some((x) => !x)) return false;
+  return space().every((s) => !g.every((x) => x!.hit(s)) || e.hit(s));
+}
+
 /** Esito a partita giocata: true uscita, false no, null se non si sa (non giocata o manca il risultato del 1° tempo). */
 export function settle(ids: string[], m: Pick<Match, "fh" | "fa" | "hh" | "ha">): boolean | null {
   if (m.fh === null || m.fa === null || !ids.length) return null;

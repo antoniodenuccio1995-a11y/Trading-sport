@@ -1,7 +1,7 @@
 // La schedina in costruzione, come sui bookmaker: una giocata per partita (semplice o combo), solo puntate a favore.
 // Resta solo in questo browser (non va sul server e non entra nel registro trade).
 import { useEffect, useState } from "preact/hooks";
-import { isMarket, market, MARKETS, modelOf, pickLabel, prob, type MatchModel } from "../stats/markets";
+import { compatible, implies, isMarket, market, MARKETS, modelOf, pickLabel, prob, type MatchModel } from "../stats/markets";
 import { addToCombo, analyze, legReadings, legStats, marketOdds, readings } from "../stats/schedina";
 import { leagueAll, matchForecast } from "../stats/derived";
 import type { Forecast } from "../stats/poisson";
@@ -30,6 +30,8 @@ export interface SchedinaLeg {
 
 /** Limite usuale dei bookmaker italiani per il numero di partite in una schedina. */
 export const MAX_EVENTS = 30;
+/** Vincita massima per schedina indicata dai bookmaker italiani (va controllata nel regolamento di ciascuno). */
+export const MAX_WIN = 50000;
 
 const KEY = "ta.schedina";
 const num = (x: unknown, lo: number, hi: number) => (typeof x === "number" && Number.isFinite(x) && x >= lo && x <= hi ? x : null);
@@ -65,12 +67,14 @@ export function clean(raw: unknown): SchedinaLeg[] {
     };
     if (leg.src === "manuale" && old && typeof x.pick === "string" && x.pick) leg.label = `${leg.label} · ${x.pick}`.slice(0, 80);
     const same = leg.matchId !== null ? byMatch.get(leg.matchId) : undefined;
-    if (same) {
-      // due righe sulla stessa partita (versione 1.12): diventano una combo, la quota va riscritta
-      same.evs = [...new Set([...same.evs, ...leg.evs])];
+    const merged = same ? [...new Set([...same.evs, ...leg.evs])] : [];
+    if (same && compatible(merged)) {
+      // due righe sulla stessa partita (versione 1.12): diventano una combo senza le giocate già comprese, la quota va riscritta
+      same.evs = order(merged.filter((e, _, all) => !implies(all.filter((x) => x !== e), e)));
       same.odd = null; same.margin = null;
       continue;
     }
+    // giocate che non possono uscire insieme (es. "1" e "X" della 1.12): restano due righe, la pagina avvisa
     if (leg.matchId !== null) byMatch.set(leg.matchId, leg);
     out.push(leg);
   }
@@ -134,9 +138,14 @@ export function togglePick(m: Match, fc: Forecast, ev: string): PickResult {
     const r = addToCombo(cur.evs, ev, mm);
     if (r.impossible) return { ok: false, msg: `${q(ev)} non può uscire insieme a ${cur.evs.map(q).join(" + ")}.` };
     if (r.redundant) return { ok: false, msg: `${q(ev)} non cambia nulla: è già compresa in ${cur.evs.map(q).join(" + ")}.` };
-    const evs = order([...cur.evs, ev]);
-    save(legs.map((l) => (l.id === cur.id ? { ...l, evs, mm, odd: null, margin: null, p: r.p } : l)));
-    return { ok: true, msg: `Ora è una combo: ${pickLabel(evs)}. Scrivi la quota della combo che ti dà il bookmaker.` };
+    const evs = order([...cur.evs.filter((e) => !r.replaces.includes(e)), ev]);
+    const single = evs.length === 1;
+    const o = single ? marketOdds(evs, m) : { odd: null, margin: null };
+    save(legs.map((l) => (l.id === cur.id ? { ...l, evs, mm, odd: o.odd, margin: o.margin, p: r.p } : l)));
+    const swap = r.replaces.length
+      ? `${q(ev)} sostituisce ${r.replaces.map(q).join(" e ")}, che con ${q(ev)} non ${r.replaces.length > 1 ? "servono" : "serve"} più.`
+      : "";
+    return { ok: true, msg: single ? swap : `${swap ? `${swap} ` : ""}Ora è una combo: ${pickLabel(evs)}. Scrivi la quota della combo che ti dà il bookmaker.` };
   }
   if (legs.length >= MAX_EVENTS) return { ok: false, msg: `Al massimo ${MAX_EVENTS} partite: è il limite usuale dei bookmaker.` };
   const o = marketOdds([ev], m);
@@ -165,9 +174,12 @@ export function useLegs() {
 }
 
 /** Il conto completo (per la pagina e per il capitano): analisi, statistiche di stagione per riga, letture in ordine d'importanza. */
-export function report(list: SchedinaLeg[]) {
+export function report(list: SchedinaLeg[], stake?: number) {
   const withP = list.map((l) => ({ ...l, p: legP(l) }));
   const a = analyze(withP);
+  // la vincita si ferma a MAX_WIN: il valore atteso si calcola con la quota che conta davvero per questo importo
+  const cap = stake && stake > 0 ? MAX_WIN / stake : null;
+  if (cap !== null && a.combo.odd !== null && a.combo.odd > cap) a.combo = { ...a.combo, ev: a.combo.p !== null ? a.combo.p * cap - 1 : null };
   const stats = list.map((l) => { const m = l.matchId ? matchById(l.matchId) : null; return m && l.evs.length ? legStats(l.evs, m, leagueAll(m.lg)) : null; });
   const named = withP.map((l) => ({ ...l, name: l.src === "manuale" ? l.label : `${l.label} · ${pickLabel(l.evs)}` }));
   const base = readings(a.combo);

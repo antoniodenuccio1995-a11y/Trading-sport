@@ -7,19 +7,27 @@ import type { Match } from "../../data/types";
 import { allProbs, groupsOf, market, modelOf, SECTIONS, type Section } from "../../stats/markets";
 import type { Forecast } from "../../stats/poisson";
 import { fmtOdd, fmtPct, Seg, usePref } from "../components/common";
+import { useHiddenFlag } from "../../data/layout";
 
-// messaggio breve dopo un tocco (combo creata, giocata non compatibile…), condiviso tra i tasti della pagina
-let flash: { matchId: number; text: string; ok: boolean; t: number } | null = null;
+// messaggio breve dopo un tocco (combo creata, giocata non compatibile…), condiviso tra i tasti della pagina;
+// compare vicino a dove si è toccato (previsione o tutti i mercati) e sparisce dopo qualche secondo
+type Where = "poisson" | "all";
+let flash: { matchId: number; text: string; ok: boolean; t: number; where: Where } | null = null;
+let flashTimer: ReturnType<typeof setTimeout> | undefined;
 const flashSubs = new Set<() => void>();
-function setFlash(f: typeof flash) { flash = f; flashSubs.forEach((x) => x()); }
+function setFlash(f: typeof flash) {
+  flash = f; flashSubs.forEach((x) => x());
+  clearTimeout(flashTimer);
+  if (f) flashTimer = setTimeout(() => { if (flash === f) setFlash(null); }, 9000);
+}
 function useFlash(matchId: number) {
   const [, force] = useState(0);
   useEffect(() => { const f = () => force((x) => x + 1); flashSubs.add(f); return () => { flashSubs.delete(f); }; }, []);
   return flash && flash.matchId === matchId ? flash : null;
 }
-function tap(m: Match, fc: Forecast, ev: string) {
+function tap(m: Match, fc: Forecast, ev: string, where: Where) {
   const r = togglePick(m, fc, ev);
-  setFlash(r.msg ? { matchId: m.id, text: r.msg, ok: r.ok, t: Date.now() } : null);
+  setFlash(r.msg ? { matchId: m.id, text: r.msg, ok: r.ok, t: Date.now(), where } : null);
 }
 
 /** "+" accanto a una riga della previsione; "✓" se è già nella schedina (toccandolo si toglie). */
@@ -29,14 +37,15 @@ export function AddLeg({ m, fc, ev }: { m: Match; fc: Forecast; ev: string }) {
   const name = market(ev)?.label ?? ev;
   return (
     <button type="button" class={`addleg${on ? " on" : ""}`} aria-pressed={on} title={on ? "Togli dalla schedina" : "Aggiungi alla schedina"}
-      aria-label={`${on ? "Togli dalla" : "Aggiungi alla"} schedina: ${name}`} onClick={() => tap(m, fc, ev)}>{on ? "✓" : "+"}</button>
+      aria-label={`${on ? "Togli dalla" : "Aggiungi alla"} schedina: ${name}`} onClick={() => tap(m, fc, ev, "poisson")}>{on ? "✓" : "+"}</button>
   );
 }
 
-/** La giocata di questa partita in schedina (semplice o combo) e l'ultimo messaggio. */
-export function SlipBar({ m }: { m: Match }) {
+/** La giocata di questa partita in schedina (semplice o combo) e l'ultimo messaggio dato dalla previsione. */
+export function SlipBar({ m, all = false }: { m: Match; all?: boolean }) {
   const legs = useLegs();
-  const f = useFlash(m.id);
+  const fl = useFlash(m.id);
+  const f = fl && (all || fl.where === "poisson") ? fl : null;
   const l = legFor(m.id);
   const p = l ? legP(l) : null;
   return (
@@ -58,8 +67,12 @@ export function AllMarkets({ m, fc }: { m: Match; fc: Forecast }) {
   const mm = useMemo(() => modelOf(fc), [fc]);
   const probs = useMemo(() => allProbs(mm), [mm]);
   const groups = groupsOf(sec);
+  // con la Previsione nascosta la riga della schedina sta qui; il messaggio di un tocco resta in vista in fondo
+  const noPoisson = useHiddenFlag("partita.poisson");
+  const f = useFlash(m.id);
   return (
     <div class="allmk">
+      {noPoisson && <SlipBar m={m} all />}
       <Seg label="Gruppo di mercati" value={sec} options={SECTIONS.map((s) => [s.id, s.label] as [Section, string])} onChange={setSec} />
       {sec === "tempi" && !mm.halvesFromData && <p class="note">Mancano i risultati all'intervallo: i tempi sono stimati (45% dei gol attesi nel 1° tempo, 55% nel 2°).</p>}
       {groups.map((g) => (
@@ -69,7 +82,7 @@ export function AllMarkets({ m, fc }: { m: Match; fc: Forecast }) {
             {g.sels.map((s) => {
               const p = probs.get(s.id) ?? 0, on = hasPick(m.id, s.id);
               return (
-                <button type="button" key={s.id} class={`mk${on ? " on" : ""}`} aria-pressed={on} onClick={() => tap(m, fc, s.id)}
+                <button type="button" key={s.id} class={`mk${on ? " on" : ""}`} aria-pressed={on} onClick={() => tap(m, fc, s.id, "all")}
                   aria-label={`${on ? "Togli dalla" : "Aggiungi alla"} schedina: ${s.label}, ${fmtPct(p * 100)}`}>
                   <span class="mk-k">{s.short}</span>
                   <b class="mk-p">{p > 0 && p < 0.005 ? "<1%" : fmtPct(p * 100)}</b>
@@ -81,6 +94,7 @@ export function AllMarkets({ m, fc }: { m: Match; fc: Forecast }) {
         </section>
       ))}
       <p class="note">Probabilità del modello e quota equa (1 ÷ probabilità), da confrontare con la quota del tuo bookmaker. Solo puntate a favore, come nelle schedine: le bancate si fanno sugli exchange.</p>
+      {!noPoisson && f && f.where === "all" && <p class={`slip-msg mk-msg${f.ok ? "" : " ko"}`} role="status">{f.text}</p>}
     </div>
   );
 }

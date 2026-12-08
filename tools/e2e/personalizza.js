@@ -24,7 +24,7 @@ let FILE; // l'app servita da un piccolo server locale: sui file aperti direttam
     fs.rmSync(dir, { recursive: true, force: true });
     const ctx = await chromium.launchPersistentContext(dir, { headless: true, ...opts });
     await ctx.addInitScript(() => {
-      if (!localStorage.getItem('ta.theme')) localStorage.setItem('ta.theme', JSON.stringify('notturna'));
+      if (!localStorage.getItem('ta.theme')) localStorage.setItem('ta.theme', JSON.stringify('telecronaca'));
       localStorage.setItem('ta.fulvio.on', 'false');
     });
     const page = ctx.pages()[0] ?? await ctx.newPage();

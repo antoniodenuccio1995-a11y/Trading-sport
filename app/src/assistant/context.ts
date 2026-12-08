@@ -95,7 +95,11 @@ export function viewOf(route: Route): View {
   if (page === "schedina") {
     return {
       ...base, key: "schedina", label: "Schedina", outfit: "hoodie", talkOutfit: "hoodie",
-      notes: () => report(getLegs()).notes.slice(0, 4),
+      notes: () => {
+        let stake: number | undefined;
+        try { const v = JSON.parse(localStorage.getItem("ta.schedinaStake") ?? "5"); if (typeof v === "number") stake = v; } catch { /* importo non disponibile */ }
+        return report(getLegs(), stake).notes.slice(0, 4);
+      },
     };
   }
   if (page === "impostazioni") {

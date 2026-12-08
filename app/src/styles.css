@@ -1016,3 +1016,29 @@ a.mrow:hover { color: inherit; }
 @media (prefers-reduced-motion: reduce) { .vis-sw, .vis-sw::after { transition: none; } }
 /* lista partite con colonne nascoste: sul computer la griglia si adatta (--mt); sul telefono la riga Telecronaca su due righe va già bene */
 @media (min-width: 901px) { .mgroup.mcols .mrow { grid-template-columns: 52px minmax(0, 1fr) 70px minmax(0, 1fr) var(--mt); } }
+
+/* ---- v1.13 · ritocchi dal controllo: leggibilità e tasti da dito ---- */
+/* "Dove cadono i gol": su Telecronaca le due parti della barra sono chiare, il testo va scuro */
+:root[data-theme="telecronaca"] .split { color: var(--on-c2); }
+:root[data-theme="telecronaca"] .split.empty { color: var(--muted); }
+/* pallini della forma: verde e rosso più scuri, così la lettera bianca si legge */
+:root[data-theme="telecronaca"] .form i.V { background: #13804a; }
+:root[data-theme="telecronaca"] .form i.P { background: #c8402d; }
+/* Previsione statistica sul telefono: le intestazioni vanno a capo, così i tasti + restano nello schermo */
+@media (max-width: 520px) {
+  [data-tour=poisson] .t th { white-space: normal; letter-spacing: .02em; vertical-align: bottom; }
+  [data-tour=poisson] .t td.l { white-space: normal; }
+  [data-tour=poisson] .t th, [data-tour=poisson] .t td { padding-left: 6px; padding-right: 6px; }
+}
+/* tasti da almeno 40 px */
+.menu-btn, .btn.refresh { height: 40px; }
+.themes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.theme-sw { min-height: 44px; }
+.allmk .seg button { min-height: 40px; }
+.pick-chip button { min-width: 40px; min-height: 40px; }
+/* l'intestazione delle schede per tempo con il tasto nascondi */
+.half-card h3 { justify-content: flex-start; align-items: center; gap: 8px; }
+.half-card h3 > .muted { margin-left: auto; }
+/* messaggio dopo un tocco in Tutti i mercati: resta in vista in fondo allo schermo finché si è nella sezione */
+.allmk .mk-msg { position: sticky; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 6; margin: 10px 0 0; background: var(--surface-solid); box-shadow: var(--shadow); }
+.allmk .slipbar { margin: 0 0 10px; }

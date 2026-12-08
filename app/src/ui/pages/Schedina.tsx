@@ -2,15 +2,13 @@
 import "../markets.css";
 import { useMemo, useState } from "preact/hooks";
 import { dateShort } from "../../data/dates";
-import { addManual, clearLegs, MAX_EVENTS, removeLeg, removePick, report, updateLeg, useLegs, type SchedinaLeg } from "../../data/schedina";
+import { addManual, clearLegs, MAX_EVENTS, MAX_WIN, removeLeg, removePick, report, updateLeg, useLegs, type SchedinaLeg } from "../../data/schedina";
 import { matchById } from "../../data/store";
 import { market } from "../../stats/markets";
 import { oneIn, outcome, type LegCheck, type LegStats } from "../../stats/schedina";
 import { Card, DecimalInput, fmtOdd, usePref, useStore } from "../components/common";
 import { href } from "../router";
 
-/** Vincita massima per schedina indicata dai bookmaker italiani (va controllata nel regolamento di ciascuno). */
-const MAX_WIN = 50000;
 const pct = (x: number | null) => (x === null ? "—" : x > 0 && x < 0.01 ? "<1%" : `${Math.round(x * 100)}%`);
 const signedPct = (x: number) => { const r = Math.round(x * 100); return r === 0 ? "0%" : `${r < 0 ? "−" : "+"}${Math.abs(r)}%`; };
 const eur = (x: number) => `${x < 0 ? "−" : ""}${Math.abs(x).toLocaleString("it-IT", { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €`;
@@ -18,11 +16,11 @@ const eur = (x: number) => `${x < 0 ? "−" : ""}${Math.abs(x).toLocaleString("i
 export function Schedina() {
   useStore();
   const legs = useLegs();
-  const r = useMemo(() => report(legs), [legs]);
-  const c = r.a.combo, notes = r.notes;
-  const order = useMemo(() => legs.map((_, i) => i).sort((a, b) => (legs[a].d ?? 1e9) - (legs[b].d ?? 1e9)), [legs]);
   const [stake, setStake] = usePref<number>("schedinaStake", 5);
   const st = stake > 0 ? stake : 0;
+  const r = useMemo(() => report(legs, st), [legs, st]);
+  const c = r.a.combo, notes = r.notes;
+  const order = useMemo(() => legs.map((_, i) => i).sort((a, b) => (legs[a].d ?? 1e9) - (legs[b].d ?? 1e9)), [legs]);
   const win = c.odd ? st * c.odd : null;
 
   return (
@@ -44,7 +42,7 @@ export function Schedina() {
             <div class="tile accent"><b>{pct(c.p)}</b><span>entra tutta{c.p ? ` · ${oneIn(c.p)}` : ""}</span></div>
             <div class="tile"><b>{fmtOdd(c.fair)}</b><span>quota equa (modello)</span></div>
             <div class="tile"><b>{fmtOdd(c.odd)}</b><span>quota della schedina{c.implied ? ` · implicita ${pct(c.implied)}` : ""}</span></div>
-            <div class="tile"><b>{c.ev === null ? "—" : signedPct(c.ev)}</b><span>valore atteso secondo il modello</span></div>
+            <div class="tile"><b>{c.ev === null ? "—" : signedPct(c.ev)}</b><span>valore atteso secondo il modello{win !== null && win > MAX_WIN ? " · con la vincita massima" : ""}</span></div>
           </div>
           {c.dist && c.n > 1 && (
             <div class="sch-dist">

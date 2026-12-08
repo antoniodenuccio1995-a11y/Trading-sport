@@ -22,7 +22,7 @@ const tile = (sec, group, k) => `[data-tour=allmarkets] .mk-group:has(h3:text-is
   const out = {}, errors = [];
   for (const [tag, opts] of [['desk', { viewport: { width: 1360, height: 900 } }], ['mob', { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } }]]) {
     const ctx = await b.newContext(opts);
-    await ctx.addInitScript(() => { localStorage.setItem('ta.theme', JSON.stringify('notturna')); localStorage.setItem('ta.fulvio.on', 'false'); });
+    await ctx.addInitScript(() => { localStorage.setItem('ta.theme', JSON.stringify('telecronaca')); localStorage.setItem('ta.fulvio.on', 'false'); });
     const page = await ctx.newPage();
     page.on('pageerror', (e) => errors.push(`${tag}: ${e.message}`));
     page.on('dialog', (d) => d.accept());

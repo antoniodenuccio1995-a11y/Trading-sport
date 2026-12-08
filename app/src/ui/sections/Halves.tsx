@@ -8,11 +8,15 @@ import { pct, teamMatches, type Venue } from "../../stats/team";
 import { PctBar, SplitBar } from "../components/charts";
 import { Card, Seg, fmtNum, fmtPct, usePref } from "../components/common";
 import { PeriodSeg, periodLabel, periodSeasons, type Period } from "../components/period";
+import { useHiddenFlag } from "../../data/layout";
+import { HideButton } from "../components/layout";
 
 const per = (x: number, n: number) => (n ? x / n : null);
 
 /** Scheda di una squadra (o della media lega se team è null). */
 export function HalfCard({ title, sub, g, bench, color, cid }: { title: string; sub: string; g: HalfAgg; bench: HalfAgg; color: string; cid?: string }) {
+  const hidden = useHiddenFlag(cid);
+  if (hidden) return null;
   if (!g.n) return <Card title={title} cid={cid}><p class="muted">Nessuna partita con risultato all'intervallo.</p></Card>;
   const P = (x: number, n = g.n) => pct(x, n);
   const R = (x: number) => pct(x, bench.n);
@@ -30,7 +34,7 @@ export function HalfCard({ title, sub, g, bench, color, cid }: { title: string; 
   ];
   return (
     <section class="card half-card">
-      <h3><span style={`color:${color}`}>{title}</span><span class="muted" style="text-transform:none;letter-spacing:0">{sub} · {g.n} gare</span></h3>
+      <h3><span style={`color:${color}`}>{title}</span><span class="muted" style="text-transform:none;letter-spacing:0">{sub} · {g.n} gare</span>{cid && <HideButton cid={cid} />}</h3>
       <div class="kpis">
         <div class="kpi"><b>{fmtNum(per(g.f1, g.n))}</b><span>fatti 1° tempo / gara</span></div>
         <div class="kpi"><b>{fmtNum(per(g.a1, g.n))}</b><span>subiti 1° tempo / gara</span></div>

@@ -1,6 +1,6 @@
 // Schedine salvate: i dati della versione 1.12 (una riga per giocata) diventano una riga per partita.
 import { describe, expect, it } from "vitest";
-import { clean } from "../src/data/schedina";
+import { clean, MAX_WIN, report, type SchedinaLeg } from "../src/data/schedina";
 
 describe("lettura delle schedine salvate", () => {
   it("versione 1.12: due giocate sulla stessa partita diventano una combo, la quota va riscritta", () => {
@@ -16,6 +16,17 @@ describe("lettura delle schedine salvate", () => {
     expect(l[1]).toMatchObject({ id: "c", evs: ["X"], odd: 3.2, src: "modello" });
     expect(l[2]).toMatchObject({ id: "d", matchId: null, evs: [], label: "Juve – Napoli, 1X", p: 0.6, odd: 1.4, src: "manuale" });
   });
+  it("versione 1.12: giocate che non possono uscire insieme restano due righe; quelle già comprese si tolgono", () => {
+    const old = [
+      { id: "a", matchId: 7, ev: "1", label: "Inter – Milan", pick: "1", d: 20000, p: 0.5, odd: 1.9, margin: null, src: "modello" },
+      { id: "b", matchId: 7, ev: "X", label: "Inter – Milan", pick: "X", d: 20000, p: 0.3, odd: 3.2, margin: null, src: "modello" },
+      { id: "c", matchId: 9, ev: "1X", label: "Roma – Lazio", pick: "1X", d: 20001, p: 0.7, odd: 1.3, margin: null, src: "modello" },
+      { id: "e", matchId: 9, ev: "1", label: "Roma – Lazio", pick: "1", d: 20001, p: 0.45, odd: 2.1, margin: null, src: "modello" },
+    ];
+    const l = clean(old);
+    expect(l.map((x) => [x.id, x.evs])).toEqual([["a", ["1"]], ["b", ["X"]], ["c", ["1"]]]);
+    expect(l[1].odd).toBe(3.2);
+  });
   it("formato nuovo: giocate sconosciute (es. bancate) scartate, modello salvato controllato", () => {
     const mm = { lh: 1.5, la: 1.1, h1: [0.6, 0.45], h2: [0.9, 0.65], halvesFromData: true };
     const l = clean([
@@ -28,5 +39,13 @@ describe("lettura delle schedine salvate", () => {
     expect(l[1].mm).toBeNull();
     expect(l[2]).toMatchObject({ src: "manuale", evs: [], matchId: null });
     expect(l.length).toBe(3);
+  });
+  it("il valore atteso tiene conto della vincita massima per schedina", () => {
+    const leg: SchedinaLeg = { id: "m", matchId: null, evs: [], label: "a mano", d: null, p: 0.002, odd: 1000, margin: null, mm: null, src: "manuale" };
+    expect(report([leg]).a.combo.ev).toBeCloseTo(0.002 * 1000 - 1, 12);
+    // con 100 € la vincita si ferma a 50.000: conta come quota 500
+    expect(report([leg], 100).a.combo.ev).toBeCloseTo(0.002 * (MAX_WIN / 100) - 1, 12);
+    expect(report([leg], 10).a.combo.ev).toBeCloseTo(0.002 * 1000 - 1, 12);
+    expect(report([{ ...leg, p: 0 }]).notes.some((n) => n.text.includes("Infinity"))).toBe(false);
   });
 });

@@ -2,7 +2,7 @@
 // semplice o combo (più condizioni sulla stessa partita, con una sola quota). Probabilità che entri tutta (modello di
 // Poisson), quota equa, quota offerta, valore atteso, peso dei margini. Funzioni pure, verificate in tests/schedina.test.ts.
 import type { Match } from "../data/types";
-import { market, modelOf, prob, settle, type MatchModel } from "./markets";
+import { compatible, implies, market, modelOf, prob, settle, type MatchModel } from "./markets";
 import type { Forecast } from "./poisson";
 
 export { pickLabel } from "./markets";
@@ -108,7 +108,9 @@ const dec = (x: number, d = 2) => x.toFixed(d).replace(".", ",");
 const signed = (x: number) => { const r = Math.round(x * 100); return r === 0 ? "0%" : `${r < 0 ? "−" : "+"}${Math.abs(r)}%`; };
 /** "circa 1 volta su N" leggibile (N arrotondato in modo sensato). */
 export function oneIn(p: number): string {
+  if (!(p > 0)) return "mai, con queste probabilità";
   const n = 1 / p;
+  if (n >= 1e6) return "meno di 1 volta su un milione";
   if (n < 1.05) return "quasi sempre";
   if (n < 10) return `circa 1 volta su ${dec(n, 1).replace(",0", "")}`;
   if (n < 100) return `circa 1 volta su ${Math.round(n)}`;
@@ -194,10 +196,21 @@ export function legReadings(a: Analysis, legs: (Leg & { name: string })[], stats
   return out;
 }
 
-/** Una giocata nuova sulla stessa partita: che cosa succede alla probabilità della combo. */
-export function addToCombo(evs: string[], ev: string, m: MatchModel): { p: number | null; impossible: boolean; redundant: boolean } {
-  if (!market(ev)) return { p: null, impossible: false, redundant: false };
-  const before = evs.length ? prob(evs, m) : 1;
-  const p = prob([...evs, ev], m);
-  return { p, impossible: p !== null && p < 1e-9, redundant: p !== null && before !== null && Math.abs(before - p) < 1e-9 };
+/**
+ * Una giocata nuova sulla stessa partita. Si guarda la logica delle giocate, non le probabilità:
+ * - impossible: non può uscire insieme alle altre (es. "1" e "X");
+ * - redundant: è già compresa nelle altre (es. "1X" quando c'è "1");
+ * - replaces: giocate già presenti che con la nuova non servono più (es. "1X" quando si aggiunge "1"): vanno tolte.
+ */
+export function addToCombo(evs: string[], ev: string, m: MatchModel): { p: number | null; impossible: boolean; redundant: boolean; replaces: string[] } {
+  if (!market(ev)) return { p: null, impossible: false, redundant: false, replaces: [] };
+  if (!compatible([...evs, ev])) return { p: 0, impossible: true, redundant: false, replaces: [] };
+  if (evs.length && implies(evs, ev)) return { p: prob(evs, m), impossible: false, redundant: true, replaces: [] };
+  let keep = [...evs];
+  const replaces: string[] = [];
+  for (const e of evs) {
+    const rest = keep.filter((x) => x !== e);
+    if (implies([...rest, ev], e)) { keep = rest; replaces.push(e); }
+  }
+  return { p: prob([...keep, ev], m), impossible: false, redundant: false, replaces };
 }
