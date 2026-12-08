@@ -8,6 +8,7 @@ Aggiornato all'8 dicembre 2026, versione **1.13.0**. Da leggere all'inizio di un
 
 ## Dove sta tutto
 - **Sito / app installabile:** https://antoniodenuccio1995-a11y.github.io/Trading-sport/ (si ripubblica da sola a ogni merge su `main`, workflow "Pubblica app").
+- **Netlify (prova, dicembre 2026):** `netlify.toml` nella radice dice a Netlify di compilare solo `app/` (test e build, pubblica `app/dist`); collegando il repository in Netlify si ripubblica a ogni merge su `main`. L'app non dipende dall'indirizzo (percorsi relativi, rotte con `#/`, accesso con email e password), quindi funziona uguale su GitHub Pages e su Netlify; i dati locali (schedina, preferenze) sono per indirizzo e non passano da uno all'altro.
 - **File unico** per il PC: si genera con `npm run build:file` (cartella `app/`) e si manda al proprietario a ogni versione.
 - **Dati:** Supabase `cqfxjvrpspvycocvxghv` (tabelle e funzioni `ta_*`, Edge Function `ta-sync`, bucket pubblico `ta-data`, pg_cron tre volte al giorno). Campionati attivi: I1, I2, CL, E0, E1, E2, SP1, SP2, F1, F2, D1, D2, N1, P1, DNK, ROU, CRO.
 - **Documenti:** [ARCHITETTURA_v1.md](ARCHITETTURA_v1.md) (com'è fatto, una sezione per versione), [ROADMAP.md](ROADMAP.md) (fatto e prossimi passi), [VENDERE.md](VENDERE.md) (cosa serve per venderlo), [APP_SUL_TELEFONO.md](APP_SUL_TELEFONO.md).
