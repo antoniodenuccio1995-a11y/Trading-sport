@@ -34,7 +34,7 @@ export const TOURS: Record<string, Tour> = {
   ]),
   "match:statistiche": T("match:statistiche", "Statistiche", [
     s(".stats-bar", "Periodo e vista", "Scegli quante stagioni guardare e se vedere il grafico o la tabella."),
-    s("[data-tour=compare]", "Il confronto", "Casa in casa, ospite fuori. La tacca scura è la media del campionato; il lato più acceso è il migliore."),
+    s("[data-tour=compare]", "Il confronto", "Casa in casa, ospite fuori. La stanghetta è la media del campionato; il lato più acceso è il migliore."),
     s("[data-tour=ladder]", "La scala degli Over", "Quanto spesso le loro partite superano ogni soglia di gol."),
     s("[data-tour=signals]", "I segnali", "Forma recente, tiri in porta e fortuna. Letture del passato, non previsioni."),
   ]),

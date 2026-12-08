@@ -97,7 +97,7 @@ export function MatchHalves({ m, leagueAll, model }: { m: Match; leagueAll: Matc
             {cross(`${teamName(m.a)} segna nel 2° tempo`, per(A.f2, A.n), per(H.a2, H.n), per(LA.f2, LA.n))}
           </tbody>
         </table></div>
-        <p class="note">Campionato, {LH.n} partite con risultato all'intervallo: {fmtNum(per(LH.f1 + LH.a1, LH.n))} gol a partita nel 1° tempo e {fmtNum(per(LH.f2 + LH.a2, LH.n))} nel 2°; almeno un gol nel 1° tempo nel {fmtPct(pct(LH.g1, LH.n))} delle partite, nel 2° tempo nel {fmtPct(pct(LH.g2, LH.n))}. Nelle schede sopra, la tacca scura sulle barre è la media del campionato.</p>
+        <p class="note">Campionato, {LH.n} partite con risultato all'intervallo: {fmtNum(per(LH.f1 + LH.a1, LH.n))} gol a partita nel 1° tempo e {fmtNum(per(LH.f2 + LH.a2, LH.n))} nel 2°; almeno un gol nel 1° tempo nel {fmtPct(pct(LH.g1, LH.n))} delle partite, nel 2° tempo nel {fmtPct(pct(LH.g2, LH.n))}. Nelle schede sopra, la stanghetta sulle barre è la media del campionato.</p>
       </Card>
       <p class="note">Dati dal risultato all'intervallo e finale: non indicano il minuto esatto dei gol. Le partite di Danimarca e Romania non hanno il risultato all'intervallo.</p>
     </>

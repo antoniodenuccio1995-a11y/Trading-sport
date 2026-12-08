@@ -1,6 +1,6 @@
 # Passaggio di consegne · Trading Analytics
 
-Aggiornato al 3 dicembre 2026, versione **1.11.0**. Da leggere all'inizio di una nuova sessione, insieme a [`CLAUDE.md`](../CLAUDE.md).
+Aggiornato all'8 dicembre 2026, versione **1.13.0**. Da leggere all'inizio di una nuova sessione, insieme a [`CLAUDE.md`](../CLAUDE.md).
 
 ## Come ripartire (messaggio da incollare in una nuova sessione)
 
@@ -16,9 +16,12 @@ Aggiornato al 3 dicembre 2026, versione **1.11.0**. Da leggere all'inizio di una
 ## Cosa fa l'app oggi (in breve)
 - **Partite:** calendario, modello di Poisson tarato (1X2, Over/Under, GG, tempi), confronto con quote di mercato (Betfair/Betflag/bookmaker inserite a mano o medie da football-data), punti chiave, movimenti di quota, linea dei gol con chi ha segnato (Germania completa), scontri diretti, forma.
 - **Statistiche:** tabelle in gruppi (Over fino a 6,5) e vista a barre casa contro ospite con la media del campionato, scala degli Over, segnali (forma relativa, SoTR, PDO, serie in corso); pagine squadra e campionato.
-- **Schedina:** scelte dalla partita (tasto +) o a mano; probabilità che entri tutta secondo il modello (stessa partita calcolata insieme), quota equa contro offerta, valore e statistiche di stagione per scelta, punto debole, margini. Solo nel browser.
+- **Tutti i mercati** (pagina partita): circa 150 giocate da bookmaker in quattro gruppi (principali, gol, risultato, tempi con Parziale/Finale) con probabilità del modello e quota equa; solo puntate a favore.
+- **Schedina come sui bookmaker:** una riga per partita, più giocate sulla stessa partita = combo con una sola quota (scritta da chi gioca), giocate incompatibili rifiutate, massimo 30 partite e vincita fermata a 50.000 €; probabilità che entri tutta, quota equa contro offerta, valore e statistiche di stagione per riga, punto debole, margini; 18+ e Telefono Verde. Solo nel browser.
 - **Registro trade** (solo con accesso): a pagine, filtri, tabelle cliccabili, chiusura parziale, CLV, grafico, esportazione CSV, saldo di partenza con data.
 - **Area personale → control room:** oggi (semaforo del limite), **obiettivi** (risultato, protezione, qualità, disciplina), andamento giornaliero, disciplina (revenge trade misurato), settimana/mese/anno, saldo.
+- **Grafica "Telecronaca"** (1.13, tema predefinito): notte blu, un solo accento giallo, etichette inclinate, pannelli piatti, campo disegnato a linee sullo sfondo, icone a linea; gli altri temi restano sceglibili.
+- **Personalizza** (1.13): ogni sezione si nasconde dal suo occhio; pagina **Impostazioni → Cosa vedere** per rimetterle; riga in fondo alla pagina con le sezioni nascoste.
 - **App:** installabile (Android, iPhone, PC), funziona offline, si aggiorna da sola e avvisa delle nuove versioni; dati aggiornati alle 00:30, 06:30 e 17:30 UTC più il pulsante "Aggiorna".
 
 ## Ultime versioni
@@ -30,6 +33,7 @@ Aggiornato al 3 dicembre 2026, versione **1.11.0**. Da leggere all'inizio di una
 | 1.10 | saldo di partenza con data (anche dalla control room), obiettivi, istruzioni per le nuove sessioni, verifiche nel browser nel repository; 1.10.1 quota giusta cambiando back/lay nel trade aperto dall'analisi partita |
 | 1.11 | Rigio, il gatto capitano (assistente animato con giri per ogni scheda, parere del capitano, striscia da telecronaca, trascinabile); risultati e calendario completi |
 | 1.12 | parere del capitano da solo all'apertura di una scheda (interruttore nel pannello); schedina con conto del modello, valore e statistiche per scelta, punto debole |
+| 1.13 | tutti i mercati da bookmaker; schedina una riga per partita con combo; grafica Telecronaca; sezioni nascondibili e pagina Impostazioni; agenti fissi e comando /coach |
 
 ## Decisioni già prese dal proprietario
 - Il registro trade resta accessibile solo con l'accesso (account Supabase).
@@ -46,8 +50,14 @@ Aggiornato al 3 dicembre 2026, versione **1.11.0**. Da leggere all'inizio di una
 - Immagini di ChatGPT con lo sfondo a scacchi **disegnato** (non trasparente): si ritagliano riconoscendo la scacchiera (quadretti bianchi e grigi alternati), non con una soglia di colore (il pelo grigio somiglia ai quadretti).
 - Per le verifiche nel browser: `localStorage` `ta.fulvio.quiet = true` spegne le proposte automatiche e il parere da solo (l'assistente resta visibile); `ta.fulvio.auto = false` spegne solo il parere da solo.
 
+## Agenti e comandi (v1.13)
+- In `.claude/agents/`: **grafico** (stile Telecronaca, regole), **controllo** (ricalcolo indipendente, revisione, verifiche nel browser; non scrive nel repository), **commerciale** (ricerche di mercato e regole dei bookmaker; i rapporti restano privati, mai nel repository), **innovatore** (nuove API, strumenti per analisti, personalizzazione; proposte con priorità). Si chiamano per nome in una sessione.
+- `/coach` (`.claude/skills/coach/SKILL.md`): domande una alla volta per pensare novità, disciplina nel trading, vendita. Mai inviti a giocare; Telefono Verde se servisse; i trade del proprietario solo con il suo permesso.
+- **Innovatore settimanale:** attività programmata di Claude Code ogni lunedì alle 7:38 (ora italiana), sessione nuova, notifica sul telefono. Si cambia o si ferma chiedendolo in una sessione.
+- **Figma:** il proprietario deve ancora collegarlo (claude.ai → Personalizza → Connettori, poi una sessione nuova); l'host `mcp.figma.com` è già permesso nell'ambiente "Trading-sport".
+
 ## Prossimi passi consigliati (in ordine)
-0. **Richieste aperte del proprietario (dicembre 2026):** sfondo più professionale ("sembra incompleto") e grafica che "non sembri fatta da Claude" (riquadri arrotondati tutti uguali, icone emoji, sfondi sfumati): proporre 2–3 direzioni visive in anteprima prima di toccare l'app. Schedina, passo successivo consigliato: **storico delle schedine** (salvate, esito a partite finite, attese del modello contro uscite); poi eventualmente i sistemi (es. 3 su 4). Niente quote prese dai siti dei bookmaker (vietato dalle loro regole): medie delle fonti, quote scritte a mano, poi The Odds API (punto 2).
+0. **Dopo la 1.13:** **storico delle schedine** (salvate, esito a partite finite, attese del modello contro uscite); le prime tre idee dell'innovatore: **calcolatore di uscita** (quanto bancare per chiudere in pari o in verde: va dritto sul punto debole del proprietario), **orologio della quota** (come si muove la quota verso il calcio d'inizio), **filtri salvati** nella lista partite. Niente quote prese dai siti dei bookmaker (vietato dalle loro regole): medie delle fonti, quote scritte a mano, poi The Odds API (punto 2). Bonus multipla dei bookmaker: escluso finché non c'è un parere legale. Non usare il nome "Testa a testa" per i mercati (indicazione dell'agente commerciale).
 1. **Disciplina 7b** in ROADMAP: piano di uscita nel modulo del trade (obiettivo, stop, minuto massimo; "piano rispettato?" alla chiusura) e freno anti-revenge (pausa dopo una perdita, conferma oltre il limite). Va dritto sui punti deboli del proprietario.
 2. **Quote automatiche** (The Odds API, piano gratuito; serve la chiave del proprietario salvata come segreto).
 3. **Scanner delle occasioni** (dipende dal punto 2).
