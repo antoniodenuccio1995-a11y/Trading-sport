@@ -2,7 +2,7 @@
 // Resta solo in questo browser (non va sul server e non entra nel registro trade).
 import { useEffect, useState } from "preact/hooks";
 import { compatible, implies, isMarket, market, MARKETS, modelOf, pickLabel, prob, type MatchModel } from "../stats/markets";
-import { addToCombo, analyze, legReadings, legStats, marketOdds, readings } from "../stats/schedina";
+import { addToCombo, analyze, legReadings, legStats, readings } from "../stats/schedina";
 import { leagueAll, matchForecast } from "../stats/derived";
 import type { Forecast } from "../stats/poisson";
 import type { Match } from "./types";
@@ -20,8 +20,9 @@ export interface SchedinaLeg {
   d: number | null;
   /** probabilità 0–1 scritta a mano (per le giocate dal modello si ricalcola dai gol attesi) */
   p: number | null;
-  /** quota offerta (per una combo, la quota della combo) */
+  /** quota inserita da chi gioca (per una combo, la quota della combo): l'app non la riempie mai da sola */
   odd: number | null;
+  /** margine del mercato della quota (solo dati vecchi: dalla 1.14 è sempre null) */
   margin: number | null;
   /** gol attesi del modello quando la giocata è stata aggiunta */
   mm: MatchModel | null;
@@ -60,9 +61,11 @@ export function clean(raw: unknown): SchedinaLeg[] {
     const evs = old ? (isMarket(x.ev) ? [x.ev] : []) : (x.evs as unknown[]).filter(isMarket);
     const matchId = num(x.matchId, 1, Number.MAX_SAFE_INTEGER);
     const src = x.src === "manuale" || matchId === null || !evs.length ? "manuale" : "modello";
+    // fino alla 1.13 la quota media delle fonti riempiva da sola il campo (e allora c'era il margine): ora contano solo le quote inserite
+    const fromSources = num(x.margin, 0, 1) !== null;
     const leg: SchedinaLeg = {
       id: x.id, matchId: src === "manuale" ? null : matchId, evs: src === "manuale" ? [] : evs, label: x.label.slice(0, 80),
-      d: num(x.d, 0, 1e6), p: num(x.p, 0, 1), odd: num(x.odd, 1, 1e6), margin: num(x.margin, 0, 1),
+      d: num(x.d, 0, 1e6), p: num(x.p, 0, 1), odd: fromSources ? null : num(x.odd, 1, 1e6), margin: null,
       mm: old ? null : cleanModel(x.mm), src,
     };
     if (leg.src === "manuale" && old && typeof x.pick === "string" && x.pick) leg.label = `${leg.label} · ${x.pick}`.slice(0, 80);
@@ -130,28 +133,23 @@ export function togglePick(m: Match, fc: Forecast, ev: string): PickResult {
   if (cur && cur.evs.includes(ev)) {
     const evs = cur.evs.filter((e) => e !== ev);
     if (!evs.length) { removeLeg(cur.id); return { ok: true, msg: null }; }
-    const o = marketOdds(evs, m);
-    save(legs.map((l) => (l.id === cur.id ? { ...l, evs, mm, odd: evs.length === 1 ? o.odd : null, margin: evs.length === 1 ? o.margin : null, p: prob(evs, mm) } : l)));
-    return { ok: true, msg: evs.length === 1 ? null : "Combo cambiata: riscrivi la quota della combo." };
+    save(legs.map((l) => (l.id === cur.id ? { ...l, evs, mm, odd: null, margin: null, p: prob(evs, mm) } : l)));
+    return { ok: true, msg: evs.length === 1 ? "Giocata cambiata: inserisci la nuova quota." : "Combo cambiata: inserisci la nuova quota." };
   }
   if (cur) {
     const r = addToCombo(cur.evs, ev, mm);
-    if (r.impossible) return { ok: false, msg: `${q(ev)} non può uscire insieme a ${cur.evs.map(q).join(" + ")}.` };
-    if (r.redundant) return { ok: false, msg: `${q(ev)} non cambia nulla: è già compresa in ${cur.evs.map(q).join(" + ")}.` };
+    if (r.impossible) return { ok: false, msg: `${q(ev)} e ${cur.evs.map(q).join(" + ")} non possono uscire insieme.` };
+    if (r.redundant) return { ok: false, msg: `${q(ev)} è già compresa in ${cur.evs.map(q).join(" + ")}.` };
     const evs = order([...cur.evs.filter((e) => !r.replaces.includes(e)), ev]);
     const single = evs.length === 1;
-    const o = single ? marketOdds(evs, m) : { odd: null, margin: null };
-    save(legs.map((l) => (l.id === cur.id ? { ...l, evs, mm, odd: o.odd, margin: o.margin, p: r.p } : l)));
-    const swap = r.replaces.length
-      ? `${q(ev)} sostituisce ${r.replaces.map(q).join(" e ")}, che con ${q(ev)} non ${r.replaces.length > 1 ? "servono" : "serve"} più.`
-      : "";
-    return { ok: true, msg: single ? swap : `${swap ? `${swap} ` : ""}Ora è una combo: ${pickLabel(evs)}. Scrivi la quota della combo che ti dà il bookmaker.` };
+    save(legs.map((l) => (l.id === cur.id ? { ...l, evs, mm, odd: null, margin: null, p: r.p } : l)));
+    const swap = r.replaces.length ? `${q(ev)} sostituisce ${r.replaces.map(q).join(" e ")}.` : "";
+    return { ok: true, msg: single ? `${swap} Inserisci la nuova quota.` : `${swap ? `${swap} ` : ""}Combo: ${pickLabel(evs)}. Inserisci la quota della combo.` };
   }
-  if (legs.length >= MAX_EVENTS) return { ok: false, msg: `Al massimo ${MAX_EVENTS} partite: è il limite usuale dei bookmaker.` };
-  const o = marketOdds([ev], m);
+  if (legs.length >= MAX_EVENTS) return { ok: false, msg: `Massimo ${MAX_EVENTS} partite: è il limite dei bookmaker.` };
   save([...legs, {
     id: newId(), matchId: m.id, evs: [ev], label: `${teamName(m.h)} – ${teamName(m.a)}`, d: m.d,
-    p: prob([ev], mm), odd: o.odd, margin: o.margin, mm, src: "modello",
+    p: prob([ev], mm), odd: null, margin: null, mm, src: "modello",
   }]);
   return { ok: true, msg: null };
 }
@@ -161,9 +159,7 @@ export function removePick(id: string, ev: string) {
   if (!l) return;
   const evs = l.evs.filter((e) => e !== ev);
   if (!evs.length) { removeLeg(id); return; }
-  const m = l.matchId ? matchById(l.matchId) : null;
-  const o = evs.length === 1 && m ? marketOdds(evs, m) : { odd: null, margin: null };
-  save(legs.map((x) => (x.id === id ? { ...x, evs, odd: o.odd, margin: o.margin } : x)));
+  save(legs.map((x) => (x.id === id ? { ...x, evs, odd: null, margin: null } : x)));
 }
 
 /** Le righe, aggiornate quando cambiano (anche da un'altra pagina). */
@@ -182,6 +178,5 @@ export function report(list: SchedinaLeg[], stake?: number) {
   if (cap !== null && a.combo.odd !== null && a.combo.odd > cap) a.combo = { ...a.combo, ev: a.combo.p !== null ? a.combo.p * cap - 1 : null };
   const stats = list.map((l) => { const m = l.matchId ? matchById(l.matchId) : null; return m && l.evs.length ? legStats(l.evs, m, leagueAll(m.lg)) : null; });
   const named = withP.map((l) => ({ ...l, name: l.src === "manuale" ? l.label : `${l.label} · ${pickLabel(l.evs)}` }));
-  const base = readings(a.combo);
-  return { a, ps: withP.map((l) => l.p), stats, notes: [...base.slice(0, 1), ...legReadings(a, named, stats), ...base.slice(1)] };
+  return { a, ps: withP.map((l) => l.p), stats, notes: [...readings(a.combo), ...legReadings(a, named, stats)] };
 }

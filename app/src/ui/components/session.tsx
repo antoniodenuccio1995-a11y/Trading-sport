@@ -36,8 +36,8 @@ export function Login({ title = "Accedi" }: { title?: string }) {
         <button class="btn" type="button" disabled={busy || !email || pw.length < 6} onClick={() => act("up")}>Registrati</button>
       </form>
       {msg && <p class="note" role="status">{msg}</p>}
-      <p class="note"><b>Hai già un account:</b> usa la stessa email e password dell'altra app che hai su questo progetto Supabase. "Registrati" serve solo per creare un account nuovo.</p>
-      <p class="note">Le statistiche delle partite sono consultabili senza accesso. L'accesso serve solo per i tuoi dati personali, salvati su Supabase e protetti da regole che li rendono leggibili solo al tuo account.</p>
+      <p class="note"><b>Hai già un account?</b> Usa email e password dell'altra app sullo stesso progetto Supabase. «Registrati» serve solo per un account nuovo.</p>
+      <p class="note">Le statistiche sono libere. L'accesso serve solo per i tuoi dati, leggibili solo dal tuo account.</p>
     </Card>
   );
 }

@@ -32,7 +32,9 @@ function groups(fc: Forecast): { title: string; rows: Row[] }[] {
 }
 
 const num = (s: string) => { const v = Number(s.replace(",", ".")); return v > 1 ? Math.round(v * 100) / 100 : null; };
-const ev = (v: number | null) => (v === null ? "—" : `${v >= 0 ? "+" : ""}${(v * 100).toFixed(1)}%`);
+/** 0.034 → "+3,4", −0.02 → "−2,0" (virgola e meno tipografico) */
+const signed = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x).toFixed(1).replace(".", ",")}`;
+const ev = (v: number | null) => (v === null ? "—" : `${signed(v * 100)}%`);
 
 export function MarketCompare({ m, fc }: { m: Match; fc: Forecast }) {
   const [ex, setEx] = usePref<Ex>("mkt.ex", "betfair");
@@ -98,12 +100,12 @@ export function MarketCompare({ m, fc }: { m: Match; fc: Forecast }) {
         {m.bh && <button type="button" class="btn" onClick={() => fill({ "1": m.bh, X: m.bd, "2": m.ba })}>Usa Betfair (chiusura)</button>}
       </div>
       <div class="tw mkt"><table class="t">
-        <thead><tr><th class="l">Mercato</th><th>Modello</th><th>Quota equa</th><th>Back</th><th>Lay</th><th>Mercato</th><th>Differenza</th><th class="l">Lettura</th><th title="Valore atteso per 1 € a rischio, al netto della commissione">EV back</th><th title="Valore atteso per 1 € a rischio, al netto della commissione">EV lay</th><th></th></tr></thead>
+        <thead><tr><th class="l">Mercato</th><th>Stima</th><th>Quota equa</th><th>Back</th><th>Lay</th><th>Mercato</th><th>Scarto</th><th class="l">Lettura</th><th title="Value per 1 € a rischio, al netto della commissione">Value back</th><th title="Value per 1 € a rischio, al netto della commissione">Value lay</th><th></th></tr></thead>
         <tbody>
           {G.map((g) => {
             const mp = marketProbs(g.rows.map((r) => (q[r.key] ?? {}) as Quote));
             return [
-              <tr class="grp" key={g.title}><td colSpan={11}>{g.title}{mp.margin !== null ? ` · margine ${(mp.margin * 100).toFixed(1)}%` : ""}</td></tr>,
+              <tr class="grp" key={g.title}><td colSpan={11}>{g.title}{mp.margin !== null ? ` · margine ${(mp.margin * 100).toFixed(1).replace(".", ",")}%` : ""}</td></tr>,
               ...g.rows.map((r, i) => {
                 const b = q[r.key]?.b ?? null, l = q[r.key]?.l ?? null, mk = mp.probs[i];
                 const vd = r.p !== null && mk !== null ? verdict(r.p, mk) : null;
@@ -116,8 +118,8 @@ export function MarketCompare({ m, fc }: { m: Match; fc: Forecast }) {
                     <td><input key={`b${ver}`} class="q" inputMode="decimal" aria-label={`Quota back ${r.label}`} defaultValue={b ? String(b) : ""} placeholder="—" onInput={(e) => setQ(r.key, "b", (e.target as HTMLInputElement).value)} /></td>
                     <td><input key={`l${ver}`} class="q" inputMode="decimal" aria-label={`Quota lay ${r.label}`} defaultValue={l ? String(l) : ""} placeholder="—" disabled={ex === "book"} onInput={(e) => setQ(r.key, "l", (e.target as HTMLInputElement).value)} /></td>
                     <td>{mk === null ? "—" : fmtPct(mk * 100)}</td>
-                    <td class={vd ? (vd.v === "linea" ? "" : vd.diff > 0 ? "pos" : "neg") : ""}>{vd ? `${vd.diff > 0 ? "+" : ""}${(vd.diff * 100).toFixed(1)} pt` : "—"}</td>
-                    <td class="l">{vd ? <Reading v={vd.v} p={r.p!} c={c} /> : r.p !== null ? <span class="muted" title="Quota minima back / massima lay perché il modello veda valore">back da {fmtOdd(minBack(r.p, c))} · lay fino a {fmtOdd(maxLay(r.p, c))}</span> : <span class="muted">dati 1° tempo assenti</span>}</td>
+                    <td class={vd ? (vd.v === "linea" ? "" : vd.diff > 0 ? "pos" : "neg") : ""}>{vd ? `${signed(vd.diff * 100)} pt` : "—"}</td>
+                    <td class="l">{vd ? <Reading v={vd.v} p={r.p!} c={c} /> : r.p !== null ? <span class="muted" title="Quota minima back / massima lay per avere value">back da {fmtOdd(minBack(r.p, c))} · lay fino a {fmtOdd(maxLay(r.p, c))}</span> : <span class="muted">dati 1° tempo assenti</span>}</td>
                     <td class={b && r.p !== null ? (evBack(r.p, b, c) >= 0 ? "pos" : "neg") : ""}>{b && r.p !== null ? ev(evBack(r.p, b, c)) : "—"}</td>
                     <td class={l && r.p !== null ? (evLay(r.p, l, c) >= 0 ? "pos" : "neg") : ""}>{l && r.p !== null && ex !== "book" ? ev(evLay(r.p, l, c)) : "—"}</td>
                     <td><button type="button" class="mini-btn add" title="Registra questo trade" onClick={() => startTrade(r.key, r.p)}>＋ Trade</button></td>
@@ -128,7 +130,7 @@ export function MarketCompare({ m, fc }: { m: Match; fc: Forecast }) {
           })}
         </tbody>
       </table></div>
-      {tradeMsg === "login" && <div class="banner">Per registrare un trade accedi dall'<a href="#/personale"><b>Area personale</b></a>: il registro trade è riservato al tuo account.</div>}
+      {tradeMsg === "login" && <div class="banner">Per registrare un trade fai l'accesso dall'<a href="#/personale"><b>Area personale</b></a>.</div>}
       {tradeMsg && tradeMsg !== "login" && <div class="banner" role="status">{tradeMsg} <a href="#/registro"><b>Apri il registro trade →</b></a></div>}
       {adding && <TradeForm isNew value={adding} prices={addPrices} onCancel={() => setAdding(null)} onSave={async (t) => {
         try { await saveTrade(t); setAdding(null); setTradeMsg(`Trade registrato: ${t.mk}, ${t.side} a ${t.q}.`); }
@@ -160,25 +162,25 @@ export function MarketCompare({ m, fc }: { m: Match; fc: Forecast }) {
           ))}
         </div>
       )}
-      <p class="note">Inserisci le quote che vedi su {EX[ex].name}: back e, se c'è, lay. La probabilità del mercato usa il prezzo medio tra back e lay e, quando il gruppo è completo (es. 1, X e 2), toglie il margine. "Back da" e "lay fino a" sono le quote oltre le quali, secondo il modello, l'operazione ha valore al netto della commissione. Di solito le quote di mercato, soprattutto vicino al calcio d'inizio, sono più precise del modello: usa le differenze per capire dove guardare, non come certezza.</p>
+      <p class="note">«Back da» e «lay fino a»: le quote da cui c'è value, al netto della commissione. Vicino al calcio d'inizio il mercato di solito è più preciso della stima: gli scarti dicono dove guardare, non sono certezze.</p>
     </Card>
   );
 }
 
 function Reading({ v, p, c }: { v: "linea" | "back" | "lay"; p: number; c: number }) {
-  if (v === "linea") return <span class="pill linea">In linea col modello</span>;
-  if (v === "back") return <span><span class="pill back">Il modello la vede più probabile</span> <span class="muted">valore in back da {fmtOdd(minBack(p, c))}</span></span>;
-  return <span><span class="pill lay">Il mercato la vede più probabile</span> <span class="muted">valore in lay fino a {fmtOdd(maxLay(p, c))}</span></span>;
+  if (v === "linea") return <span class="pill linea">In linea con la stima</span>;
+  if (v === "back") return <span><span class="pill back">Più probabile per la stima</span> <span class="muted">value in back da {fmtOdd(minBack(p, c))}</span></span>;
+  return <span><span class="pill lay">Più probabile per il mercato</span> <span class="muted">value in lay fino a {fmtOdd(maxLay(p, c))}</span></span>;
 }
 
 function Agreement({ diffs }: { diffs: number[] }) {
   const a = agreement(diffs);
-  if (!a) return <div class="agree"><span class="muted">Inserisci le quote del mercato per vedere se rispecchia il modello.</span></div>;
-  const txt = a.level === "alta" ? "Il mercato rispecchia il modello" : a.level === "media" ? "Il mercato rispecchia il modello solo in parte" : "Il mercato si discosta dal modello";
+  if (!a) return <div class="agree"><span class="muted">Scrivi le quote per confrontarle con la stima.</span></div>;
+  const txt = a.level === "alta" ? "Mercato in linea con la stima" : a.level === "media" ? "Mercato in linea solo in parte" : "Mercato lontano dalla stima";
   return (
     <div class="agree">
       <b class={a.level === "alta" ? "pos" : a.level === "bassa" ? "neg" : ""}>{txt}</b>
-      <span class="muted">differenza media {(a.avg * 100).toFixed(1)} punti su {diffs.length} esiti</span>
+      <span class="muted">scarto medio {(a.avg * 100).toFixed(1).replace(".", ",")} punti su {diffs.length} esiti</span>
     </div>
   );
 }

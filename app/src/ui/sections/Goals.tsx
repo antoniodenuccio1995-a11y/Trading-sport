@@ -24,7 +24,7 @@ export function GoalsCard({ list, set, goals, today, timeOf, onSave }: {
       {edit ? <GoalsForm value={edit} onCancel={() => setEdit(null)} onSave={async (g) => { await onSave(g); setEdit(null); }} />
         : !rows.length ? (
           <div class="goals-empty">
-            <p style="margin-top:0">Fissa i tuoi traguardi: quanto vuoi guadagnare nel mese o nella settimana, quanto al massimo puoi perdere e le regole di disciplina da rispettare. Qui vedrai a che punto sei, giorno per giorno.</p>
+            <p style="margin-top:0">Fissa i traguardi: guadagno della settimana o del mese, perdita massima, regole di disciplina. Qui vedi a che punto sei, giorno per giorno.</p>
             <div class="row">
               <button type="button" class="btn primary" onClick={() => setEdit(PROPOSAL)}>Parti da una proposta</button>
               <button type="button" class="btn" onClick={() => setEdit({})}>Imposta da zero</button>
@@ -36,7 +36,7 @@ export function GoalsCard({ list, set, goals, today, timeOf, onSave }: {
             const rs = rows.filter((r) => r.group === g);
             return rs.length ? <section key={g} class="goal-group"><h3>{g}</h3>{rs.map((r) => <GoalLine key={r.key} r={r} />)}</section> : null;
           })}
-          <p class="note">Solo trade reali. Le percentuali si calcolano sul saldo all'inizio del periodo (settimana da lunedì, mese dal giorno 1). Qualità e disciplina riguardano il mese in corso.</p>
+          <p class="note">Solo trade reali. Percentuali sul saldo a inizio periodo (settimana da lunedì, mese dal giorno 1).</p>
         </>}
     </Card>
   );

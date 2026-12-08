@@ -31,7 +31,7 @@ export function ControlRoom() {
   if (err) return <div class="banner err">{err}</div>;
   if (trades === null) return <Card title="Control room"><p class="muted">Caricamento del registro…</p></Card>;
   const real = trades.filter((t) => !t.sim);
-  if (!real.length) return <Card title="Control room"><p class="muted" style="margin:0">Qui vedrai l'andamento giornaliero e gli indicatori di disciplina appena avrai dei trade nel <a href="#/registro">registro</a>.</p></Card>;
+  if (!real.length) return <Card title="Control room"><p class="muted" style="margin:0">Andamento e disciplina compaiono con i primi trade nel <a href="#/registro">registro</a>.</p></Card>;
   const save = async (v: TradeSettings) => { try { await saveSettings(v); setSet(v); } catch (e) { setErr((e as Error).message); } };
   const saveG = async (g: Goals) => { try { await saveGoals(g); setGoals(g); } catch (e) { setErr((e as Error).message); } };
   return <Room list={real} set={set} onSettings={save} goals={goals} onGoals={saveG} />;
@@ -58,7 +58,7 @@ function Room({ list, set, onSettings, goals, onGoals }: {
   const best = closedDays.reduce<DayRow | null>((b, d) => (!b || d.pl > b.pl ? d : b), null);
   const worst = closedDays.reduce<DayRow | null>((b, d) => (!b || d.pl < b.pl ? d : b), null);
   const plRange = closedDays.reduce((s, d) => s + d.pl, 0);
-  const light = { ok: ["Puoi operare", "Sei dentro il limite di perdita di oggi."], warn: ["Attenzione", "Sei vicino al limite di perdita di oggi: riduci o fermati."], stop: ["Fermati per oggi", "Limite di perdita giornaliero raggiunto."] }[td.light];
+  const light = { ok: ["Dentro il limite", "La perdita di oggi è sotto il limite."], warn: ["Attenzione", "Vicino al limite di perdita di oggi: riduci o fermati."], stop: ["Stop per oggi", "Limite di perdita giornaliero raggiunto."] }[td.light];
 
   return (
     <>
@@ -73,7 +73,7 @@ function Room({ list, set, onSettings, goals, onGoals }: {
             <b>{money(cap.now)}</b><span>saldo attuale · <u>modifica</u></span></button>
         </div>
         {td.lastLoss && td.light !== "stop" && (
-          <p class="pause"><b>L'ultimo trade di oggi è in perdita.</b> Prima del prossimo: pausa di almeno 30 minuti e la domanda "se oggi fossi a zero, farei questo trade con questa puntata?". Se la risposta è no, non entrare.</p>
+          <p class="pause"><b>Ultimo trade di oggi in perdita.</b> Pausa di almeno 30 minuti. Poi: partendo da zero, faresti questo trade con questo stake? Se no, resta fuori.</p>
         )}
         {td.afterLossToday > 0 && <p class="muted" style="margin:6px 0 0">Oggi {td.afterLossToday === 1 ? "un trade è stato aperto" : `${td.afterLossToday} trade sono stati aperti`} subito dopo una perdita.</p>}
       </Card>
@@ -105,7 +105,7 @@ function Room({ list, set, onSettings, goals, onGoals }: {
           <div class="tile"><b>{dis.busyDays}</b><span>giorni con {dis.busyFrom} o più trade{dis.busyDays ? ` (${eur(dis.busyPL)}; gli altri giorni ${eur(dis.calmPL)})` : ""}</span></div>
           <div class="tile"><b class={dis.streakNow.kind === "lost" ? "neg" : dis.streakNow.kind === "won" ? "pos" : ""}>{dis.streakNow.n ? `${dis.streakNow.n} ${dis.streakNow.kind === "lost" ? (dis.streakNow.n === 1 ? "perso" : "persi") : (dis.streakNow.n === 1 ? "vinto" : "vinti")}` : "—"}</b><span>serie in corso (record: {dis.maxLoseStreak} persi, {dis.maxWinStreak} vinti di fila)</span></div>
         </div>
-        <p class="note">Un trade è "dopo una perdita" se il trade precedente dello stesso giorno è stato chiuso in perdita (ordine: calcio d'inizio della partita collegata, altrimenti il momento in cui l'hai inserito nel registro). Se i trade "dopo una perdita" rendono meno degli altri, è il segnale del revenge trade: la pausa e il limite giornaliero servono proprio lì.</p>
+        <p class="note">«Dopo una perdita»: il trade precedente dello stesso giorno era in perdita. Se questi trade rendono meno degli altri, è il segnale del revenge trade.</p>
       </Card>
 
       <div class="grid2">

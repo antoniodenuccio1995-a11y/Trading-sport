@@ -28,7 +28,7 @@ export function StandingsTable({ rows, lg, season, highlight = [], showZones = t
       </table></div>
       <div style="padding:6px 14px 12px">
         <ZoneLegend zones={zs} />
-        <p class="note" style="margin-top:4px">Ordine: punti, differenza reti, gol fatti (gli scontri diretti non sono considerati).{zs.length ? ` ${ZONE_NOTE}` : showZones ? "" : " Zone mostrate solo nella classifica generale."}</p>
+        <p class="note" style="margin-top:4px">Ordine: punti, differenza reti, gol fatti (senza scontri diretti).{zs.length ? ` ${ZONE_NOTE}` : showZones ? "" : " Zone solo nella classifica generale."}</p>
       </div>
     </>
   );

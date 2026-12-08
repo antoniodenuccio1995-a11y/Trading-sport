@@ -36,4 +36,4 @@ export function zoneOf(lg: string, size: number, pos: number): Zone | undefined 
   return zones(lg, size).find((z) => pos >= z.from && pos <= z.to);
 }
 
-export const ZONE_NOTE = "Zone indicative secondo i regolamenti attuali: i posti europei possono cambiare con le coppe nazionali e il ranking UEFA.";
+export const ZONE_NOTE = "Zone indicative: i posti europei cambiano con coppe nazionali e ranking UEFA.";

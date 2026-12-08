@@ -32,7 +32,7 @@ export function SeasonRankChart({ lg, season, teams, before, venue: initialVenue
       <RankChart x={tl.dates.map(dateShort)} series={series} max={tl.size} zones={zs}
         label={`Posizione in classifica ${season}, ${series.map((s) => s.name).join(" e ")}`} />
       <ZoneLegend zones={zs} />
-      <p class="note">Una posizione per settimana con partite; 1° posto in alto. Passa sui punti per punti e gare giocate.{zs.length ? ` ${ZONE_NOTE}` : venue !== "all" ? " Le zone valgono solo per la classifica generale." : ""}</p>
+      <p class="note">Una posizione per settimana, 1° posto in alto.{zs.length ? ` ${ZONE_NOTE}` : venue !== "all" ? " Zone solo nella classifica generale." : ""}</p>
     </div>
   );
 }
@@ -101,7 +101,7 @@ function PyramidChart({ p, colorOf }: { p: Pyramid; colorOf: (team: number) => s
       </div>
       <ZoneLegend zones={p.bands.flatMap((b) => zones(b.lg, b.size))} />
       <SeasonStrip p={p} colorOf={colorOf} />
-      <p class="note">Ogni fascia è una categoria della stessa nazione: una linea che scende di fascia è una retrocessione, una che sale una promozione (↑ ↓). Stagione in corso: posizione attuale. "Non in archivio" indica una categoria che non seguiamo (es. Serie C).</p>
+      <p class="note">Ogni fascia è una categoria: si scende con la retrocessione, si sale con la promozione (↑ ↓). «Non in archivio» = categoria non seguita (es. Serie C).</p>
     </div>
   );
 }

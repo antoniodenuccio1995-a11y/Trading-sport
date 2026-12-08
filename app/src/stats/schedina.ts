@@ -1,6 +1,6 @@
 // Calcolatore di schedina come sui bookmaker: solo puntate a favore (niente bancate) e una giocata per partita,
-// semplice o combo (più condizioni sulla stessa partita, con una sola quota). Probabilità che entri tutta (modello di
-// Poisson), quota equa, quota offerta, valore atteso, peso dei margini. Funzioni pure, verificate in tests/schedina.test.ts.
+// semplice o combo (più condizioni sulla stessa partita, con una sola quota). Probabilità di vincita (modello di
+// Poisson), quota equa, quota totale inserita da chi gioca, value, peso dei margini. Funzioni pure, verificate in tests/schedina.test.ts.
 import type { Match } from "../data/types";
 import { compatible, implies, market, modelOf, prob, settle, type MatchModel } from "./markets";
 import type { Forecast } from "./poisson";
@@ -11,25 +11,6 @@ export { pickLabel } from "./markets";
 export function modelProb(evs: string | string[], fc: Forecast | MatchModel): number | null {
   const m = "halves" in fc ? modelOf(fc) : fc;
   return prob(typeof evs === "string" ? [evs] : evs, m);
-}
-
-type Odds = Pick<Match, "oh" | "od" | "oa" | "oo" | "ou" | "ch" | "cd" | "ca" | "co" | "cu">;
-/** Quota media dei bookmaker e margine del mercato, dove le fonti li danno (1X2 e Over/Under 2,5, giocata semplice). */
-export function marketOdds(evs: string | string[], m: Odds): { odd: number | null; margin: number | null } {
-  const list = typeof evs === "string" ? [evs] : evs;
-  if (list.length !== 1) return { odd: null, margin: null };
-  const [h, d, a] = m.oh && m.od && m.oa ? [m.oh, m.od, m.oa] : m.ch && m.cd && m.ca ? [m.ch, m.cd, m.ca] : [null, null, null];
-  const [o, u] = m.oo && m.ou ? [m.oo, m.ou] : m.co && m.cu ? [m.co, m.cu] : [null, null];
-  const m1x2 = h && d && a ? 1 / h + 1 / d + 1 / a - 1 : null;
-  const mou = o && u ? 1 / o + 1 / u - 1 : null;
-  switch (list[0]) {
-    case "1": return { odd: h, margin: m1x2 };
-    case "X": return { odd: d, margin: m1x2 };
-    case "2": return { odd: a, margin: m1x2 };
-    case "o25": return { odd: o, margin: mou };
-    case "u25": return { odd: u, margin: mou };
-    default: return { odd: null, margin: null };
-  }
 }
 
 /** Esito di una giocata a partita giocata: true uscita, false no, null se non si sa. */
@@ -49,7 +30,7 @@ export interface Leg {
 export interface Combo {
   /** partite (una giocata per partita) */
   n: number;
-  /** probabilità che entri tutta, secondo le probabilità delle giocate */
+  /** probabilità che la schedina sia vincente, secondo le probabilità delle giocate */
   p: number | null;
   /** quota equa = 1 / p */
   fair: number | null;
@@ -117,21 +98,16 @@ export function oneIn(p: number): string {
   return `circa 1 volta su ${Math.round(n / 10) * 10}`;
 }
 
-/** Letture brevi del conto, con tono misurato (le usano la pagina e il capitano). */
+/** Letture brevi del riepilogo (le usano la pagina e il capitano): poche, sportive, prima il numero. */
 export function readings(c: Combo): Reading[] {
   const out: Reading[] = [];
-  if (!c.n) return [{ tone: "info", text: "La schedina è vuota: aggiungi le giocate da una partita (tasto + nella previsione o in Tutti i mercati) o a mano." }];
-  if (c.p !== null) {
-    out.push({ tone: c.p < 0.1 ? "warn" : "info", text: `Con ${c.n === 1 ? "una partita" : `${c.n} partite`} la probabilità che entri tutta è ${pct(c.p)}: ${oneIn(c.p)}.` });
-    if (c.dist && c.n >= 3 && c.dist.one > 0.25) out.push({ tone: "info", text: `Nel ${pct(c.dist.one)} dei casi salta per una partita sola: è il modo più comune di perderla.` });
-  } else if (c.missingP) out.push({ tone: "info", text: `Manca la probabilità di ${c.missingP === 1 ? "una giocata" : `${c.missingP} giocate`}: il conto del modello non si può fare.` });
-  if (c.marginCost !== null && c.n >= 2) out.push({ tone: c.marginCost > 0.15 ? "warn" : "info", text: `I margini dei bookmaker si moltiplicano: qui si mangiano circa il ${pct(c.marginCost)} della vincita.` });
-  if (c.ev !== null) {
-    if (c.ev < 0) out.push({ tone: "info", text: `Secondo il modello, su molte schedine così per 1 € ne tornerebbero in media ${dec(1 + c.ev)} € (${signed(c.ev)}).` });
-    else out.push({ tone: "value", text: `Il modello la stima più del bookmaker (${signed(c.ev)}), ma il modello sbaglia e legge solo il passato: non è una certezza.` });
-  }
-  if (c.combos) out.push({ tone: "info", text: `${c.combos === 1 ? "C'è una combo" : `Ci sono ${c.combos} combo`} (più giocate sulla stessa partita): la probabilità è calcolata insieme sui risultati del modello. Sul bookmaker la combo ha una quota sua: scrivi quella. Se il tuo bookmaker non offre quella combo, quelle giocate non stanno nella stessa schedina.` });
-  if (c.dupes) out.push({ tone: "warn", text: "La stessa partita compare più di una volta: sui bookmaker non si può, usa una combo." });
+  if (!c.n) return [{ tone: "info", text: "Schedina vuota: aggiungi le giocate da una partita (tasto +) o a mano." }];
+  if (c.p === null && c.missingP) out.push({ tone: "info", text: `Manca la probabilità di ${c.missingP === 1 ? "una giocata" : `${c.missingP} giocate`}: inseriscila per vedere la probabilità di vincita.` });
+  if (c.missingOdd) out.push({ tone: "info", text: `Inserisci ${c.missingOdd === 1 ? "la quota mancante" : `le ${c.missingOdd} quote mancanti`} del tuo bookmaker per vedere quota totale, vincita e value.` });
+  else if (c.ev !== null) out.push(c.ev < 0
+    ? { tone: "info", text: `Value ${signed(c.ev)}: le tue quote pagano meno di quanto stimano i dati.` }
+    : { tone: "value", text: `Value ${signed(c.ev)}: le tue quote pagano più di quanto stimano i dati. È una stima sul passato, non una certezza.` });
+  if (c.dupes) out.push({ tone: "warn", text: "La stessa partita compare due volte: sui bookmaker non si può, usa una combo." });
   return out;
 }
 
@@ -178,22 +154,12 @@ export function analyze(legs: Leg[]): Analysis {
   return { combo, legs: checks, weak };
 }
 
-/** Letture giocata per giocata: punto debole, quote sotto o sopra l'equa, modello e statistiche in disaccordo. */
-export function legReadings(a: Analysis, legs: (Leg & { name: string })[], stats: (LegStats | null)[]): Reading[] {
-  const out: Reading[] = [];
+/** Lettura giocata per giocata: solo la partita più a rischio (quella che, tolta, fa salire di più la probabilità). */
+export function legReadings(a: Analysis, legs: (Leg & { name: string })[], _stats: (LegStats | null)[]): Reading[] {
   const c = a.combo;
-  if (a.weak !== null && c.p !== null) {
-    const w = legs[a.weak], wo = a.legs[a.weak].without;
-    const odds = wo.odd !== null && c.odd !== null ? ` e la quota scende da ${dec(c.odd)} a ${dec(wo.odd)}` : "";
-    out.push({ tone: "info", text: `Il punto debole è ${w.name}${w.p !== null ? ` (${pct(w.p)})` : ""}: senza, la probabilità sale dal ${pct(c.p)} al ${pct(wo.p!)}${odds}.` });
-  }
-  const low = legs.map((l, i) => ({ l, v: a.legs[i].value })).filter((x) => x.v !== null && x.v < -0.1).sort((x, y) => x.v! - y.v!);
-  for (const { l } of low.slice(0, 2)) out.push({ tone: "warn", text: `${l.name}: la quota offerta (${dec(l.odd!)}) è sotto quella equa del modello (${dec(1 / l.p!)}).` });
-  const high = legs.map((l, i) => ({ l, v: a.legs[i].value })).filter((x) => x.v !== null && x.v > 0.1).sort((x, y) => y.v! - x.v!);
-  for (const { l, v } of high.slice(0, 1)) out.push({ tone: "info", text: `${l.name}: la quota è sopra quella equa del modello (${signed(v!)}). Il mercato la vede diversamente: chiediti perché prima di fidarti.` });
-  const off = legs.map((l, i) => ({ l, s: stats[i] })).filter((x) => x.l.p !== null && x.s?.p != null && x.s.home.n + x.s.away.n >= 8 && Math.abs(x.l.p! - x.s.p!) >= 0.15);
-  for (const { l, s } of off.slice(0, 2)) out.push({ tone: "warn", text: `${l.name}: modello e statistiche non vanno d'accordo (${pct(l.p!)} contro ${pct(s!.p!)} in stagione). Prudenza.` });
-  return out;
+  if (a.weak === null || c.p === null) return [];
+  const w = legs[a.weak], wo = a.legs[a.weak].without;
+  return [{ tone: "info", text: `Più a rischio: ${w.name}${w.p !== null ? ` (${pct(w.p)})` : ""}. Senza, la probabilità di vincita sale dal ${pct(c.p)} al ${pct(wo.p!)}.` }];
 }
 
 /**

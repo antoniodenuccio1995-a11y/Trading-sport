@@ -40,6 +40,14 @@ describe("lettura delle schedine salvate", () => {
     expect(l[2]).toMatchObject({ src: "manuale", evs: [], matchId: null });
     expect(l.length).toBe(3);
   });
+  it("versione 1.14: contano solo le quote inserite, quelle riempite dall'app con la media delle fonti si tolgono", () => {
+    const l = clean([
+      { id: "f", matchId: 3, evs: ["1"], label: "A – B", d: 1, p: 0.5, odd: 1.95, margin: 0.05, mm: null, src: "modello" },
+      { id: "g", matchId: 4, evs: ["X"], label: "C – D", d: 1, p: 0.3, odd: 3.1, margin: null, mm: null, src: "modello" },
+    ]);
+    expect(l[0]).toMatchObject({ id: "f", odd: null, margin: null });
+    expect(l[1]).toMatchObject({ id: "g", odd: 3.1, margin: null });
+  });
   it("il valore atteso tiene conto della vincita massima per schedina", () => {
     const leg: SchedinaLeg = { id: "m", matchId: null, evs: [], label: "a mano", d: null, p: 0.002, odd: 1000, margin: null, mm: null, src: "manuale" };
     expect(report([leg]).a.combo.ev).toBeCloseTo(0.002 * 1000 - 1, 12);
