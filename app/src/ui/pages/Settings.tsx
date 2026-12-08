@@ -1,0 +1,67 @@
+// Impostazioni: "Cosa vedere" (sezioni e colonne da mostrare o nascondere) e collegamenti alle altre preferenze.
+import { useState } from "preact/hooks";
+import { fulvioCmd, getPrefs, setFulvioOn } from "../../assistant/prefs";
+import { NAME } from "../../assistant/name";
+import { getLayout, hiddenIn, isHidden, LAYOUT_PAGES, SECTIONS, setHidden, showAll, useLayout, type SectionDef } from "../../data/layout";
+import { Card } from "../components/common";
+import { EyeOff } from "../components/layout";
+
+export function SettingsPage() {
+  useLayout();
+  const total = getLayout().hidden.length;
+  // aperte all'arrivo le pagine con qualcosa di nascosto; poi le apre e chiude solo chi usa l'app
+  // (così riaccendendo l'ultima sezione l'elenco non si chiude sotto il dito)
+  const [openAtStart] = useState(() => new Set(LAYOUT_PAGES.filter((p) => hiddenIn(p.key).length).map((p) => p.key)));
+  return (
+    <>
+      <div class="page-head"><h1>Impostazioni</h1><span class="sub">Costruisci l'app su misura: tieni in vista solo quello che usi</span></div>
+      <Card title="Cosa vedere" tour="vis" right={total ? <button type="button" class="btn" onClick={() => showAll()}>Mostra tutto ({total})</button> : undefined}>
+        <p class="muted vis-intro">Spegni le sezioni che non ti servono: spariscono dalla pagina, i numeri e i calcoli non cambiano. Puoi farlo anche sul posto,
+          con il tasto <span class="vis-eye" aria-label="occhio barrato"><EyeOff size={15} /></span> nell'intestazione di ogni sezione; in fondo alla pagina trovi sempre quelle nascoste.</p>
+        {LAYOUT_PAGES.map((pg) => {
+          const all = SECTIONS.filter((s) => s.page === pg.key), off = hiddenIn(pg.key);
+          const tabs = pg.tabs ?? [["", ""] as [string, string]];
+          return (
+            <details key={pg.key} class="vis-page" open={openAtStart.has(pg.key)}>
+              <summary>
+                <span>{pg.label}</span>
+                <span class="muted vis-count">{off.length ? `${off.length} nascost${off.length === 1 ? "a" : "e"} su ${all.length}` : `${all.length} sezioni, tutte visibili`}</span>
+              </summary>
+              {tabs.map(([tab, tabLabel]) => {
+                const list = all.filter((s) => !pg.tabs || s.tab === tab);
+                if (!list.length) return null;
+                return (
+                  <div key={tab || pg.key}>
+                    {tabLabel && <div class="vis-tab">{tabLabel}</div>}
+                    {list.map((s) => <VisRow key={s.cid} s={s} />)}
+                  </div>
+                );
+              })}
+              {off.length > 0 && <div class="vis-actions"><button type="button" class="btn" onClick={() => showAll(pg.key)}>Mostra tutto in questa pagina</button></div>}
+            </details>
+          );
+        })}
+        <p class="note">Le scelte restano in questo browser; se hai fatto l'accesso nell'Area personale ti seguono anche sugli altri dispositivi.</p>
+      </Card>
+      <Card title="Altre impostazioni">
+        <dl class="kv vis-other">
+          <dt>Tema e colori</dt><dd>In fondo al menu laterale (sul telefono: tasto ☰ in alto).</dd>
+          <dt>Campionati preferiti</dt><dd>Con la stella nella pagina di ogni campionato: poi in Partite puoi vedere solo quelli.</dd>
+          <dt>Il capitano</dt>
+          <dd><button type="button" class="btn" onClick={() => { const on = getPrefs().on; setFulvioOn(true); setTimeout(() => fulvioCmd({ kind: "panel" }), on ? 0 : 1500); }}>Apri il pannello di {NAME}</button></dd>
+        </dl>
+      </Card>
+    </>
+  );
+}
+
+function VisRow({ s }: { s: SectionDef }) {
+  const on = !isHidden(s.cid);
+  return (
+    <button type="button" role="switch" aria-checked={on} class={`vis-row${on ? "" : " off"}`} data-cid={s.cid} onClick={() => setHidden(s.cid, on)}>
+      <span>{s.label}</span>
+      <small class="muted">{on ? "Visibile" : "Nascosta"}</small>
+      <em class={`vis-sw${on ? " on" : ""}`} aria-hidden="true" />
+    </button>
+  );
+}

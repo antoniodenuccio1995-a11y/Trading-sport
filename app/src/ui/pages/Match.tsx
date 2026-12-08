@@ -23,8 +23,7 @@ import { MatchProfiles } from "../sections/Profiles";
 import { MatchMoves } from "../sections/OddsMoves";
 import { minuteLeagues } from "../../stats/minutes";
 import { getStore } from "../../data/store";
-import { AddLeg, MoreLegs } from "../sections/SchedinaAdd";
-import type { Ev } from "../../stats/schedina";
+import { AddLeg, AllMarkets, SlipBar } from "../sections/SchedinaAdd";
 
 const TABS: [string, string][] = [["panoramica", "Panoramica e mercato"], ["statistiche", "Statistiche"], ["tempi", "Gol e tempi"], ["classifica", "Classifica"], ["forma", "Forma e precedenti"]];
 
@@ -79,24 +78,24 @@ function Overview({ m, fc }: { m: M; fc: Forecast | null }) {
       <MatchProfiles m={m} />
       <MatchMoves m={m} />
       <div class="grid2">
-        <Card title="Previsione statistica (Poisson)" tour="poisson">
+        <Card title="Previsione statistica (Poisson)" tour="poisson" cid="partita.poisson">
           {fc ? (
             <>
               <div class="tw"><table class="t">
                 <thead><tr><th class="l">Mercato</th><th>Probabilità</th><th>Quota equa</th><th class="addcol"><span class="sr">Schedina</span></th></tr></thead>
                 <tbody>
                   {([["1", fc.home, "1"], ["X", fc.draw, "X"], ["2", fc.away, "2"], ["Over 1,5", fc.o15, "o15"], ["Over 2,5", fc.o25, "o25"], ["Over 3,5", fc.o35, "o35"], ["Goal (GG)", fc.btts, "gg"],
-                    ["Gol nel 1° tempo", fc.ht05, "ht05"], ["Over 1,5 nel 1° tempo", fc.ht15, "ht15"], ...(fc.halves ? [["Gol nel 2° tempo", fc.halves.h2.goal, "h2goal"]] : [])] as [string, number, Ev][])
+                    ["Gol nel 1° tempo", fc.ht05, "ht05"], ["Over 1,5 nel 1° tempo", fc.ht15, "ht15"], ...(fc.halves ? [["Gol nel 2° tempo", fc.halves.h2.goal, "h2goal"]] : [])] as [string, number, string][])
                     .map(([k, p, ev]) => <tr key={k}><td class="l">{k}</td><td class={k.length > 1 ? heat(p * 100) : ""}>{fmtPct(p * 100)}</td><td>{fmtOdd(1 / p)}</td><td class="addcol"><AddLeg m={m} fc={fc} ev={ev} /></td></tr>)}
                 </tbody>
               </table></div>
-              <div data-tour="addleg"><MoreLegs m={m} fc={fc} /></div>
+              <SlipBar m={m} />
               <p class="note">Gol attesi {fc.lh.toFixed(2)} – {fc.la.toFixed(2)}. Risultati più probabili: {fc.top.map((t) => `${t.score} (${fmtPct(t.p * 100)})`).join(", ")}.
                 Campione: {fc.sample.home} gare in casa, {fc.sample.away} in trasferta, {fc.sample.league} di lega negli ultimi 12 mesi; solo partite precedenti a questa.{fc.halves ? " Primo e secondo tempo calcolati dai risultati all'intervallo." : " Primo tempo stimato (mancano i risultati all'intervallo)."}</p>
             </>
           ) : <p class="empty">Dati insufficienti per la previsione: servono almeno 30 partite di lega negli ultimi 12 mesi e partite delle due squadre.</p>}
         </Card>
-        <Card title="Quote dalle fonti">
+        <Card title="Quote dalle fonti" cid="partita.quote">
           <dl class="kv">
             <dt>Media bookmaker 1 · X · 2</dt><dd>{fmtOdd(m.oh)} · {fmtOdd(m.od)} · {fmtOdd(m.oa)}</dd>
             <dt>Media Over / Under 2,5</dt><dd>{fmtOdd(m.oo)} · {fmtOdd(m.ou)}</dd>
@@ -109,6 +108,7 @@ function Overview({ m, fc }: { m: M; fc: Forecast | null }) {
           <p class="note">Fonte: football-data.co.uk, aggiornata più volte a settimana. Le quote live di Betfair o Betflag le inserisci tu qui sotto.</p>
         </Card>
       </div>
+      {fc ? <Card title="Tutti i mercati" tour="allmarkets" cid="partita.tuttimercati"><AllMarkets m={m} fc={fc} /></Card> : null}
       {fc ? <div data-tour="market"><MarketCompare m={m} fc={fc} /></div> : null}
     </>
   );
@@ -139,17 +139,17 @@ function Stats({ m, all }: { m: M; all: M[] }) {
         <span class="muted">{periodLabel(period, m.s, seasons)} · solo partite di {leagueName(m.lg)} prima di questa</span>
       </div>
       {view === "chart" ? <>
-        <Card title="Confronto tra le squadre" tour="compare" right={<Seg<"venue" | "all"> label="Partite" value={basis} onChange={setBasis} options={[["venue", "Casa / trasferta"], ["all", "Tutte"]]} />}>
+        <Card title="Confronto tra le squadre" tour="compare" cid="partita.confronto" right={<Seg<"venue" | "all"> label="Partite" value={basis} onChange={setBasis} options={[["venue", "Casa / trasferta"], ["all", "Tutte"]]} />}>
           <CompareLegend home={`${H}${venue ? " in casa" : ""} · ${home.n} partite`} away={`${A}${venue ? " in trasferta" : ""} · ${away.n} partite`} />
           <CompareBars home={home} away={away} refH={rH} refA={rA} />
-          <p class="note">Barra più lunga = valore più alto; il lato più acceso è il migliore per quella voce (per gol subiti, sconfitte e tiri contro vince il valore più basso). La tacca scura è la media del campionato {venue ? "nella stessa sede" : ""}. Passa sopra una voce con ⓘ per la spiegazione; tutti i numeri sono anche in "Tabella".</p>
+          <p class="note">Barra più lunga = valore più alto; il lato più acceso è il migliore per quella voce (per gol subiti, sconfitte e tiri contro vince il valore più basso). La stanghetta è la media del campionato {venue ? "nella stessa sede" : ""}. Passa sopra una voce con ⓘ per la spiegazione; tutti i numeri sono anche in "Tabella".</p>
         </Card>
-        <Card title="Scala degli Over" tour="ladder">
+        <Card title="Scala degli Over" tour="ladder" cid="partita.scala">
           <CompareLegend home={H} away={A} />
           <OverLadder home={home} away={away} league={rH} names={[H, A]} />
           <p class="note">Quota di partite con più gol della soglia (Over 2,5 = almeno 3 gol). La linea è la media del campionato. Over 5,5 e 6,5 sono rari: guardali insieme al numero di partite.</p>
         </Card>
-        <Card title="Segnali" tour="signals">
+        <Card title="Segnali" tour="signals" cid="partita.segnali">
           <div class="signals-grid">
             <Signals name={H} list={teamMatches(base, m.h, "all")} team={m.h} agg={hAll} color="h" />
             <Signals name={A} list={teamMatches(base, m.a, "all")} team={m.a} agg={aAll} color="a" />
@@ -157,7 +157,7 @@ function Stats({ m, all }: { m: M; all: M[] }) {
           <p class="note">Su tutte le partite del periodo. Forma relativa: punti a partita nelle ultime 8 contro tutto il periodo (come SoccerSTATS). SoTR: quota dei tiri in porta, un indicatore del gioco più stabile dei gol. PDO: gol sui tiri in porta più parate × 1000; lontano da 1000 di solito non dura. Sono letture dei dati passati, non previsioni.</p>
         </Card>
       </> : <>
-      <Card title="Casa in casa, ospite in trasferta">
+      <Card title="Casa in casa, ospite in trasferta" cid="partita.sede">
         <StatTable cols={[
           { label: `${teamName(m.h)} (casa)`, agg: hHome, ref: LH },
           { label: "Media lega in casa", agg: LH, isRef: true },
@@ -166,7 +166,7 @@ function Stats({ m, all }: { m: M; all: M[] }) {
         ]} />
         <p class="note">Le frecce ▲▼ indicano quanto la squadra è sopra o sotto la media del campionato nella stessa sede e nello stesso periodo (in punti percentuali o in gol).</p>
       </Card>
-      <Card title="Questa stagione rispetto allo storico">
+      <Card title="Questa stagione rispetto allo storico" cid="partita.storico">
         {histSeasons.length ? (
           <>
             <StatTable refName="lo storico della squadra" cols={[
@@ -179,7 +179,7 @@ function Stats({ m, all }: { m: M; all: M[] }) {
           </>
         ) : <p class="muted">Non ci sono stagioni precedenti in archivio per questo campionato.</p>}
       </Card>
-      <Card title="Tutte le partite del periodo">
+      <Card title="Tutte le partite del periodo" cid="partita.periodo">
         <StatTable cols={[
           { label: teamName(m.h), agg: hAll, ref: L },
           { label: teamName(m.a), agg: aAll, ref: L },
@@ -194,9 +194,9 @@ function StandingsTab({ m, season }: { m: M; season: M[] }) {
   const table = standings(season, "all", m.d, teamName);
   return (
     <>
-      <Card title="Posizione nel corso della stagione" tour="rankchart"><SeasonRankChart lg={m.lg} season={m.s} teams={[m.h, m.a]} before={m.d} /></Card>
-      <Card title="Storico per stagione e categoria" tour="history"><HistoryRankChart teams={[m.h, m.a]} /></Card>
-      <Card title="Classifica prima della partita" flush tour="table">
+      <Card title="Posizione nel corso della stagione" tour="rankchart" cid="partita.posizione"><SeasonRankChart lg={m.lg} season={m.s} teams={[m.h, m.a]} before={m.d} /></Card>
+      <Card title="Storico per stagione e categoria" tour="history" cid="partita.categoria"><HistoryRankChart teams={[m.h, m.a]} /></Card>
+      <Card title="Classifica prima della partita" flush tour="table" cid="partita.classifica">
         <StandingsTable rows={table} lg={m.lg} season={m.s} highlight={[m.h, m.a]} ppg={false} />
       </Card>
     </>
@@ -215,7 +215,7 @@ function FormTab({ m }: { m: M }) {
         <LastMatches title={`Ultime 10 · ${teamName(m.a)}`} list={lastA} team={m.a} season={m.s} all={s.byTeam.get(m.a) ?? []} />
       </div>
       {meetings.length > 0 && <H2HCard m={m} meetings={meetings} />}
-      <Card title={`Precedenti (${meetings.length})`} flush tour="meetings">
+      <Card title={`Precedenti (${meetings.length})`} flush tour="meetings" cid="partita.precedenti">
         {meetings.length ? <div class="tw"><table class="t"><tbody>{meetings.map((x) => (
           <tr key={x.id}><td class="l">{dateShort(x.d)}</td><td class="l muted">{leagueName(x.lg)}</td><td style="font-weight:600">{teamName(x.h)}</td>
             <td class="c"><a href={href(["partita", x.id])}><b>{x.fh}–{x.fa}</b></a></td><td class="l" style="font-weight:600">{teamName(x.a)}</td><td class="muted">{x.hh !== null ? `1T ${x.hh}–${x.ha}` : ""}</td></tr>))}
@@ -232,7 +232,7 @@ function H2HCard({ m, meetings }: { m: M; meetings: M[] }) {
   const r = (v: number, n: number) => (n ? `${fmtPct((100 * v) / n)}` : "—");
   const dec = (v: number) => (v / x.n).toFixed(1).replace(".", ",");
   return (
-    <Card title={`Scontri diretti · ${x.n === 1 ? "l'unico precedente" : `ultimi ${x.n} precedenti`}`} tour="h2h">
+    <Card title={`Scontri diretti · ${x.n === 1 ? "l'unico precedente" : `ultimi ${x.n} precedenti`}`} tour="h2h" cid="partita.h2h">
       <div class="bar3" role="img" aria-label={`${H} ${x.w} vittorie, ${x.d} pareggi, ${A} ${x.l} vittorie`}>
         {x.w > 0 && <div class="b1" style={w(x.w)}>{x.w}</div>}
         {x.d > 0 && <div class="bx" style={w(x.d)}>{x.d}</div>}
@@ -258,7 +258,7 @@ function LastMatches({ title, list, team, season, all }: { title: string; list: 
   const pg = usePaged(full, 20, `${team}|${season}`);
   const rows = open ? pg.slice : list;
   return (
-    <Card title={open ? `${teamName(team)} · tutta la stagione ${season}` : title} flush>
+    <Card title={open ? `${teamName(team)} · tutta la stagione ${season}` : title} flush cid="partita.ultime">
       {rows.length ? <div class="tw"><table class="t"><tbody>{rows.map((x) => {
         const f = x.h === team ? x.fh! : x.fa!, a = x.h === team ? x.fa! : x.fh!;
         const r = f > a ? "V" : f === a ? "N" : "P";
@@ -279,7 +279,7 @@ function MatchMinutes({ m }: { m: M }) {
   const s = getStore();
   const before = (id: number) => (s.byTeam.get(id) ?? []).filter((x) => x.s === m.s && x.d < m.d);
   const lg = (s.byLeagueSeason.get(`${m.lg}|${m.s}`) ?? []).filter((x) => x.d < m.d);
-  return <GoalMinutes title="Minuti dei gol (stagione)" cols={[{ label: teamName(m.h), list: before(m.h) }, { label: teamName(m.a), list: before(m.a) }, { label: leagueName(m.lg), list: lg }]} />;
+  return <GoalMinutes cid="partita.minuti" title="Minuti dei gol (stagione)" cols={[{ label: teamName(m.h), list: before(m.h) }, { label: teamName(m.a), list: before(m.a) }, { label: leagueName(m.lg), list: lg }]} />;
 }
 
 /** Punti chiave: lettura automatica di modello, quote, tempi, forma e minuti dei gol. */
@@ -290,7 +290,7 @@ function KeyPoints({ m, fc }: { m: M; fc: Forecast | null }) {
   const pts = matchInsights(m, fc, list, { h: teamName(m.h), a: teamName(m.a) }, lgs, h2h(s.matches, m.h, m.a, m.d));
   if (!pts.length) return null;
   return (
-    <Card title="Punti chiave" tour="keypoints">
+    <Card title="Punti chiave" tour="keypoints" cid="partita.punti">
       <ul class="keypts">{pts.map((p, i) => <li key={i} class={p.tone}>{p.text}</li>)}</ul>
       <p class="note">Lettura automatica dei numeri, non una certezza. Le soglie di quota usano la commissione Betfair del 5% e le quote medie dei bookmaker: confrontale con quelle che trovi davvero, anche nella sezione mercato qui sotto.</p>
     </Card>

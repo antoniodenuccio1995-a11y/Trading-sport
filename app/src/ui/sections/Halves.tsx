@@ -8,12 +8,16 @@ import { pct, teamMatches, type Venue } from "../../stats/team";
 import { PctBar, SplitBar } from "../components/charts";
 import { Card, Seg, fmtNum, fmtPct, usePref } from "../components/common";
 import { PeriodSeg, periodLabel, periodSeasons, type Period } from "../components/period";
+import { useHiddenFlag } from "../../data/layout";
+import { HideButton } from "../components/layout";
 
 const per = (x: number, n: number) => (n ? x / n : null);
 
 /** Scheda di una squadra (o della media lega se team è null). */
-export function HalfCard({ title, sub, g, bench, color }: { title: string; sub: string; g: HalfAgg; bench: HalfAgg; color: string }) {
-  if (!g.n) return <Card title={title}><p class="muted">Nessuna partita con risultato all'intervallo.</p></Card>;
+export function HalfCard({ title, sub, g, bench, color, cid }: { title: string; sub: string; g: HalfAgg; bench: HalfAgg; color: string; cid?: string }) {
+  const hidden = useHiddenFlag(cid);
+  if (hidden) return null;
+  if (!g.n) return <Card title={title} cid={cid}><p class="muted">Nessuna partita con risultato all'intervallo.</p></Card>;
   const P = (x: number, n = g.n) => pct(x, n);
   const R = (x: number) => pct(x, bench.n);
   const rows: [string, number | null, number | null][] = [
@@ -30,7 +34,7 @@ export function HalfCard({ title, sub, g, bench, color }: { title: string; sub: 
   ];
   return (
     <section class="card half-card">
-      <h3><span style={`color:${color}`}>{title}</span><span class="muted" style="text-transform:none;letter-spacing:0">{sub} · {g.n} gare</span></h3>
+      <h3><span style={`color:${color}`}>{title}</span><span class="muted" style="text-transform:none;letter-spacing:0">{sub} · {g.n} gare</span>{cid && <HideButton cid={cid} />}</h3>
       <div class="kpis">
         <div class="kpi"><b>{fmtNum(per(g.f1, g.n))}</b><span>fatti 1° tempo / gara</span></div>
         <div class="kpi"><b>{fmtNum(per(g.a1, g.n))}</b><span>subiti 1° tempo / gara</span></div>
@@ -84,10 +88,10 @@ export function MatchHalves({ m, leagueAll, model }: { m: Match; leagueAll: Matc
       </div>
       {model && <HalfModel model={model} />}
       <div class="half-grid">
-        <HalfCard title={teamName(m.h)} sub="in casa" g={H} bench={LH} color="var(--c1)" />
-        <HalfCard title={teamName(m.a)} sub="in trasferta" g={A} bench={LA} color="var(--c2)" />
+        <HalfCard title={teamName(m.h)} sub="in casa" g={H} bench={LH} color="var(--c1)" cid="partita.tempisquadre" />
+        <HalfCard title={teamName(m.a)} sub="in trasferta" g={A} bench={LA} color="var(--c2)" cid="partita.tempisquadre" />
       </div>
-      <Card title="Incrocio attacco / difesa per tempo">
+      <Card title="Incrocio attacco / difesa per tempo" cid="partita.incrocio">
         <div class="tw"><table class="t">
           <thead><tr><th class="l">Gol a partita</th><th>Attacco</th><th>Difesa avversaria</th><th class="ref">Media lega</th></tr></thead>
           <tbody>
@@ -97,7 +101,7 @@ export function MatchHalves({ m, leagueAll, model }: { m: Match; leagueAll: Matc
             {cross(`${teamName(m.a)} segna nel 2° tempo`, per(A.f2, A.n), per(H.a2, H.n), per(LA.f2, LA.n))}
           </tbody>
         </table></div>
-        <p class="note">Campionato, {LH.n} partite con risultato all'intervallo: {fmtNum(per(LH.f1 + LH.a1, LH.n))} gol a partita nel 1° tempo e {fmtNum(per(LH.f2 + LH.a2, LH.n))} nel 2°; almeno un gol nel 1° tempo nel {fmtPct(pct(LH.g1, LH.n))} delle partite, nel 2° tempo nel {fmtPct(pct(LH.g2, LH.n))}. Nelle schede sopra, la tacca scura sulle barre è la media del campionato.</p>
+        <p class="note">Campionato, {LH.n} partite con risultato all'intervallo: {fmtNum(per(LH.f1 + LH.a1, LH.n))} gol a partita nel 1° tempo e {fmtNum(per(LH.f2 + LH.a2, LH.n))} nel 2°; almeno un gol nel 1° tempo nel {fmtPct(pct(LH.g1, LH.n))} delle partite, nel 2° tempo nel {fmtPct(pct(LH.g2, LH.n))}. Nelle schede sopra, la stanghetta sulle barre è la media del campionato.</p>
       </Card>
       <p class="note">Dati dal risultato all'intervallo e finale: non indicano il minuto esatto dei gol. Le partite di Danimarca e Romania non hanno il risultato all'intervallo.</p>
     </>
@@ -110,7 +114,7 @@ function HalfModel({ model }: { model: Halves }) {
     g2 > g1 ? `Il modello vede più probabile il gol nel 2° tempo (+${Math.round((g2 - g1) * 100)} punti).` :
       `Il modello vede più probabile il gol nel 1° tempo (+${Math.round((g1 - g2) * 100)} punti).`;
   return (
-    <Card title="Modello per tempo (Poisson)">
+    <Card title="Modello per tempo (Poisson)" cid="partita.tempimodello">
       <div class="big-prob">
         <div class="kpi"><b>{fmtPct(g1 * 100)}</b><span>almeno un gol nel 1° tempo · Over 1,5 {fmtPct(model.h1.o15 * 100)}</span></div>
         <div class="kpi"><b>{fmtPct(g2 * 100)}</b><span>almeno un gol nel 2° tempo · Over 1,5 {fmtPct(model.h2.o15 * 100)}</span></div>

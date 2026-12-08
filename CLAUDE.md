@@ -16,6 +16,7 @@ Leggi anche [`docs/HANDOFF.md`](docs/HANDOFF.md) (stato attuale, decisioni, pros
 | `supabase/migrations/2026…_ta_*.sql` | schema e funzioni `ta_*` | sì (solo `ta_*`) |
 | `tools/e2e/` | verifiche nel browser con dati inventati | sì |
 | `docs/` | architettura, roadmap, vendita, handoff | sì |
+| `.claude/agents/`, `.claude/skills/` | agenti fissi (grafico, controllo, commerciale, innovatore) e comando `/coach`; l'innovatore gira anche da solo ogni lunedì | sì (solo istruzioni, mai dati del proprietario) |
 | `finanza/`, `scheda-investimento/`, `matrimonio/`, migrazioni `fp_*`, `sc_*`, `nozze_*`, `quadra_*` | **altre app del proprietario**, fatte in altre sessioni, pubblicate sullo stesso sito | **no** |
 | `legacy/`, `Trading_Analytics_v0.2*.html`, `ISTRUZIONI.md`, `ta-csv-import.js`, `qa/`, `tests/` (radice) | versioni vecchie, conservate invariate | no |
 

@@ -33,7 +33,7 @@ export function MatchProfiles({ m }: { m: Match }) {
   if (!ph || !pa) return null;
   const H = teamName(m.h), A = teamName(m.a);
   return (
-    <Card title="Profilo delle squadre">
+    <Card title="Profilo delle squadre" cid="partita.profili">
       <div class="profile-grid">
         <div>
           <Legend items={[{ name: H, color: PALETTE[0] }, { name: A, color: PALETTE[1] }]} />
@@ -57,7 +57,7 @@ export function TeamOverview({ team, list, league }: { team: number; list: Match
   const h = halfTeam(teamMatches(list, team, "all"), team);
   if (!a.n) return null;
   return (
-    <Card title="Profilo della stagione">
+    <Card title="Profilo della stagione" cid="squadra.profilo">
       <div class="profile-grid">
         {p ? <Radar axes={PROFILE_AXES} label={`Profilo di ${teamName(team)}`} series={[{ name: teamName(team), color: PALETTE[0], values: p.axes.map((x) => x.pct) }]} />
           : <p class="muted">Il profilo compare dopo 3 partite di campionato.</p>}
@@ -77,7 +77,7 @@ export function LeagueDonuts({ list }: { list: Match[] }) {
   const L = leagueAgg(list), H = halfLeague(list);
   if (!L.n) return null;
   return (
-    <Card title="Il campionato in tre numeri">
+    <Card title="Il campionato in tre numeri" cid="lega.tre">
       <div class="donuts">
         <Donut label="Esiti" center={`${L.n}`} sub="partite" parts={[{ label: "1 · casa", value: L.hw, color: "var(--c1)" }, { label: "X · pareggio", value: L.dr, color: "var(--f-n)" }, { label: "2 · ospite", value: L.aw, color: "var(--c2)" }]} />
         <Donut label="Gol per tempo" center={`${L.hg + L.ag}`} sub="gol" parts={[{ label: "1° tempo", value: H.f1 + H.a1, color: "var(--c2)" }, { label: "2° tempo", value: H.f2 + H.a2, color: "var(--c3)" }]} />

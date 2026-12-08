@@ -2,7 +2,8 @@
 import { describe, expect, it } from "vitest";
 import type { Match } from "../src/data/types";
 import { probabilities, type Forecast } from "../src/stats/poisson";
-import { analyze, combine, EVS, hitFT, jointFT, legReadings, legStats, legValue, marketOdds, modelProb, oneIn, outcome, readings } from "../src/stats/schedina";
+import { addToCombo, analyze, combine, legReadings, legStats, legValue, marketOdds, modelProb, oneIn, outcome, readings } from "../src/stats/schedina";
+import { compatible, implies, modelOf } from "../src/stats/markets";
 
 // tabella dei risultati esatti rifatta da zero (Poisson + Dixon-Coles con rho −0,1, fino a 10 gol, normalizzata)
 const fact = (k: number): number => (k <= 1 ? 1 : k * fact(k - 1));
@@ -18,11 +19,16 @@ function cells(lh: number, la: number) {
 }
 const sum = (lh: number, la: number, f: (i: number, j: number) => boolean) => cells(lh, la).filter((c) => f(c.i, c.j)).reduce((s, c) => s + c.p, 0);
 
-const fc = (lh: number, la: number): Forecast => ({
-  lh, la, ...probabilities(lh, la), ht05: 0.71, ht15: 0.38,
-  halves: { h1: { lh: 0.5, la: 0.4, goal: 0.6, o15: 0.2, home: 0.4, away: 0.3 }, h2: { lh: 0.7, la: 0.5, goal: 0.7, o15: 0.3, home: 0.5, away: 0.4 }, more2: 0.5, more1: 0.3, same: 0.2, sample: { league: 300, home: 19, away: 19 } },
-  sample: { league: 300, home: 19, away: 19 },
-});
+// modello per tempi coerente come in forecast(): gol nel 1° tempo = 1 − e^(−λ1)
+const half = (lh: number, la: number) => ({ lh, la, goal: 1 - Math.exp(-(lh + la)), o15: 1 - Math.exp(-(lh + la)) * (1 + lh + la), home: 1 - Math.exp(-lh), away: 1 - Math.exp(-la) });
+const fc = (lh: number, la: number): Forecast => {
+  const h1 = half(0.5, 0.4), h2 = half(0.7, 0.5);
+  return {
+    lh, la, ...probabilities(lh, la), ht05: h1.goal, ht15: h1.o15,
+    halves: { h1, h2, more2: 0.5, more1: 0.3, same: 0.2, sample: { league: 300, home: 19, away: 19 } },
+    sample: { league: 300, home: 19, away: 19 },
+  };
+};
 
 describe("probabilità del modello per ogni giocata", () => {
   const f = fc(1.6, 1.1);
@@ -34,9 +40,9 @@ describe("probabilità del modello per ogni giocata", () => {
     expect(modelProb("o25", f)).toBeCloseTo(f.o25, 12);
     expect(modelProb("o35", f)).toBeCloseTo(f.o35, 12);
     expect(modelProb("gg", f)).toBeCloseTo(f.btts, 12);
-    expect(modelProb("ht05", f)).toBe(0.71);
-    expect(modelProb("ht15", f)).toBe(0.38);
-    expect(modelProb("h2goal", f)).toBe(0.7);
+    expect(modelProb("ht05", f)).toBeCloseTo(f.ht05, 9);
+    expect(modelProb("ht15", f)).toBeCloseTo(f.ht15, 9);
+    expect(modelProb("h2goal", f)).toBeCloseTo(f.halves!.h2.goal, 9);
   });
   it("ricalcolo indipendente dalla tabella rifatta da zero", () => {
     expect(modelProb("1", f)).toBeCloseTo(sum(1.6, 1.1, (i, j) => i > j), 10);
@@ -52,39 +58,63 @@ describe("probabilità del modello per ogni giocata", () => {
     expect(modelProb("u35", f)).toBeCloseTo(1 - f.o35, 10);
     expect(modelProb("ng", f)).toBeCloseTo(1 - f.btts, 10);
   });
-  it("senza modello del 2° tempo non c'è la probabilità", () => {
-    expect(modelProb("h2goal", { ...f, halves: null })).toBeNull();
+  it("senza risultati all'intervallo il 2° tempo è stimato (55% dei gol attesi)", () => {
+    expect(modelProb("h2goal", { ...f, halves: null })).toBeCloseTo(1 - Math.exp(-0.55 * 2.7), 9);
+  });
+  it("una giocata che non esiste (es. una bancata) non ha probabilità", () => {
+    expect(modelProb("lay:1", f)).toBeNull();
   });
 });
 
-describe("scelte sulla stessa partita", () => {
+describe("stessa partita = combo (una riga, una quota)", () => {
+  const f = fc(1.6, 1.1);
   it("1 + Over 2,5 = vittoria in casa meno 1-0 e 2-0", () => {
-    const j = jointFT(["1", "o25"], 1.6, 1.1)!;
+    const j = modelProb(["1", "o25"], f)!;
     expect(j).toBeCloseTo(sum(1.6, 1.1, (i, k) => i > k && i + k > 2), 10);
     expect(j).toBeCloseTo(sum(1.6, 1.1, (i, k) => i > k) - sum(1.6, 1.1, (i, k) => (i === 1 && k === 0) || (i === 2 && k === 0)), 10);
     // non è il prodotto: le due cose sono legate
-    expect(Math.abs(j - modelProb("1", fc(1.6, 1.1))! * modelProb("o25", fc(1.6, 1.1))!)).toBeGreaterThan(0.005);
+    expect(Math.abs(j - modelProb("1", f)! * modelProb("o25", f)!)).toBeGreaterThan(0.005);
   });
-  it("scelte incompatibili valgono zero; un tempo solo non si combina", () => {
-    expect(jointFT(["1", "2"], 1.4, 1.2)).toBe(0);
-    expect(jointFT(["gg", "u15"], 1.4, 1.2)).toBe(0);
-    expect(jointFT(["1", "ht05"], 1.4, 1.2)).toBeNull();
+  it("giocate incompatibili o già comprese vengono segnalate", () => {
+    const m = modelOf(f);
+    expect(addToCombo(["1"], "2", m)).toMatchObject({ impossible: true });
+    expect(addToCombo(["gg"], "u15", m)).toMatchObject({ impossible: true });
+    expect(addToCombo(["1"], "1X", m)).toMatchObject({ redundant: true, impossible: false });
+    const ok = addToCombo(["1"], "o25", m);
+    expect(ok.impossible || ok.redundant).toBe(false);
+    expect(ok.p).toBeCloseTo(modelProb(["1", "o25"], f)!, 12);
+    // tempo e finale insieme: si calcola (tabella unica) e non supera la giocata meno probabile
+    const mix = modelProb(["1", "ht05"], f)!;
+    expect(mix).toBeGreaterThan(0);
+    expect(mix).toBeLessThanOrEqual(Math.min(modelProb("1", f)!, modelProb("ht05", f)!));
   });
-  it("nel conto: calcolate insieme se si può, altrimenti moltiplicate e segnalate", () => {
-    const f = fc(1.6, 1.1);
-    const c = combine([
-      { matchId: 7, ev: "1", p: f.home, odd: 1.9, lh: 1.6, la: 1.1 },
-      { matchId: 7, ev: "o25", p: f.o25, odd: 1.8, lh: 1.6, la: 1.1 },
-    ]);
-    expect(c.groups.length).toBe(1);
-    expect(c.p).toBeCloseTo(jointFT(["1", "o25"], 1.6, 1.1)!, 12);
-    expect(c.sameMatch).toEqual({ exact: 1, approx: 0 });
-    const d = combine([
-      { matchId: 7, ev: "1", p: 0.5, odd: 1.9, lh: 1.6, la: 1.1 },
-      { matchId: 7, ev: "ht05", p: 0.7, odd: 1.3, lh: 1.6, la: 1.1 },
-    ]);
-    expect(d.p).toBeCloseTo(0.35, 12);
-    expect(d.sameMatch).toEqual({ exact: 0, approx: 1 });
+  it("la logica delle giocate vale in tutti e due gli ordini (non le probabilità)", () => {
+    const m = modelOf(f);
+    // la nuova giocata rende inutile una già presente: la sostituisce
+    expect(addToCombo(["1X"], "1", m)).toMatchObject({ impossible: false, redundant: false, replaces: ["1X"] });
+    expect(addToCombo(["o15"], "o25", m)).toMatchObject({ replaces: ["o15"] });
+    expect(addToCombo(["1X", "o15"], "1", m)).toMatchObject({ replaces: ["1X"] });
+    expect(addToCombo(["o05"], "h2goal", m)).toMatchObject({ replaces: ["o05"] });
+    // gol nel 2° tempo vuol dire almeno un gol: Over 0,5 è già compresa anche se i modelli dei tempi danno numeri un po' diversi
+    expect(addToCombo(["h2goal"], "o05", m)).toMatchObject({ redundant: true });
+    expect(addToCombo(["re:2-1"], "gg", m)).toMatchObject({ redundant: true });
+    expect(addToCombo(["re:0-0"], "gg", m)).toMatchObject({ impossible: true });
+    expect(addToCombo(["t1:1"], "X", m)).toMatchObject({ impossible: false, redundant: false, replaces: [] });
+    expect(addToCombo(["pf:1/2"], "2", m)).toMatchObject({ redundant: true });
+    expect(compatible(["1", "X"])).toBe(false);
+    expect(compatible(["1", "o25", "gg"])).toBe(true);
+    expect(implies(["1"], "1X")).toBe(true);
+    expect(implies(["1X"], "1")).toBe(false);
+  });
+  it("nel conto la combo è una partita sola con la sua quota", () => {
+    const c = combine([{ matchId: 7, evs: ["1", "o25"], p: 0.31, odd: 3.1 }, { matchId: 8, evs: ["X"], p: 0.3, odd: 3.2 }]);
+    expect(c.n).toBe(2);
+    expect(c.combos).toBe(1);
+    expect(c.dupes).toBe(0);
+    expect(c.p).toBeCloseTo(0.31 * 0.3, 12);
+    expect(c.odd).toBeCloseTo(3.1 * 3.2, 12);
+    expect(readings(c).map((r) => r.text).join(" ")).toContain("combo");
+    expect(combine([{ matchId: 7, p: 0.5, odd: 2 }, { matchId: 7, p: 0.5, odd: 2 }]).dupes).toBe(1);
   });
 });
 
@@ -126,6 +156,7 @@ describe("quote dalle fonti ed esiti", () => {
     expect(marketOdds("X", m)).toEqual({ odd: 3.4, margin: 1 / 2 + 1 / 3.4 + 1 / 4 - 1 });
     expect(marketOdds("u25", m).margin).toBeCloseTo(1 / 1.9 + 1 / 1.95 - 1, 12);
     expect(marketOdds("1X", m)).toEqual({ odd: null, margin: null });
+    expect(marketOdds(["1", "o25"], m)).toEqual({ odd: null, margin: null }); // la quota della combo la scrive chi gioca
     expect(marketOdds("1", { ...m, oh: null, ch: 2.1, cd: 3.3, ca: 3.6 }).odd).toBe(2.1);
   });
   it("esito a partita giocata", () => {
@@ -138,8 +169,8 @@ describe("quote dalle fonti ed esiti", () => {
     expect(outcome("h2goal", r(2, 1, 0, 0))).toBe(true);
     expect(outcome("ht15", r(2, 1))).toBeNull();
     expect(outcome("1", { fh: null, fa: null, hh: null, ha: null })).toBeNull();
-    // ogni giocata sul finale è coerente con la sua definizione
-    for (const e of EVS) if (hitFT(e, 3, 1) !== null) expect(outcome(e, r(3, 1))).toBe(hitFT(e, 3, 1));
+    expect(outcome(["1", "o25"], r(2, 1))).toBe(true);
+    expect(outcome(["1", "ng"], r(2, 1))).toBe(false);
   });
 });
 
@@ -147,6 +178,8 @@ describe("le letture", () => {
   it("1 volta su N", () => {
     expect(oneIn(0.21)).toBe("circa 1 volta su 4,8");
     expect(oneIn(0.5)).toBe("circa 1 volta su 2");
+    expect(oneIn(0)).toBe("mai, con queste probabilità");
+    expect(oneIn(1e-7)).toBe("meno di 1 volta su un milione");
     expect(oneIn(0.04)).toBe("circa 1 volta su 25");
     expect(oneIn(0.003)).toBe("circa 1 volta su 330");
   });

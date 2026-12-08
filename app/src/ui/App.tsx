@@ -8,10 +8,13 @@ import { Personal } from "./pages/Personal";
 import { Team } from "./pages/Team";
 import { TradesPage } from "./pages/Trades";
 import { Schedina } from "./pages/Schedina";
+import { SettingsPage } from "./pages/Settings";
+import { PageHidden } from "./components/layout";
 import { useLegs } from "../data/schedina";
 import { requestServerRefresh } from "../data/store";
 import { Flag, TeamBadge } from "./components/badge";
-import { BrandMark, Stadium } from "./components/Stadium";
+import { Stadium } from "./components/Stadium";
+import { IcoBall, IcoBook, IcoFolder, IcoMenu, IcoRefresh, IcoSlip, IcoSliders, IcoUser } from "./components/icons";
 import { InstallButton } from "./components/Install";
 import { UpdateNotice } from "./components/UpdateNotice";
 import { go, href, useRoute } from "./router";
@@ -19,20 +22,22 @@ import { fulvioCmd, getPrefs, onPrefs, resetTours, setFulvioOn } from "../assist
 import type { FunctionComponent } from "preact";
 import { NAME } from "../assistant/name";
 
-type Theme = "auto" | "diurna" | "notturna" | "azzurri" | "classica";
+type Theme = "auto" | "telecronaca" | "diurna" | "notturna" | "azzurri" | "classica";
 const THEMES: { key: Theme; label: string; preview: string }[] = [
-  { key: "auto", label: "Auto", preview: "linear-gradient(135deg, #5aa463 0 50%, #10301d 50%)" },
+  { key: "auto", label: "Auto", preview: "linear-gradient(135deg, #e3ebe4 0 50%, #040915 50%)" },
+  { key: "telecronaca", label: "Telecronaca", preview: "linear-gradient(115deg, #040915 0 58%, #ffd400 58% 70%, #0b1631 70%)" },
   { key: "diurna", label: "Diurna", preview: "linear-gradient(180deg, rgba(255,255,255,.1), rgba(255,255,255,.55)), repeating-linear-gradient(90deg, #4f9a57 0 6px, #468f4e 6px 12px)" },
   { key: "notturna", label: "Notturna", preview: "radial-gradient(circle at 18% 0, rgba(255,240,200,.75), transparent 55%), linear-gradient(rgba(0,0,0,.35), rgba(0,0,0,.35)), repeating-linear-gradient(90deg, #1d6b3a 0 6px, #175c31 6px 12px)" },
   { key: "azzurri", label: "Azzurri", preview: "linear-gradient(180deg, rgba(10,40,120,.45), rgba(8,30,90,.8)), repeating-linear-gradient(90deg, #1f6a43 0 6px, #195c39 6px 12px)" },
   { key: "classica", label: "Classica", preview: "linear-gradient(135deg, #f4f6f8 0 55%, #1d7a4d 55%)" },
 ];
-/** Tema effettivo: "auto" segue il telefono o il computer (chiaro → Diurna, scuro → Notturna). */
+/** Tema effettivo: "auto" segue il telefono o il computer (chiaro → Diurna, scuro → Telecronaca). */
 export function resolveTheme(t: string): Exclude<Theme, "auto"> {
-  const v = t === "light" ? "diurna" : t === "dark" ? "notturna" : t;
-  if (v === "diurna" || v === "notturna" || v === "azzurri" || v === "classica") return v;
-  return typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: dark)").matches ? "notturna" : "diurna";
+  const v = t === "light" ? "diurna" : t === "dark" ? "telecronaca" : t;
+  if (v === "telecronaca" || v === "diurna" || v === "notturna" || v === "azzurri" || v === "classica") return v;
+  return typeof matchMedia === "function" && matchMedia("(prefers-color-scheme: light)").matches ? "diurna" : "telecronaca";
 }
+const THEME_COLOR: Record<Exclude<Theme, "auto">, string> = { telecronaca: "#040915", diurna: "#1b6b43", notturna: "#06120c", azzurri: "#04102a", classica: "#1d7a4d" };
 
 export function App() {
   const s = useStore();
@@ -47,8 +52,9 @@ export function App() {
     const t = setTimeout(() => { import("../assistant/Assistant").then((m) => setFulvio(() => m.Assistant)).catch(() => {}); }, 500);
     return () => clearTimeout(t);
   }, [fulvioOn]);
-  const [themePref, setTheme] = usePref<string>("theme", "auto");
-  const theme: Theme = themePref === "light" ? "diurna" : themePref === "dark" ? "notturna" : (themePref as Theme);
+  // la grafica "Telecronaca" è quella di partenza (index.html la applica anche una volta a chi aveva Auto o Notturna)
+  const [themePref, setTheme] = usePref<string>("theme", "telecronaca");
+  const theme: Theme = themePref === "light" ? "diurna" : themePref === "dark" ? "telecronaca" : (themePref as Theme);
   const [fav] = usePref<string[]>("favLeagues", []);
   const legs = useLegs();
   useEffect(() => {
@@ -56,7 +62,7 @@ export function App() {
       const t = resolveTheme(theme);
       document.documentElement.setAttribute("data-theme", t);
       const meta = document.querySelector('meta[name="theme-color"]');
-      if (meta) meta.setAttribute("content", t === "notturna" ? "#06120c" : t === "azzurri" ? "#04102a" : t === "classica" ? "#1d7a4d" : "#1b6b43");
+      if (meta) meta.setAttribute("content", THEME_COLOR[t]);
     };
     apply();
     if (theme !== "auto" || typeof matchMedia !== "function") return;
@@ -75,6 +81,7 @@ export function App() {
 
   let body;
   if (page === "personale") body = <Personal />;
+  else if (page === "impostazioni") body = <SettingsPage />;
   else if (page === "registro") body = s.status === "loading" ? <Card><Loading /></Card> : <TradesPage />;
   else if (s.status === "loading") body = <Card><Loading /></Card>;
   else if (s.status === "error") body = <div class="banner err">{s.error}</div>;
@@ -90,13 +97,14 @@ export function App() {
     <div class="layout">
       <Stadium />
       <aside class={`side${menu ? " open" : ""}`} aria-label="Menu">
-        <div class="brand"><span class="brand-mark"><BrandMark /></span><span>Trading Analytics<small>Statistiche, modello e quote</small></span></div>
+        <div class="brand"><span class="brand-mark" aria-hidden="true"><b>TA</b></span><span>Trading Analytics<small>Statistiche, modello e quote</small></span></div>
         <nav class="nav">
-          <a class={page === "" ? "active" : ""} href="#/"><span class="ico">⚽</span>Partite</a>
-          <a class={active("registro")} href="#/registro"><span class="ico">📒</span>Registro trade</a>
-          <a class={active("schedina")} href="#/schedina"><span class="ico">🧮</span>Schedina{legs.length > 0 && <span class="nav-count" aria-label={`${legs.length} scelte`}>{legs.length}</span>}</a>
-          <a class={active("personale")} href="#/personale"><span class="ico">👤</span>Area personale</a>
-          <a class={active("dati")} href="#/dati"><span class="ico">🗂</span>Stato dei dati</a>
+          <a class={page === "" ? "active" : ""} href="#/"><span class="ico"><IcoBall /></span>Partite</a>
+          <a class={active("registro")} href="#/registro"><span class="ico"><IcoBook /></span>Registro trade</a>
+          <a class={active("schedina")} href="#/schedina"><span class="ico"><IcoSlip /></span>Schedina{legs.length > 0 && <span class="nav-count" aria-label={`${legs.length} scelte`}>{legs.length}</span>}</a>
+          <a class={active("personale")} href="#/personale"><span class="ico"><IcoUser /></span>Area personale</a>
+          <a class={active("dati")} href="#/dati"><span class="ico"><IcoFolder /></span>Stato dei dati</a>
+          <a class={active("impostazioni")} href="#/impostazioni" data-tour="settings-link"><span class="ico"><IcoSliders /></span>Impostazioni</a>
           {fav.length > 0 && <div class="nav-title">Preferiti</div>}
           {fav.map((c) => s.leagueByCode.get(c)).filter(Boolean).map((l) => <a key={l!.code} class={`lg ${active("lega", l!.code)}`} href={href(["lega", l!.code])}>★ {l!.name}</a>)}
           <div class="nav-title">Campionati</div>
@@ -117,7 +125,7 @@ export function App() {
             <span>Tema: <b>{theme === "auto" ? `automatico (${THEMES.find((x) => x.key === resolveTheme("auto"))!.label})` : THEMES.find((x) => x.key === theme)?.label}</b></span>
             <div role="radiogroup" aria-label="Tema" class="themes">
               {THEMES.map((x) => (
-                <button key={x.key} type="button" role="radio" aria-checked={theme === x.key} aria-label={x.label} class="theme-sw" title={x.key === "auto" ? "Automatico: segue il telefono o il computer (chiaro → Diurna, scuro → Notturna)" : x.label} onClick={() => setTheme(x.key)}>
+                <button key={x.key} type="button" role="radio" aria-checked={theme === x.key} aria-label={x.label} class="theme-sw" title={x.key === "auto" ? "Automatico: segue il telefono o il computer (chiaro → Diurna, scuro → Telecronaca)" : x.label} onClick={() => setTheme(x.key)}>
                   <i style={`background:${x.preview}`} />
                 </button>
               ))}
@@ -128,14 +136,15 @@ export function App() {
       </aside>
       <div class="main">
         <header class="top">
-          <button type="button" class="btn menu-btn" aria-label="Apri il menu" aria-expanded={menu} onClick={() => setMenu(!menu)}>☰</button>
+          <button type="button" class="btn menu-btn" aria-label="Apri il menu" aria-expanded={menu} onClick={() => setMenu(!menu)}><IcoMenu size={22} /></button>
+          <a class="top-brand" href="#/" aria-label="Trading Analytics: partite"><span class="brand-mark" aria-hidden="true"><b>TA</b></span></a>
           <Search />
           <RefreshButton />
           <span class={`status-pill${s.error ? " err" : ""}`} role="status">
-            {s.syncing ? <><span class="dot sync" />Aggiornamento…</> : s.error ? s.error : s.generatedAt ? <><span class="dot" />Dati del {new Date(s.generatedAt).toLocaleString("it-IT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</> : null}
+            {s.syncing ? <><span class="dot sync" />Aggiornamento…</> : s.error ? s.error : s.generatedAt ? <><span class="dot" /><span class="lbl">Dati del </span>{new Date(s.generatedAt).toLocaleString("it-IT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</> : null}
           </span>
         </header>
-        <main class="content">{body}</main>
+        <main class="content">{body}{s.status === "ready" && <PageHidden route={route} />}</main>
       </div>
       <UpdateNotice />
       {Fulvio && <Fulvio />}
@@ -156,9 +165,11 @@ function Search() {
     return [...lgs, ...teams];
   }, [q, s.teams, s.leagues]);
   const open = (to: string) => { setQ(""); location.hash = to; };
+  // sul telefono la barra in alto è stretta: testo d'aiuto più corto (la ricerca trova comunque anche i campionati)
+  const narrow = typeof matchMedia === "function" && matchMedia("(max-width: 520px)").matches;
   return (
     <div class="search">
-      <input type="search" placeholder="Cerca squadra o campionato" aria-label="Cerca squadra o campionato" value={q}
+      <input type="search" placeholder={narrow ? "Cerca squadra" : "Cerca squadra o campionato"} aria-label="Cerca squadra o campionato" value={q}
         onInput={(e) => { setQ((e.target as HTMLInputElement).value); setSel(0); }}
         onKeyDown={(e) => {
           if (e.key === "ArrowDown") { e.preventDefault(); setSel(Math.min(sel + 1, hits.length - 1)); }
@@ -177,9 +188,9 @@ function RefreshButton() {
   const [msg, setMsg] = useState(""), [busy, setBusy] = useState(false);
   return (
     <>
-      <button type="button" class="btn refresh" disabled={busy} title="Scarica subito i risultati più recenti da tutte le fonti"
+      <button type="button" class="btn refresh" disabled={busy} title="Scarica subito i risultati più recenti da tutte le fonti" aria-label="Aggiorna"
         onClick={async () => { setBusy(true); await requestServerRefresh(setMsg); setBusy(false); setTimeout(() => setMsg(""), 8000); }}>
-        <span class={busy ? "spin" : ""}>↻</span> Aggiorna
+        <span class={`rico${busy ? " spin" : ""}`}><IcoRefresh size={18} /></span><span class="lbl">Aggiorna</span>
       </button>
       {msg && <span class="refresh-msg" role="status">{msg}</span>}
     </>

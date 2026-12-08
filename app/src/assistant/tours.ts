@@ -16,6 +16,7 @@ export const TOURS: Record<string, Tour> = {
     s(".search", "Cerca", "Scrivi due lettere di una squadra o di un campionato e ci arrivi subito."),
     s(".refresh", "Aggiorna", "Scarica subito gli ultimi risultati. Se non lo tocchi, i dati arrivano da soli tre volte al giorno."),
     s(".status-pill", "L'ora dei dati", "Qui vedi quando sono stati pubblicati i dati che stai guardando."),
+    s("[data-tour=settings-link]", "Su misura", "In Impostazioni scegli cosa vedere: le sezioni che non usi le nascondi, le altre restano dove sono."),
     ME,
   ]),
   home: T("home", "Partite", [
@@ -29,12 +30,13 @@ export const TOURS: Record<string, Tour> = {
     TABS,
     s("[data-tour=keypoints]", "Punti chiave", "La lettura automatica di modello, quote e statistiche. Sono indicazioni, non certezze."),
     s("[data-tour=poisson]", "Il modello", "Probabilità e quota equa per ogni mercato: la quota equa è il prezzo giusto secondo il modello."),
-    s("[data-tour=addleg]", "In schedina", "Con + metti la giocata nella schedina: probabilità del modello e quota media già pronte."),
+    s("[data-tour=allmarkets]", "Tutti i mercati", "Le giocate dei bookmaker con probabilità del modello e quota equa: tocca per metterle in schedina. Due giocate sulla stessa partita diventano una combo."),
     s("[data-tour=market]", "Le tue quote", "Qui scrivi le quote di Betfair o Betflag e le confronti con il modello."),
+    s(".card .card-hide", "Solo quello che usi", "Con l'occhio barrato nascondi una sezione che non ti serve. La ritrovi in fondo alla pagina o in Impostazioni."),
   ]),
   "match:statistiche": T("match:statistiche", "Statistiche", [
     s(".stats-bar", "Periodo e vista", "Scegli quante stagioni guardare e se vedere il grafico o la tabella."),
-    s("[data-tour=compare]", "Il confronto", "Casa in casa, ospite fuori. La tacca scura è la media del campionato; il lato più acceso è il migliore."),
+    s("[data-tour=compare]", "Il confronto", "Casa in casa, ospite fuori. La stanghetta è la media del campionato; il lato più acceso è il migliore."),
     s("[data-tour=ladder]", "La scala degli Over", "Quanto spesso le loro partite superano ogni soglia di gol."),
     s("[data-tour=signals]", "I segnali", "Forma recente, tiri in porta e fortuna. Letture del passato, non previsioni."),
   ]),
@@ -102,9 +104,13 @@ export const TOURS: Record<string, Tour> = {
     s("[data-tour=discipline]", "La disciplina", "Quante volte hai rigiocato subito dopo una perdita, e com'è andata."),
   ]),
   schedina: T("schedina", "Schedina", [
-    s("[data-tour=legs]", "Le scelte", "Le aggiungi dalla partita (tasto + nella previsione) o a mano. La quota la puoi correggere con quella che vedi tu."),
+    s("[data-tour=legs]", "Le giocate", "Una riga per partita, come sui bookmaker: semplice o combo. Le aggiungi dalla partita (tasti + e Tutti i mercati) o a mano; la quota la correggi con quella del tuo bookmaker."),
     s("[data-tour=conto]", "Il conto", "Quanto è probabile che entri tutta, la quota equa e quanto ti costano i margini. Più partite metti, più scende."),
     s(".sch-dist", "Come si perde", "Quasi sempre per una partita sola: è il motivo per cui le schedine lunghe sembrano «sfortunate»."),
+  ]),
+  impostazioni: T("impostazioni", "Impostazioni", [
+    s("[data-tour=vis]", "Cosa vedere", "Ogni pagina con le sue sezioni: spegni quelle che non usi. I calcoli non cambiano, cambia solo quello che vedi."),
+    s(".vis-page > summary", "Pagina per pagina", "Tocca una pagina per aprire l'elenco. Se hai nascosto qualcosa, qui c'è «Mostra tutto»."),
   ]),
   dati: T("dati", "Stato dei dati", [
     s(".tiles", "L'archivio", "Quante partite ci sono e quando sono arrivate."),
@@ -119,6 +125,7 @@ export function tourFor(page: string, tab: string | null): string | null {
   if (page === "partita") return `match:${tab ?? "panoramica"}`;
   if (page === "lega") return `league:${tab ?? "classifica"}`;
   if (page === "squadra") return "team";
+  if (page === "impostazioni") return "impostazioni";
   if (page === "registro" || page === "personale" || page === "dati" || page === "schedina") return page;
   return null;
 }

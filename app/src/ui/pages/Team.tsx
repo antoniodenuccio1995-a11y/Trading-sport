@@ -73,26 +73,26 @@ export function Team({ route }: { route: Route }) {
         <div class="tile"><b>{fmtPct(pct(tot.btts, tot.n))}</b><span>Entrambe segnano</span></div>
       </div>
       <div data-tour="profile"><TeamOverview team={id} list={dom} league={s.byLeagueSeason.get(`${domestic}|${season}`) ?? []} /></div>
-      <Card title="Segnali" right={<span class="muted">{leagueName(domestic ?? "")} · {season}</span>}>
+      <Card title="Segnali" cid="squadra.segnali" right={<span class="muted">{leagueName(domestic ?? "")} · {season}</span>}>
         <Signals name={team.name} list={teamMatches(dom, id, "all")} team={id} agg={tot} color="h" />
         <p class="note">Forma relativa: punti a partita nelle ultime 8 contro tutta la stagione. SoTR: quota dei tiri in porta. PDO: gol sui tiri in porta più parate × 1000 (lontano da 1000 di solito non dura). Serie in corso di almeno 3 partite.</p>
       </Card>
       <div class="grid2">
-        <Card title="Statistiche" right={<PeriodSeg value={period} onChange={setPeriod} />}>
+        <Card title="Statistiche" cid="squadra.statistiche" right={<PeriodSeg value={period} onChange={setPeriod} />}>
           <p class="muted" style="margin-top:0">{periodLabel(period, season, lgSeasons)} · {leagueName(domestic ?? "")}</p>
           <StatTable cols={[{ label: "Totale", agg: pTot, ref: L }, { label: "Casa", agg: pHome, ref: LH }, { label: "Trasferta", agg: pAway, ref: LA }]} refCol={{ label: "Media lega", agg: L }} />
           <p class="note">Le frecce ▲▼ indicano la differenza dalla media del campionato nella stessa sede e nello stesso periodo. Solo partite di {leagueName(domestic ?? "")}: le stagioni in un'altra categoria non vengono mescolate.</p>
         </Card>
         <div>
-          <Results title="Prossime partite" list={next} upcoming />
-          <Card title="Risultati esatti più frequenti">
+          <Results title="Prossime partite" list={next} upcoming cid="squadra.prossime" />
+          <Card title="Risultati esatti più frequenti" cid="squadra.esatti">
             <div class="row">{scorelines(dom, id).map(([sc, n]) => <span key={sc} class="tile" style="padding:6px 10px"><b style="font-size:16px">{sc}</b><span>{n === 1 ? "1 volta" : `${n} volte`}</span></span>)}</div>
             <p class="note">Dal punto di vista della squadra (fatti–subiti), campionato nazionale.</p>
           </Card>
         </div>
       </div>
-      {domestic && domestic !== "CL" && <Card title={`Posizione nel corso della stagione · ${leagueName(domestic)}`}><SeasonRankChart lg={domestic} season={season} teams={[id]} /></Card>}
-      <Card title={`${season} rispetto allo storico`}>
+      {domestic && domestic !== "CL" && <Card title={`Posizione nel corso della stagione · ${leagueName(domestic)}`} cid="squadra.posizione"><SeasonRankChart lg={domestic} season={season} teams={[id]} /></Card>}
+      <Card title={`${season} rispetto allo storico`} cid="squadra.storico">
         {histSeasons.length ? (
           <>
             <StatTable refName="lo storico della squadra" cols={[
@@ -103,12 +103,12 @@ export function Team({ route }: { route: Route }) {
           </>
         ) : <p class="muted">Nessuna stagione precedente di questa squadra in {leagueName(domestic ?? "")} nell'archivio.</p>}
       </Card>
-      <Card title="Gol e tempi"><TeamHalves team={id} list={domP} leagueList={leagueListP} label={periodLabel(period, season, lgSeasons)} /></Card>
-      <GoalMinutes title={`Minuti dei gol · ${season}`} cols={[{ label: team.name, list: inSeason }, { label: leagueName(domestic ?? ""), list: s.byLeagueSeason.get(`${domestic}|${season}`) ?? [] }]} />
-      <Results title={allRes ? `Tutti i risultati · ${season}` : "Ultimi risultati"} list={results} tour="teamresults"
+      <Card title="Gol e tempi" cid="squadra.tempi"><TeamHalves team={id} list={domP} leagueList={leagueListP} label={periodLabel(period, season, lgSeasons)} /></Card>
+      <GoalMinutes cid="squadra.minuti" title={`Minuti dei gol · ${season}`} cols={[{ label: team.name, list: inSeason }, { label: leagueName(domestic ?? ""), list: s.byLeagueSeason.get(`${domestic}|${season}`) ?? [] }]} />
+      <Results title={allRes ? `Tutti i risultati · ${season}` : "Ultimi risultati"} list={results} tour="teamresults" cid="squadra.risultati"
         more={allPlayed.length > 12 && <div class="see-all"><button type="button" class="btn" aria-expanded={allRes} onClick={() => setAllRes(!allRes)}>{allRes ? "Solo le ultime 12" : `Vedi tutte (${allPlayed.length})`}</button></div>} />
-      <Card title="Storico per stagione e categoria"><HistoryRankChart teams={[id]} /></Card>
-      <Card title="Andamento per stagione" flush>
+      <Card title="Storico per stagione e categoria" cid="squadra.categoria"><HistoryRankChart teams={[id]} /></Card>
+      <Card title="Andamento per stagione" flush cid="squadra.stagioni">
         <div class="tw"><table class="t">
           <thead><tr><th class="l">Stagione</th><th class="l">Campionato</th><th>G</th><th>Pt/G</th><th>GF</th><th>GS</th><th>O2,5</th><th>GG</th><th>CS</th><th>1T O0,5</th></tr></thead>
           <tbody>{trend.map(({ s: x, lg, g }) => <TrendRow key={x} s={x} lg={lg} g={g} />)}</tbody>

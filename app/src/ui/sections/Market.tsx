@@ -86,7 +86,7 @@ export function MarketCompare({ m, fc }: { m: Match; fc: Forecast }) {
   const G = groups(fc);
   const diffs: number[] = [];
   return (
-    <Card title="Confronta con il mercato">
+    <Card title="Confronta con il mercato" cid="partita.mercato">
       <div class="mkt-head">
         <Seg<Ex> label="Mercato" value={ex} onChange={setEx} options={[["betfair", "Betfair"], ["betflag", "Betflag"], ["book", "Bookmaker"]]} />
         <label class="row" style="gap:6px">Commissione

@@ -1,42 +1,36 @@
-// Sfondo dell'app: un campo regolamentare (105 × 68 m, 10 unità = 1 m) visto dalla tribuna,
-// in prospettiva e sfocato, con i riflettori. I colori arrivano dal tema (variabili CSS).
-const STRIPES = Array.from({ length: 18 }, (_, i) => i);
+// Sfondo dell'app: notte blu, il campo regolamentare visto dall'alto (105 × 68 m, 1 unità = 1 m)
+// disegnato a linee sottili, e due coni di luce dei riflettori. Fermo: niente animazioni né sfocature.
+// I colori arrivano dal tema (variabili CSS); sul telefono in verticale il campo è girato per il lungo.
+
+function Lines() {
+  return (
+    <g class="ln">
+      <rect x="0" y="0" width="105" height="68" />
+      <line x1="52.5" y1="0" x2="52.5" y2="68" />
+      <circle cx="52.5" cy="34" r="9.15" />
+      <rect x="0" y="13.84" width="16.5" height="40.32" />
+      <rect x="88.5" y="13.84" width="16.5" height="40.32" />
+      <rect x="0" y="24.84" width="5.5" height="18.32" />
+      <rect x="99.5" y="24.84" width="5.5" height="18.32" />
+      <rect x="-1.8" y="30.34" width="1.8" height="7.32" />
+      <rect x="105" y="30.34" width="1.8" height="7.32" />
+      <path d="M16.5 26.69 A9.15 9.15 0 0 1 16.5 41.31" />
+      <path d="M88.5 26.69 A9.15 9.15 0 0 0 88.5 41.31" />
+      <path d="M0 1 A1 1 0 0 0 1 0 M104 0 A1 1 0 0 0 105 1 M105 67 A1 1 0 0 0 104 68 M1 68 A1 1 0 0 0 0 67" />
+      <circle class="spot" cx="52.5" cy="34" r=".45" />
+      <circle class="spot" cx="11" cy="34" r=".4" />
+      <circle class="spot" cx="94" cy="34" r=".4" />
+    </g>
+  );
+}
 
 export function Stadium() {
   return (
     <div class="stadium" aria-hidden="true">
-      <svg class="pitch" viewBox="-60 -40 1170 760" preserveAspectRatio="xMidYMid slice">
-        {STRIPES.map((i) => <rect key={i} class={i % 2 ? "s2" : "s1"} x={-60 + i * 65} y={-40} width={65} height={760} />)}
-        <g class="ln">
-          <rect x="0" y="0" width="1050" height="680" />
-          <line x1="525" y1="0" x2="525" y2="680" />
-          <circle cx="525" cy="340" r="91.5" />
-          <rect x="0" y="138.5" width="165" height="403" />
-          <rect x="885" y="138.5" width="165" height="403" />
-          <rect x="0" y="248.5" width="55" height="183" />
-          <rect x="995" y="248.5" width="55" height="183" />
-          <path d="M165 266.9 A91.5 91.5 0 0 1 165 413.1" />
-          <path d="M885 266.9 A91.5 91.5 0 0 0 885 413.1" />
-          <path d="M0 10 A10 10 0 0 0 10 0 M1040 0 A10 10 0 0 0 1050 10 M1050 670 A10 10 0 0 0 1040 680 M10 680 A10 10 0 0 0 0 670" />
-        </g>
-        <circle class="spot" cx="525" cy="340" r="4" />
-        <circle class="spot" cx="110" cy="340" r="3.5" />
-        <circle class="spot" cx="940" cy="340" r="3.5" />
-      </svg>
-      <div class="lights" />
-      <div class="veil" />
+      <i class="beam l" />
+      <i class="beam r" />
+      <svg class="pitch p-h" viewBox="-5 -5 115 78" preserveAspectRatio="xMidYMid meet"><Lines /></svg>
+      <svg class="pitch p-v" viewBox="-5 -5 78 115" preserveAspectRatio="xMidYMid meet"><g transform="translate(68 0) rotate(90)"><Lines /></g></svg>
     </div>
-  );
-}
-
-/** Marchio: il cerchio di centrocampo attraversato dall'andamento di un mercato. */
-export function BrandMark() {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-      <circle cx="12" cy="12" r="8.5" opacity=".55" />
-      <path d="M3.5 12h17" opacity=".55" />
-      <path d="M4 17l5-5 3.5 3L20 7" />
-      <path d="M15.5 7H20v4.5" />
-    </svg>
   );
 }
