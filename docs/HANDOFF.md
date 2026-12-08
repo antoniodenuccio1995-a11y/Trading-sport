@@ -1,6 +1,6 @@
 # Passaggio di consegne · Trading Analytics
 
-Aggiornato all'8 dicembre 2026, versione **1.13.1**. Da leggere all'inizio di una nuova sessione, insieme a [`CLAUDE.md`](../CLAUDE.md).
+Aggiornato all'8 dicembre 2026, versione **1.14**. Da leggere all'inizio di una nuova sessione, insieme a [`CLAUDE.md`](../CLAUDE.md).
 
 ## Come ripartire (messaggio da incollare in una nuova sessione)
 
@@ -35,8 +35,11 @@ Aggiornato all'8 dicembre 2026, versione **1.13.1**. Da leggere all'inizio di un
 | 1.11 | Rigio, il gatto capitano (assistente animato con giri per ogni scheda, parere del capitano, striscia da telecronaca, trascinabile); risultati e calendario completi |
 | 1.12 | parere del capitano da solo all'apertura di una scheda (interruttore nel pannello); schedina con conto del modello, valore e statistiche per scelta, punto debole |
 | 1.13 | (1.13.1: quote che iniziano per 1 di nuovo scrivibili) tutti i mercati da bookmaker; schedina una riga per partita con combo; grafica Telecronaca; sezioni nascondibili e pagina Impostazioni; agenti fissi e comando /coach |
+| 1.14 | schedina con le sole quote inserite e riepilogo da bookmaker; testi di tutta l'app riscritti secondo `docs/TONO.md` |
 
 ## Decisioni già prese dal proprietario
+- **Come parla l'app** (dicembre 2026): sportivo o professionale, pochi commenti, prima il numero ("La probabilità dell'Over 2,5 è del 58%"), niente frasi come "entra tutta", linguaggio anche per i più giovani. Regole e parole in [`docs/TONO.md`](TONO.md): ogni testo nuovo le segue.
+- **Quote della schedina:** contano quelle inserite da chi gioca; l'app non le riempie mai da sola.
 - Il registro trade resta accessibile solo con l'accesso (account Supabase).
 - Gli stemmi restano finché l'app è per uso personale (per venderla vanno tolti o licenziati: vedi VENDERE.md).
 - Vista a barre: resta l'evidenziazione del lato migliore (barra più chiara per chi va peggio). È stata preparata e **non** pubblicata una versione con un solo colore per squadra: se la chiede, basta togliere la classe `dim` in `app/src/ui/sections/Compare.tsx`. Nota: le voci "Vince con 2+ gol di scarto", "Vince a porta inviolata", "Segna/Subisce almeno 2 gol" non hanno l'evidenziazione (hanno `heat: null` in `metrics.ts`); il proprietario ha detto che va bene così.

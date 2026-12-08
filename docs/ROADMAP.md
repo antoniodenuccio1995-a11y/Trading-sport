@@ -1,6 +1,6 @@
 # Roadmap · Trading Analytics
 
-Aggiornata all'8 dicembre 2026 (versione 1.13.1). Ordine = priorità proposta; si cambia in qualsiasi momento.
+Aggiornata all'8 dicembre 2026 (versione 1.14). Ordine = priorità proposta; si cambia in qualsiasi momento.
 
 ## Fatto
 
@@ -26,6 +26,7 @@ Aggiornata all'8 dicembre 2026 (versione 1.13.1). Ordine = priorità proposta; s
 | 1.12 | Il capitano dice la sua da solo all'apertura di una scheda (si può spegnere); calcolatore di schedine: probabilità che entri tutta secondo il modello, quota equa contro quota offerta, valore e statistiche di stagione per scelta, punto debole, peso dei margini |
 | 1.13 | Tutti i mercati da bookmaker sulla pagina partita (circa 150 giocate: principali, gol, risultato, tempi, Parziale/Finale) con probabilità e quota equa; schedina come sui bookmaker (una riga per partita, combo con una quota, solo puntate a favore, limiti usuali); nuova grafica "Telecronaca" (notte blu, accento giallo, pannelli piatti, campo a linee, icone a linea); sezioni nascondibili e pagina Impostazioni "Cosa vedere"; agenti fissi (grafico, controllo, commerciale, innovatore settimanale) e comando /coach |
 | 1.13.1 | Le quote che iniziano per 1 (1,37, 1,45…) si scrivono di nuovo cifra per cifra: prima il campo si svuotava |
+| 1.14 | Nella schedina contano le quote inserite (l'app non le riempie più da sola); riepilogo da bookmaker (probabilità di vincita, quota totale, value, vincita potenziale); testi di tutta l'app più corti, sportivi e professionali (docs/TONO.md) |
 
 ## Prossimi passi
 
