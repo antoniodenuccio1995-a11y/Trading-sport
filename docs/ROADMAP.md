@@ -1,6 +1,6 @@
 # Roadmap · Trading Analytics
 
-Aggiornata al 7 dicembre 2026 (versione 1.12). Ordine = priorità proposta; si cambia in qualsiasi momento.
+Aggiornata all'8 dicembre 2026 (versione 1.13). Ordine = priorità proposta; si cambia in qualsiasi momento.
 
 ## Fatto
 
@@ -24,10 +24,13 @@ Aggiornata al 7 dicembre 2026 (versione 1.12). Ordine = priorità proposta; si c
 | 1.10 | Saldo di partenza con data; obiettivi nella control room (risultato, protezione, qualità, disciplina); istruzioni e verifiche per le nuove sessioni |
 | 1.11 | Rigio, il gatto capitano: assistente animato (camminata vera con ombra, ricavata da video di Canva), entra in campo all'apertura, si trascina, propone il giro di ogni scheda e dice la sua con la striscia da telecronaca; risultati e calendario completi |
 | 1.12 | Il capitano dice la sua da solo all'apertura di una scheda (si può spegnere); calcolatore di schedine: probabilità che entri tutta secondo il modello, quota equa contro quota offerta, valore e statistiche di stagione per scelta, punto debole, peso dei margini |
+| 1.13 | Tutti i mercati da bookmaker sulla pagina partita (circa 150 giocate: principali, gol, risultato, tempi, Parziale/Finale) con probabilità e quota equa; schedina come sui bookmaker (una riga per partita, combo con una quota, solo puntate a favore, limiti usuali); agenti fissi (grafico, controllo, commerciale, innovatore settimanale) e comando /coach |
 
 ## Prossimi passi
 
 ### 1. Quote Betfair in diretta e allarmi sui movimenti
+> **In pausa (dicembre 2026):** secondo le notizie trovate dall'agente innovatore, a fine ottobre 2026 Flutter ha annunciato la chiusura di Betfair Italia; articoli di novembre parlano di sito aperto per tutto il 2026 e decisione rinviata al 2027. Prima di chiedere la chiave conviene aspettare notizie certe; intanto The Odds API (1b).
+
 La base è pronta: ogni cambio di quota viene salvato (tabella `ta_odds_hist`) e l'app mostra i movimenti. Manca una fonte frequente.
 - **Betfair Exchange Italia**: con un conto Betfair Italia si crea una chiave applicazione; quella "ritardata" (prezzi con 1–180 secondi di ritardo, senza volumi scambiati) è gratuita ed è solo per uso personale.
 - Cosa serve da te: conto verificato, chiave ritardata, e i tre segreti salvati in Supabase (Edge Functions → Secrets: `BETFAIR_APP_KEY`, `BETFAIR_USERNAME`, `BETFAIR_PASSWORD`). Per il login automatico Betfair Italia chiede la chiave abilitata ("white-listed") oppure un certificato: si decide quando hai la chiave.
