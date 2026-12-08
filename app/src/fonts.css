@@ -4,3 +4,5 @@
 @font-face { font-family: "Barlow"; font-style: normal; font-weight: 600; font-display: swap; src: url("@fontsource/barlow/files/barlow-latin-600-normal.woff2") format("woff2"); }
 @font-face { font-family: "Barlow Condensed"; font-style: normal; font-weight: 600; font-display: swap; src: url("@fontsource/barlow-condensed/files/barlow-condensed-latin-600-normal.woff2") format("woff2"); }
 @font-face { font-family: "Barlow Condensed"; font-style: normal; font-weight: 700; font-display: swap; src: url("@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2") format("woff2"); }
+/* corsivo pesante delle grafiche da telecronaca (etichette, titoli delle sezioni) */
+@font-face { font-family: "Barlow Condensed"; font-style: italic; font-weight: 800; font-display: swap; src: url("@fontsource/barlow-condensed/files/barlow-condensed-latin-800-italic.woff2") format("woff2"); }

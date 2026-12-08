@@ -16,6 +16,7 @@ import { TOURS } from "./tours";
 import { findVisible, TourRunner } from "./TourRunner";
 import { NAME } from "./name";
 import { useLegs } from "../data/schedina";
+import { IcoChat, IcoCompass, IcoFlag, IcoMute, IcoPause, IcoRestart, IcoVoice } from "../ui/components/icons";
 
 interface Msg { level: Level; title: string; tag?: string; notes?: Note[]; text?: string; actions?: StripAction[]; ttl?: number; outfit?: Outfit; action?: Action; at?: "top" | "bottom" }
 interface Pos { x: number; y: number }
@@ -359,12 +360,12 @@ export function Assistant() {
             </header>
             <p class="fask">Come ti aiuto?</p>
             <div class="fquick">
-              <button type="button" onClick={showParere}><i aria-hidden="true">💬</i><span><b>Il parere su questa scheda</b><small>{notes.length ? `${notes.length === 1 ? "Una cosa" : `${notes.length} cose`} da dirti` : "Niente di speciale qui"}</small></span></button>
-              <button type="button" disabled={!view.tour || !stepsOf(view.tour)} onClick={() => view.tour && startTour(view.tour)}><i aria-hidden="true">🚩</i><span><b>Giro di questa scheda</b><small>{view.tour && TOURS[view.tour] ? TOURS[view.tour].title : "Non c'è un giro qui"}</small></span></button>
-              <button type="button" onClick={() => startTour("welcome")}><i aria-hidden="true">🧭</i><span><b>Giro dell'app</b><small>Menu, ricerca, aggiornamenti</small></span></button>
-              <button type="button" onClick={() => { resetTours(); setPanel(false); say({ level: "tutorial", tag: "Giri azzerati", title: "Si ricomincia", text: "Ti riproporrò il giro di ogni scheda la prima volta che la apri.", ttl: 6000, action: "wave", outfit: "kit" }); }}><i aria-hidden="true">↺</i><span><b>Rivedi tutti i giri</b><small>Te li ripropongo scheda per scheda</small></span></button>
-              <button type="button" role="switch" aria-checked={prefs.auto} class="fswitch" onClick={() => setAutoTalk(!prefs.auto)}><i aria-hidden="true">{prefs.auto ? "🗣" : "🤫"}</i><span><b>Parere all'apertura: {prefs.auto ? "sì" : "no"}</b><small>{prefs.auto ? "Ti dico la mia quando apri una scheda" : "Parlo solo se mi tocchi"}</small></span><em class={`fsw${prefs.auto ? " on" : ""}`} aria-hidden="true" /></button>
-              <button type="button" onClick={() => { setPanel(false); setFulvioOn(false); }}><i aria-hidden="true">⏸</i><span><b>Nascondi {NAME}</b><small>Torna dal menu, in basso</small></span></button>
+              <button type="button" onClick={showParere}><i aria-hidden="true"><IcoChat /></i><span><b>Il parere su questa scheda</b><small>{notes.length ? `${notes.length === 1 ? "Una cosa" : `${notes.length} cose`} da dirti` : "Niente di speciale qui"}</small></span></button>
+              <button type="button" disabled={!view.tour || !stepsOf(view.tour)} onClick={() => view.tour && startTour(view.tour)}><i aria-hidden="true"><IcoFlag /></i><span><b>Giro di questa scheda</b><small>{view.tour && TOURS[view.tour] ? TOURS[view.tour].title : "Non c'è un giro qui"}</small></span></button>
+              <button type="button" onClick={() => startTour("welcome")}><i aria-hidden="true"><IcoCompass /></i><span><b>Giro dell'app</b><small>Menu, ricerca, aggiornamenti</small></span></button>
+              <button type="button" onClick={() => { resetTours(); setPanel(false); say({ level: "tutorial", tag: "Giri azzerati", title: "Si ricomincia", text: "Ti riproporrò il giro di ogni scheda la prima volta che la apri.", ttl: 6000, action: "wave", outfit: "kit" }); }}><i aria-hidden="true"><IcoRestart /></i><span><b>Rivedi tutti i giri</b><small>Te li ripropongo scheda per scheda</small></span></button>
+              <button type="button" role="switch" aria-checked={prefs.auto} class="fswitch" onClick={() => setAutoTalk(!prefs.auto)}><i aria-hidden="true">{prefs.auto ? <IcoVoice /> : <IcoMute />}</i><span><b>Parere all'apertura: {prefs.auto ? "sì" : "no"}</b><small>{prefs.auto ? "Ti dico la mia quando apri una scheda" : "Parlo solo se mi tocchi"}</small></span><em class={`fsw${prefs.auto ? " on" : ""}`} aria-hidden="true" /></button>
+              <button type="button" onClick={() => { setPanel(false); setFulvioOn(false); }}><i aria-hidden="true"><IcoPause /></i><span><b>Nascondi {NAME}</b><small>Torna dal menu, in basso</small></span></button>
             </div>
             <p class="fnote">Leggo i numeri del passato: non sono certezze, e non ti dirò mai di puntare.</p>
           </section>

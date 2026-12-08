@@ -1,4 +1,4 @@
-/* Fulvio, la volpe d'area: figura, movimenti, striscia da telecronaca, pannello e giri.
+/* Il capitano: figura, movimenti, striscia da telecronaca (piatta, blu notte e giallo), pannello e giri.
    Livelli: contenuto < Fulvio (15) < menu del telefono (20) < giri (70-75) < striscia (85) < avviso nuova versione (90) < pannello (95). */
 .fulvio-dock { position: fixed; z-index: 15; height: 124px; width: 54px; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
 .fulvio-dock.dragging { cursor: grabbing; }
@@ -6,7 +6,7 @@
 .fulvio-dock.onstage { z-index: 86; }
 .fulvio-dock:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 12px; }
 @media (min-width: 900px) { .fulvio-dock { height: 150px; width: 64px; } }
-.fulvio-dot { position: absolute; top: 4px; right: -4px; width: 13px; height: 13px; border-radius: 50%; background: #f3c641; box-shadow: 0 0 0 2px var(--bg); animation: fdot 2.4s ease-in-out infinite; }
+.fulvio-dot { position: absolute; top: 4px; right: -4px; width: 12px; height: 12px; border-radius: 2px; background: #ffd400; box-shadow: 0 0 0 2px var(--bg); animation: fdot 2.4s ease-in-out infinite; }
 @keyframes fdot { 0%, 70%, 100% { transform: scale(1); } 80% { transform: scale(1.35); } 90% { transform: scale(.95); } }
 
 /* figura: la faccia si gira solo con le clip animate (le figure ferme guardano chi usa l'app) */
@@ -52,30 +52,31 @@
 
 /* striscia da telecronaca */
 .fstrip { position: fixed; z-index: 85; left: max(8px, env(safe-area-inset-left)); right: max(8px, env(safe-area-inset-right)); bottom: calc(8px + env(safe-area-inset-bottom));
-  background: linear-gradient(90deg, #082c1b, #0f5233); color: #fff; border-top: 3px solid #f3c641; border-radius: 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, .35); overflow: hidden; }
-.fstrip.top { bottom: auto; top: calc(8px + env(safe-area-inset-top)); border-top: 0; border-bottom: 3px solid #f3c641; }
+  background: #0b1631; color: #eef2fb; border: 1px solid #22386f; border-top: 3px solid #ffd400; border-radius: 2px; box-shadow: 0 14px 34px rgba(0, 0, 0, .45); overflow: hidden; }
+.fstrip.top { bottom: auto; top: calc(8px + env(safe-area-inset-top)); border-top: 1px solid #22386f; border-bottom: 3px solid #ffd400; }
 @media (min-width: 900px) { .fstrip { left: 50%; right: auto; width: min(720px, calc(100vw - 48px)); transform: translateX(-50%); } }
 .fstrip-in { padding: 9px 14px 12px; padding-left: max(14px, var(--pl, 14px)); padding-right: max(14px, var(--pr, 14px)); }
 .fstrip-head { display: flex; align-items: center; gap: 8px; }
-.ftag { display: inline-block; font: 700 13px/1 var(--font); border-radius: 4px; padding: 4px 7px; background: #1fbf6a; color: #04120a; }
-.ftag.ultimora { background: #ffd21f; }
+.ftag { display: inline-block; font: italic 800 14px/1 var(--font-display); text-transform: uppercase; letter-spacing: .05em; border-radius: 0; padding: 4px 10px 3px; background: #ffd400; color: #040915; transform: skewX(-12deg); }
+.ftag.ultimora { background: #ff8a5c; }
 .ftag.dati { background: #6ea0ff; }
-.ftag.tutorial { background: #f3c641; }
-.fprog { font-size: 13px; color: #cfe3d5; }
-.fstrip .fx, .fpanel .fx { border: 0; background: rgba(255, 255, 255, .12); color: #fff; width: 32px; height: 32px; border-radius: 8px; font-size: 20px; line-height: 1; }
+.ftag.tutorial { background: #eef2fb; }
+.fprog { font: 600 14px var(--font-display); letter-spacing: .04em; color: #9fb0d6; }
+.fstrip .fx, .fpanel .fx { border: 1px solid #24386b; background: transparent; color: #eef2fb; width: 32px; height: 32px; border-radius: 2px; font-size: 20px; line-height: 1; }
 .fstrip-body { margin-top: 4px; font-size: 15px; line-height: 1.4; }
 .fstrip-body.tap { cursor: pointer; }
-.fwho { display: block; font: 800 18px/1.15 var(--font-display); color: #f3c641; }
-.fwho span { color: #e3efe6; font-weight: 600; }
+.fwho { display: block; font: italic 800 19px/1.15 var(--font-display); text-transform: uppercase; letter-spacing: .03em; color: #ffd400; }
+.fwho span { color: #eef2fb; font-style: normal; font-weight: 600; text-transform: none; letter-spacing: 0; }
 .fstrip-body p { margin: 3px 0 0; }
 .fstrip-body ul { margin: 4px 0 0; padding-left: 18px; }
 .fstrip-body li { margin: 3px 0; }
-.fstrip-body .n-warn { color: #ffe08a; }
-.fstrip-body .n-value { color: #bdf5d2; }
+.fstrip-body .n-warn { color: #ffcf7a; }
+.fstrip-body .n-value { color: #8ef0b6; }
 .facts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 9px; }
-.facts .btn { min-height: 40px; background: transparent; color: #fff; border-color: rgba(255, 255, 255, .45); }
-.facts .btn.primary { background: #f3c641; border-color: #f3c641; color: #1c1500; }
-.fstrip.timed::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: #f3c641; transform-origin: left; animation: fstrip-timer var(--ttl, 15000ms) linear forwards; }
+.facts .btn { min-height: 40px; border-radius: 2px; background: transparent; color: #eef2fb; border-color: #3a5290; }
+.facts .btn:hover { border-color: #ffd400; color: #fff; }
+.facts .btn.primary { background: #ffd400; border-color: #ffd400; color: #040915; }
+.fstrip.timed::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: #ffd400; transform-origin: left; animation: fstrip-timer var(--ttl, 15000ms) linear forwards; }
 .fstrip.top.timed::after { bottom: auto; top: 0; }
 .fstrip:hover::after, .fstrip:focus-within::after { animation-play-state: paused; }
 @keyframes fstrip-timer { from { transform: scaleX(1); } to { transform: scaleX(0); } }
@@ -88,33 +89,34 @@
 /* giri: pagina oscurata, elemento illuminato (sotto la barra in alto, che resta ferma) */
 [data-tour], .tabs, .datebar, .mgroup, .tiles, .stats-bar, .vs, .reg-actions, .today-strip, #trade-filters, #trade-list, .page-head, .pager { scroll-margin-top: 72px; scroll-margin-bottom: 200px; }
 .tour-block { position: fixed; inset: 0; z-index: 70; }
-.tour-dim { position: fixed; inset: 0; z-index: 71; background: rgba(3, 10, 7, .62); pointer-events: none; }
-.tour-spot { position: fixed; z-index: 71; border-radius: 12px; box-shadow: 0 0 0 200vmax rgba(3, 10, 7, .62); outline: 2px solid #f3c641; outline-offset: 2px; pointer-events: none; transition: top .3s ease, left .3s ease, width .3s ease, height .3s ease; }
+.tour-dim { position: fixed; inset: 0; z-index: 71; background: rgba(2, 6, 16, .66); pointer-events: none; }
+.tour-spot { position: fixed; z-index: 71; border-radius: 3px; box-shadow: 0 0 0 200vmax rgba(2, 6, 16, .66); outline: 2px solid #ffd400; outline-offset: 2px; pointer-events: none; transition: top .3s ease, left .3s ease, width .3s ease, height .3s ease; }
 @media (prefers-reduced-motion: reduce) { .tour-spot { transition: none; } }
 
 /* pannello "Ciao! Sono Fulvio" */
 .fpanel-back { position: fixed; inset: 0; z-index: 95; background: rgba(0, 0, 0, .35); }
-.fpanel { position: fixed; left: 0; right: 0; bottom: 0; max-height: 80vh; overflow: auto; background: #0b1730; color: #eef3ff; border-radius: 18px 18px 0 0; padding: 14px 14px calc(14px + env(safe-area-inset-bottom)); box-shadow: 0 -10px 40px rgba(0, 0, 0, .4); }
-@media (min-width: 700px) { .fpanel-back { background: rgba(0, 0, 0, .12); } .fpanel { left: auto; right: auto; width: 360px; border-radius: 18px; padding-bottom: 14px; } }
+.fpanel { position: fixed; left: 0; right: 0; bottom: 0; max-height: 80vh; overflow: auto; background: #0b1631; color: #eef2fb; border-top: 3px solid #ffd400; border-radius: 0; padding: 14px 14px calc(14px + env(safe-area-inset-bottom)); box-shadow: 0 -14px 40px rgba(0, 0, 0, .45); }
+@media (min-width: 700px) { .fpanel-back { background: rgba(0, 0, 0, .12); } .fpanel { left: auto; right: auto; width: 360px; border: 1px solid #22386f; border-top: 3px solid #ffd400; border-radius: 2px; padding-bottom: 14px; } }
 .fpanel header { display: grid; grid-template-columns: 52px minmax(0, 1fr) 32px; gap: 10px; align-items: center; }
-.favatar { width: 52px; height: 52px; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 50% 30%, #f6a04f, #b4500f); display: block; }
+.favatar { width: 52px; height: 52px; border-radius: 2px; overflow: hidden; background: #ffd400; display: block; }
 .favatar img { width: 100%; height: 250%; object-fit: cover; object-position: 50% 0; display: block; }
-.fpanel header b { display: block; font: 800 19px/1.15 var(--font-display); }
-.fpanel header span { display: block; font-size: 13px; color: #a5b6d6; margin-top: 2px; }
-.fask { margin: 12px 0 8px; font-size: 15px; color: #cfd9ee; }
+.fpanel header b { display: block; font: italic 800 19px/1.15 var(--font-display); text-transform: uppercase; letter-spacing: .02em; }
+.fpanel header span { display: block; font: 600 13px var(--font-display); text-transform: uppercase; letter-spacing: .07em; color: #ffd400; margin-top: 3px; }
+.fask { margin: 14px 0 8px; font-size: 15px; color: #c6d2ec; }
 .fquick { display: grid; gap: 8px; }
-.fquick button { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 10px; align-items: center; text-align: left; border: 1px solid rgba(205, 222, 255, .16); background: rgba(255, 255, 255, .04); color: inherit; border-radius: 12px; padding: 9px 10px; min-height: 48px; }
-.fquick button:hover:not(:disabled) { border-color: #5fd68f; background: rgba(95, 214, 143, .08); }
+.fquick button { display: grid; grid-template-columns: 38px minmax(0, 1fr); gap: 12px; align-items: center; text-align: left; border: 1px solid #1d3163; border-left: 3px solid #22386f; background: #0e1b3b; color: inherit; border-radius: 2px; padding: 8px 10px; min-height: 52px; }
+.fquick button:hover:not(:disabled) { border-color: #2c4888; border-left-color: #ffd400; background: #11214a; }
 .fquick button:disabled { opacity: .45; cursor: default; }
-.fquick i { width: 38px; height: 38px; border-radius: 10px; background: rgba(95, 214, 143, .14); display: grid; place-items: center; font-style: normal; font-size: 18px; }
+.fquick i { width: 38px; height: 38px; border-radius: 2px; background: #13234a; color: #ffd400; display: grid; place-items: center; font-style: normal; }
 .fquick b { display: block; font-size: 15px; }
-.fquick small { display: block; font-size: 13px; color: #a5b6d6; }
+.fquick small { display: block; font-size: 13px; color: #9fb0d6; }
 .fquick button.fswitch { grid-template-columns: 38px minmax(0, 1fr) auto; }
-.fquick .fsw { position: relative; width: 40px; height: 24px; border-radius: 12px; background: rgba(205, 222, 255, .22); transition: background .2s; }
-.fquick .fsw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; transition: transform .2s; }
-.fquick .fsw.on { background: #3fbf74; }
+.fquick .fsw { position: relative; width: 40px; height: 24px; border-radius: 2px; background: #24386b; transition: background .2s; }
+.fquick .fsw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 1px; background: #eef2fb; transition: transform .2s; }
+.fquick .fsw.on { background: #ffd400; }
+.fquick .fsw.on::after { background: #040915; }
 .fquick .fsw.on::after { transform: translateX(16px); }
-.fnote { margin: 12px 0 0; font-size: 13px; color: #a5b6d6; }
+.fnote { margin: 12px 0 0; font-size: 13px; color: #9fb0d6; }
 
 /* entrata e spostamenti: arriva camminando verso chi guarda (l'ombra è nelle clip) */
 .fulvio-dock .fv-face { transform-origin: 50% 100%; }

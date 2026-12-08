@@ -12,8 +12,8 @@
     "sports",
     "utilities"
   ],
-  "background_color": "#f4f6f8",
-  "theme_color": "#1d7a4d",
+  "background_color": "#040915",
+  "theme_color": "#040915",
   "icons": [
     {
       "src": "icon.svg",
