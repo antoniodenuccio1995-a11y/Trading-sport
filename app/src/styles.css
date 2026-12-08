@@ -795,3 +795,42 @@ tr.over td { background: color-mix(in srgb, var(--neg) 6%, transparent); }
 .leg-weak { font-weight: 700; color: var(--warn); }
 .leg.weak { box-shadow: inset 3px 0 0 var(--warn); padding-left: 10px; }
 @media (max-width: 560px) { .leg { grid-template-areas: "what what what x" "pick p q q" "more more more more"; } }
+
+/* ---- Personalizza: sezioni nascondibili e pagina Impostazioni (solo classi nuove) ---- */
+.card-hide { flex: none; display: inline-grid; place-items: center; width: 44px; height: 44px; margin: -12px -10px -12px -6px; padding: 0; border: 0; border-radius: 4px; background: none; color: var(--muted); opacity: .6; cursor: pointer; }
+.card-hide:hover, .card-hide:focus-visible { opacity: 1; color: var(--text); }
+.card-h .card-hide { margin: -10px -12px -10px -4px; }
+.hidden-note { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin: 4px 0 14px; padding: 8px 12px; border: 1px dashed var(--line); border-radius: 4px; background: var(--surface); color: var(--muted); font-size: 13px; }
+.hidden-note > svg { flex: none; }
+.hidden-note .hn-text { flex: 1 1 180px; min-width: 0; }
+.hidden-note .hn-actions { display: flex; gap: 8px; margin-left: auto; }
+.hidden-note .btn { min-height: 40px; display: inline-flex; align-items: center; text-decoration: none; color: var(--text); }
+.hide-toast { position: fixed; z-index: 45; left: 50%; bottom: 18px; transform: translateX(-50%); display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100vw - 32px); padding: 6px 6px 6px 14px; border-radius: 4px; background: var(--board); color: var(--board-text); font-size: 13.5px; box-shadow: var(--shadow); }
+.hide-toast > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hide-toast b { font-weight: 650; }
+.hide-toast .btn { flex: none; min-height: 40px; background: transparent; color: inherit; border-color: currentColor; }
+.vis-intro { margin-top: 0; }
+.vis-eye { display: inline-flex; vertical-align: -3px; }
+.vis-page { border-top: 1px solid var(--line); }
+.vis-page:last-of-type { border-bottom: 1px solid var(--line); }
+.vis-page > summary { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 10px; min-height: 48px; padding: 6px 0; cursor: pointer; font-weight: 650; list-style: none; }
+.vis-page > summary::-webkit-details-marker { display: none; }
+.vis-page > summary::after { content: "+"; margin-left: auto; color: var(--muted); font-weight: 600; }
+.vis-page[open] > summary::after { content: "−"; }
+.vis-count { font-size: 12.5px; font-weight: 500; }
+.vis-tab { margin: 10px 0 0; font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.vis-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 46px; padding: 6px 2px; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.vis-row > span { flex: 1; min-width: 0; }
+.vis-row.off > span { color: var(--muted); }
+.vis-row small { flex: none; font-size: 12px; }
+.vis-sw { flex: none; position: relative; width: 40px; height: 22px; border-radius: 3px; background: var(--line); transition: background .15s; }
+.vis-sw::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 2px; background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, .3); transition: transform .15s; }
+.vis-sw.on { background: var(--accent); }
+.vis-sw.on::after { transform: translateX(18px); }
+.vis-actions { padding: 10px 0 12px; }
+.vis-other dd { text-align: left; }
+@media (max-width: 560px) { .vis-other { grid-template-columns: minmax(0, 1fr); } .vis-other dd { margin-bottom: 8px; } }
+@media (prefers-reduced-motion: reduce) { .vis-sw, .vis-sw::after { transition: none; } }
+/* lista partite con colonne nascoste: la griglia si adatta (--mt computer, --mtp telefono) */
+.mgroup.mcols .mrow { grid-template-columns: 52px minmax(0, 1fr) 70px minmax(0, 1fr) var(--mt); }
+@media (max-width: 900px) { .mgroup.mcols .mrow { grid-template-columns: 40px minmax(0, 1fr) 50px minmax(0, 1fr) var(--mtp); } }

@@ -7,6 +7,7 @@ import { href } from "../router";
 import { fmtPct, heat } from "./common";
 import { Flag, TeamBadge } from "./badge";
 import { getStore } from "../../data/store";
+import { listColumns, useListColumns, type ListCols } from "../../data/layout";
 
 /** Percentuale combinata stile soccerstats: casa (in casa) + ospite (in trasferta), stagione corrente. */
 function combined(m: Match) {
@@ -21,7 +22,9 @@ function combined(m: Match) {
   };
 }
 
-export function MatchRow({ m }: { m: Match }) {
+const ALL: ListCols = listColumns([]);
+
+export function MatchRow({ m, cols = ALL }: { m: Match; cols?: ListCols }) {
   const done = played(m);
   const fc = done ? null : matchForecast(m);
   const cb = combined(m);
@@ -34,7 +37,7 @@ export function MatchRow({ m }: { m: Match }) {
         ? <span class="mid"><div class="score ft">{m.fh}–{m.fa}</div>{m.hh !== null && <div class="ht">1T {m.hh}–{m.ha}</div>}</span>
         : <span class="mid score vs-chip">vs</span>}
       <span class="away"><TeamBadge id={m.a} size={20} /><span>{teamName(m.a)}</span></span>
-      {(["home", "draw", "away"] as const).map((k) => {
+      {cols.x12 && (["home", "draw", "away"] as const).map((k) => {
         const best = fc && fc[k] === Math.max(fc.home, fc.draw, fc.away);
         const odd = k === "home" ? m.oh : k === "draw" ? m.od : m.oa;
         const what = k === "home" ? "vittoria casa" : k === "draw" ? "pareggio" : "vittoria ospite";
@@ -44,18 +47,18 @@ export function MatchRow({ m }: { m: Match }) {
           </span>
         );
       })}
-      <span class={`q o25 ${heat(cb.o25)}`} title={`Over 2,5 combinato (${cb.n} partite min.)`}>{fmtPct(cb.o25)}</span>
-      <span class={`q gg ${heat(cb.btts)}`} title="Entrambe segnano combinato">{fmtPct(cb.btts)}</span>
+      {cols.o25 && <span class={`q o25 ${heat(cb.o25)}`} title={`Over 2,5 combinato (${cb.n} partite min.)`}>{fmtPct(cb.o25)}</span>}
+      {cols.gg && <span class={`q gg ${heat(cb.btts)}`} title="Entrambe segnano combinato">{fmtPct(cb.btts)}</span>}
     </a>
   );
 }
 
-export function MatchHead() {
+export function MatchHead({ cols = ALL }: { cols?: ListCols }) {
   return (
     <div class="mrow mhead" aria-hidden="true">
       <span>Ora</span><span class="home">Casa</span><span /><span>Ospite</span>
-      <span class="q opt" title="Probabilità del modello; sotto, quota media dei bookmaker">1</span><span class="q opt" title="Probabilità del modello; sotto, quota media dei bookmaker">X</span><span class="q opt" title="Probabilità del modello; sotto, quota media dei bookmaker">2</span>
-      <span class="q" title="Over 2,5: media casa (in casa) e ospite (in trasferta)">O2,5</span><span class="q" title="Entrambe segnano: media casa (in casa) e ospite (in trasferta)">GG</span>
+      {cols.x12 && <><span class="q opt" title="Probabilità del modello; sotto, quota media dei bookmaker">1</span><span class="q opt" title="Probabilità del modello; sotto, quota media dei bookmaker">X</span><span class="q opt" title="Probabilità del modello; sotto, quota media dei bookmaker">2</span></>}
+      {cols.o25 && <span class="q" title="Over 2,5: media casa (in casa) e ospite (in trasferta)">O2,5</span>}{cols.gg && <span class="q" title="Entrambe segnano: media casa (in casa) e ospite (in trasferta)">GG</span>}
     </div>
   );
 }
@@ -65,13 +68,14 @@ export function MatchGroups({ matches, order }: { matches: Match[]; order: strin
   const groups = new Map<string, Match[]>();
   for (const m of matches) (groups.get(m.lg) ?? groups.set(m.lg, []).get(m.lg)!).push(m);
   const keys = [...groups.keys()].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  const cols = useListColumns();
   return (
     <>
       {keys.map((lg) => (
-        <section key={lg} class="card flush mgroup">
+        <section key={lg} class={`card flush mgroup${cols.desk ? " mcols" : ""}`} style={cols.desk ? `--mt:${cols.desk};--mtp:${cols.phone}` : undefined}>
           <div class="card-h"><Flag country={getStore().leagueByCode.get(lg)?.country ?? ""} size={14} /><a href={href(["lega", lg])}>{leagueName(lg)}</a><span class="spacer" /><span class="muted" style="font-weight:400;font-size:12px">{groups.get(lg)!.length} partite</span></div>
-          <MatchHead />
-          {groups.get(lg)!.map((m) => <MatchRow key={m.id} m={m} />)}
+          <MatchHead cols={cols} />
+          {groups.get(lg)!.map((m) => <MatchRow key={m.id} m={m} cols={cols} />)}
         </section>
       ))}
     </>

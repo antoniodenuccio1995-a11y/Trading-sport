@@ -1,0 +1,183 @@
+// "Cosa vedere": le sezioni e le colonne che ognuno può nascondere per costruirsi l'app su misura.
+// Si salva nel browser; se hai fatto l'accesso, anche nel tuo account (ta_user_data, kind "settings", key "layout"),
+// così ti segue su telefono e computer. Vince sempre la modifica più recente.
+import { useEffect, useState } from "preact/hooks";
+import { getSession, hasStoredSession, supa } from "./personal";
+
+export type PageKey = "home" | "partita" | "lega" | "squadra";
+export interface SectionDef { cid: string; page: PageKey; tab?: string; label: string }
+
+export const LAYOUT_PAGES: { key: PageKey; label: string; tabs?: [string, string][] }[] = [
+  { key: "home", label: "Partite del giorno" },
+  {
+    key: "partita", label: "Pagina partita",
+    tabs: [["panoramica", "Panoramica e mercato"], ["statistiche", "Statistiche"], ["tempi", "Gol e tempi"], ["classifica", "Classifica"], ["forma", "Forma e precedenti"]],
+  },
+  { key: "lega", label: "Pagina campionato", tabs: [["gol", "Statistiche gol"], ["tempi", "Gol e tempi"]] },
+  { key: "squadra", label: "Pagina squadra" },
+];
+
+const d = (page: PageKey, tab: string | undefined, cid: string, label: string): SectionDef => ({ cid, page, tab, label });
+/** Tutte le sezioni nascondibili. L'identificativo (cid) non cambia mai: è quello salvato nelle preferenze. */
+export const SECTIONS: SectionDef[] = [
+  d("home", undefined, "home.col.1x2", "Colonne 1 · X · 2 della lista (solo computer)"),
+  d("home", undefined, "home.col.o25", "Colonna Over 2,5 della lista"),
+  d("home", undefined, "home.col.gg", "Colonna GG della lista"),
+
+  d("partita", "panoramica", "partita.punti", "Punti chiave"),
+  d("partita", "panoramica", "partita.profili", "Profilo delle squadre"),
+  d("partita", "panoramica", "partita.movimenti", "Movimenti di quota"),
+  d("partita", "panoramica", "partita.poisson", "Previsione statistica (Poisson)"),
+  d("partita", "panoramica", "partita.quote", "Quote dalle fonti"),
+  d("partita", "panoramica", "partita.mercato", "Confronta con il mercato"),
+  d("partita", "statistiche", "partita.confronto", "Confronto tra le squadre"),
+  d("partita", "statistiche", "partita.scala", "Scala degli Over"),
+  d("partita", "statistiche", "partita.segnali", "Segnali"),
+  d("partita", "statistiche", "partita.sede", "Casa in casa, ospite in trasferta"),
+  d("partita", "statistiche", "partita.storico", "Questa stagione rispetto allo storico"),
+  d("partita", "statistiche", "partita.periodo", "Tutte le partite del periodo"),
+  d("partita", "tempi", "partita.tempimodello", "Modello per tempo (Poisson)"),
+  d("partita", "tempi", "partita.tempisquadre", "Gol per tempo delle due squadre"),
+  d("partita", "tempi", "partita.incrocio", "Incrocio attacco / difesa per tempo"),
+  d("partita", "tempi", "partita.minuti", "Minuti dei gol"),
+  d("partita", "classifica", "partita.posizione", "Posizione nel corso della stagione"),
+  d("partita", "classifica", "partita.categoria", "Storico per stagione e categoria"),
+  d("partita", "classifica", "partita.classifica", "Classifica prima della partita"),
+  d("partita", "forma", "partita.ultime", "Ultime 10 delle due squadre"),
+  d("partita", "forma", "partita.h2h", "Scontri diretti"),
+  d("partita", "forma", "partita.precedenti", "Precedenti"),
+
+  d("lega", "gol", "lega.tre", "Il campionato in tre numeri"),
+  d("lega", "gol", "lega.golsquadra", "Statistiche gol per squadra"),
+  d("lega", "tempi", "lega.tempi", "Gol per tempo, squadra per squadra"),
+  d("lega", "tempi", "lega.minuti", "Minuti dei gol"),
+
+  d("squadra", undefined, "squadra.profilo", "Profilo della stagione"),
+  d("squadra", undefined, "squadra.segnali", "Segnali"),
+  d("squadra", undefined, "squadra.statistiche", "Statistiche"),
+  d("squadra", undefined, "squadra.prossime", "Prossime partite"),
+  d("squadra", undefined, "squadra.esatti", "Risultati esatti più frequenti"),
+  d("squadra", undefined, "squadra.posizione", "Posizione nel corso della stagione"),
+  d("squadra", undefined, "squadra.storico", "Stagione rispetto allo storico"),
+  d("squadra", undefined, "squadra.tempi", "Gol e tempi"),
+  d("squadra", undefined, "squadra.minuti", "Minuti dei gol"),
+  d("squadra", undefined, "squadra.risultati", "Ultimi risultati"),
+  d("squadra", undefined, "squadra.categoria", "Storico per stagione e categoria"),
+  d("squadra", undefined, "squadra.stagioni", "Andamento per stagione"),
+];
+const BY_CID = new Map(SECTIONS.map((s) => [s.cid, s]));
+export const sectionDef = (cid: string) => BY_CID.get(cid) ?? null;
+
+// ---------- Stato salvato ----------
+
+export interface LayoutState { hidden: string[]; t: number }
+const KEY = "ta.layout";
+
+/** Pulisce quello che arriva dal browser o dall'account: solo identificativi conosciuti, senza doppioni. */
+export function cleanLayout(raw: unknown): LayoutState {
+  if (!raw || typeof raw !== "object") return { hidden: [], t: 0 };
+  const x = raw as Record<string, unknown>;
+  const hidden = Array.isArray(x.hidden) ? [...new Set(x.hidden.filter((c): c is string => typeof c === "string" && BY_CID.has(c)))] : [];
+  const t = typeof x.t === "number" && Number.isFinite(x.t) && x.t >= 0 ? x.t : 0;
+  return { hidden, t };
+}
+
+let state: LayoutState = (() => { try { return cleanLayout(JSON.parse(localStorage.getItem(KEY) ?? "null")); } catch { return { hidden: [], t: 0 }; } })();
+let hiddenSet = new Set(state.hidden);
+const subs = new Set<() => void>();
+/** Ultima sezione nascosta (per il tasto "Annulla"). */
+let last: { cid: string; at: number } | null = null;
+
+function apply(next: LayoutState, push: boolean) {
+  state = next;
+  hiddenSet = new Set(next.hidden);
+  try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* memoria non disponibile */ }
+  subs.forEach((f) => f());
+  if (push) schedulePush();
+}
+
+export const getLayout = () => state;
+export const isHidden = (cid: string) => hiddenSet.has(cid);
+export const lastHidden = () => last;
+export function onLayout(fn: () => void) { subs.add(fn); return () => { subs.delete(fn); }; }
+
+/** Nasconde o mostra una sezione. Gli identificativi sconosciuti vengono ignorati. */
+export function setHidden(cid: string, hide: boolean) {
+  if (!BY_CID.has(cid) || hiddenSet.has(cid) === hide) return;
+  last = hide ? { cid, at: Date.now() } : last?.cid === cid ? null : last;
+  apply({ hidden: hide ? [...state.hidden, cid] : state.hidden.filter((c) => c !== cid), t: Date.now() }, true);
+}
+/** Mostra tutto (di una pagina, o di tutta l'app). */
+export function showAll(page?: PageKey) {
+  const keep = page ? state.hidden.filter((c) => BY_CID.get(c)?.page !== page) : [];
+  if (keep.length === state.hidden.length) return;
+  last = null;
+  apply({ hidden: keep, t: Date.now() }, true);
+}
+/** Sezioni nascoste di una pagina (e scheda, se indicata). */
+export const hiddenIn = (page: PageKey, tab?: string) => SECTIONS.filter((s) => s.page === page && (tab === undefined || s.tab === tab) && hiddenSet.has(s.cid));
+
+/** Si aggiorna quando cambia qualcosa (anche da un'altra pagina o dall'account). */
+export function useLayout() {
+  const [, force] = useState(0);
+  useEffect(() => { pullOnce(); return onLayout(() => force((x) => x + 1)); }, []);
+  return state;
+}
+
+export interface ListCols { x12: boolean; o25: boolean; gg: boolean; desk: string | null; phone: string | null }
+/**
+ * Colonne della lista partite. desk/phone: colonne della griglia da usare quando se ne nasconde qualcuna
+ * (null = nessuna nascosta: resta la griglia normale). Sul telefono 1 · X · 2 non ci stanno comunque.
+ */
+export function listColumns(hidden: Iterable<string>): ListCols {
+  const h = new Set(hidden);
+  const x12 = !h.has("home.col.1x2"), o25 = !h.has("home.col.o25"), gg = !h.has("home.col.gg");
+  if (x12 && o25 && gg) return { x12, o25, gg, desk: null, phone: null };
+  const n = (x12 ? 3 : 0) + (o25 ? 1 : 0) + (gg ? 1 : 0), np = (o25 ? 1 : 0) + (gg ? 1 : 0);
+  return { x12, o25, gg, desk: n ? Array(n).fill("54px").join(" ") : "0px", phone: np ? Array(np).fill("42px").join(" ") : "0px" };
+}
+export function useListColumns(): ListCols {
+  const [, force] = useState(0);
+  useEffect(() => { pullOnce(); return onLayout(() => force((x) => x + 1)); }, []);
+  return listColumns(state.hidden);
+}
+
+/** Per un componente: la sezione è nascosta? (si ridisegna quando cambia). Senza cid non è mai nascosta. */
+export function useHiddenFlag(cid?: string): boolean {
+  const [, force] = useState(0);
+  useEffect(() => { if (!cid) return; pullOnce(); return onLayout(() => force((x) => x + 1)); }, [cid]);
+  return !!cid && hiddenSet.has(cid);
+}
+
+// ---------- Account (solo se hai fatto l'accesso) ----------
+
+let timer: ReturnType<typeof setTimeout> | null = null;
+function schedulePush() {
+  if (!hasStoredSession()) return;
+  if (timer) clearTimeout(timer);
+  timer = setTimeout(() => { timer = null; void pushRemote(); }, 1200);
+}
+async function pushRemote() {
+  try {
+    const session = await getSession();
+    if (!session) return;
+    await (await supa()).from("ta_user_data").upsert(
+      { user_id: session.user.id, kind: "settings", key: "layout", value: state, updated_at: new Date().toISOString() },
+      { onConflict: "user_id,kind,key" });
+  } catch { /* resta salvato nel browser */ }
+}
+let pulled = false;
+function pullOnce() {
+  if (pulled || !hasStoredSession()) return;
+  pulled = true;
+  void (async () => {
+    try {
+      if (!(await getSession())) return;
+      const { data } = await (await supa()).from("ta_user_data").select("value").eq("kind", "settings").eq("key", "layout").maybeSingle();
+      if (!data) { if (state.t > 0) schedulePush(); return; }
+      const remote = cleanLayout(data.value);
+      if (remote.t > state.t) apply(remote, false);
+      else if (remote.t < state.t) schedulePush();
+    } catch { /* nessuna rete: si usa quello del browser */ }
+  })();
+}

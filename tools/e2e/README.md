@@ -29,6 +29,7 @@ Le schermate finiscono in `<cartella>/e2e/shots`: guardale (strumento Read) prim
 | `fulvio.js` | Assistente: benvenuto, giro con riflettore e camminata, proposta del giro, trascinamento, striscia, pannello, abiti, nascondi/mostra, risultati completi |
 | `parere.js` | Il parere del capitano da solo all'apertura di una scheda: una volta per scheda, "Tutto il parere", interruttore nel pannello |
 | `schedina.js` | Schedina: + dalla partita (anche due giocate sulla stessa partita), conto ricalcolato da zero, quota con la virgola, importo, scelta a mano, valore e statistiche per scelta, punto debole, togli/svuota |
+| `personalizza.js` | "Cosa vedere": nascondere una sezione con l'occhio barrato (area di tocco 44 px), "Annulla", riga in fondo con "Mostra" e "Personalizza", interruttori in Impostazioni, scelta per scheda ricordata al riavvio, "Mostra tutto", colonne della lista partite; telefono e computer senza scorrimento orizzontale. Stampa anche `"fails"` (deve essere vuoto) |
 
 Note:
 - gli script vanno lanciati dalla cartella di lavoro (usano percorsi `e2e/...`); `run-all.sh` lo fa da solo e cancella i profili del browser prima di ogni script;

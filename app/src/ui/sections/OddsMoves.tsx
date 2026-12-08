@@ -41,7 +41,7 @@ export function MatchMoves({ m }: { m: Match }) {
   if (played(m) || oc.length) {
     if (!oc.length) return null;
     return (
-      <Card title="Movimenti di quota">
+      <Card title="Movimenti di quota" cid="partita.movimenti">
         <MoveTable moves={oc} from="Apertura" to="Chiusura" />
         <p class="note">Quote medie dei bookmaker (football-data): apertura = prime quote rilevate, chiusura = prima del calcio d'inizio. Quota scesa ▼ = il mercato crede di più in quell'esito. Evidenziati i movimenti di almeno {Math.round(STRONG * 100)} punti di probabilità.</p>
       </Card>
@@ -50,7 +50,7 @@ export function MatchMoves({ m }: { m: Match }) {
   const first = hist?.[0], last = hist?.[hist.length - 1];
   const mv = first && last && hist!.length > 1 ? movesBetween(point(first), point(last)) : [];
   return (
-    <Card title="Movimenti di quota">
+    <Card title="Movimenti di quota" cid="partita.movimenti">
       {err ? <p class="muted">Storico delle quote non raggiungibile ({err}).</p>
         : hist === null ? <p class="muted">Carico lo storico delle quote…</p>
         : !hist.length ? <p class="muted">Ancora nessuna quota registrata per questa partita.</p>

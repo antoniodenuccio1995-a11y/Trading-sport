@@ -29,17 +29,17 @@ function Bars({ a }: { a: MinuteAgg }) {
   );
 }
 
-export function GoalMinutes({ cols, title = "Minuti dei gol" }: { cols: MinCol[]; title?: string }) {
+export function GoalMinutes({ cols, title = "Minuti dei gol", cid }: { cols: MinCol[]; title?: string; cid?: string }) {
   const lgs = useMinuteLeagues();
   const aggs = cols.map((c) => minuteAgg(c.list, lgs));
   if (aggs.every((a) => a.n === 0)) {
-    return <Card title={title}><p class="muted">Minuti dei gol non disponibili per queste partite.</p><p class="note">{MINUTES_NOTE}</p></Card>;
+    return <Card title={title} cid={cid}><p class="muted">Minuti dei gol non disponibili per queste partite.</p><p class="note">{MINUTES_NOTE}</p></Card>;
   }
   const row = (label: string, f: (a: MinuteAgg) => number, invert = false) => (
     <tr><td class="l">{label}</td>{aggs.map((a, i) => <PctTd key={i} v={a.n ? pct(f(a), a.n) : null} n={a.n} invert={invert} />)}</tr>
   );
   return (
-    <Card flush title={title}>
+    <Card flush title={title} cid={cid}>
       <div class="tw"><table class="t">
         <thead><tr><th class="l">Nelle partite di…</th>{cols.map((c) => <th key={c.label}>{c.label}</th>)}</tr></thead>
         <tbody>

@@ -3,6 +3,8 @@ import { useEffect, useState } from "preact/hooks";
 import { getStore, leagueName, subscribe, teamName } from "../../data/store";
 import { href } from "../router";
 import { TeamBadge } from "./badge";
+import { useHiddenFlag } from "../../data/layout";
+import { HideButton } from "./layout";
 
 export function useStore() {
   const [, force] = useState(0);
@@ -53,10 +55,17 @@ export function Tabs({ tabs, active, link }: { tabs: [string, string][]; active:
   return <nav class="tabs" role="tablist">{tabs.map(([k, t]) => <a key={k} role="tab" aria-selected={k === active} class={k === active ? "on" : ""} href={link(k)}>{t}</a>)}</nav>;
 }
 
-export function Card({ title, children, flush, right, id, tour }: { title?: ComponentChildren; children: ComponentChildren; flush?: boolean; right?: ComponentChildren; id?: string; tour?: string }) {
+/**
+ * Sezione della pagina. Con `cid` (identificativo stabile dell'elenco "Cosa vedere", in data/layout.ts) si può
+ * nascondere: tasto con l'occhio barrato nell'intestazione; se è nascosta non si disegna.
+ */
+export function Card({ title, children, flush, right, id, tour, cid }: { title?: ComponentChildren; children: ComponentChildren; flush?: boolean; right?: ComponentChildren; id?: string; tour?: string; cid?: string }) {
+  const hidden = useHiddenFlag(cid);
+  if (hidden) return null;
+  const hide = cid ? <HideButton cid={cid} /> : null;
   return (
-    <section class={`card${flush ? " flush" : ""}`} id={id} data-tour={tour}>
-      {title && (flush ? <div class="card-h">{title}<span class="spacer" />{right}</div> : <div class="row" style="margin-bottom:10px"><h2 style="margin:0">{title}</h2><span class="spacer" />{right}</div>)}
+    <section class={`card${flush ? " flush" : ""}`} id={id} data-tour={tour} data-cid={cid}>
+      {title && (flush ? <div class="card-h">{title}<span class="spacer" />{right}{hide}</div> : <div class="row" style="margin-bottom:10px"><h2 style="margin:0">{title}</h2><span class="spacer" />{right}{hide}</div>)}
       {children}
     </section>
   );
