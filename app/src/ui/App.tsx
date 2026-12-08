@@ -8,11 +8,13 @@ import { Personal } from "./pages/Personal";
 import { Team } from "./pages/Team";
 import { TradesPage } from "./pages/Trades";
 import { Schedina } from "./pages/Schedina";
+import { SettingsPage } from "./pages/Settings";
+import { PageHidden } from "./components/layout";
 import { useLegs } from "../data/schedina";
 import { requestServerRefresh } from "../data/store";
 import { Flag, TeamBadge } from "./components/badge";
 import { Stadium } from "./components/Stadium";
-import { IcoBall, IcoBook, IcoFolder, IcoMenu, IcoRefresh, IcoSlip, IcoUser } from "./components/icons";
+import { IcoBall, IcoBook, IcoFolder, IcoMenu, IcoRefresh, IcoSlip, IcoSliders, IcoUser } from "./components/icons";
 import { InstallButton } from "./components/Install";
 import { UpdateNotice } from "./components/UpdateNotice";
 import { go, href, useRoute } from "./router";
@@ -79,6 +81,7 @@ export function App() {
 
   let body;
   if (page === "personale") body = <Personal />;
+  else if (page === "impostazioni") body = <SettingsPage />;
   else if (page === "registro") body = s.status === "loading" ? <Card><Loading /></Card> : <TradesPage />;
   else if (s.status === "loading") body = <Card><Loading /></Card>;
   else if (s.status === "error") body = <div class="banner err">{s.error}</div>;
@@ -101,6 +104,7 @@ export function App() {
           <a class={active("schedina")} href="#/schedina"><span class="ico"><IcoSlip /></span>Schedina{legs.length > 0 && <span class="nav-count" aria-label={`${legs.length} scelte`}>{legs.length}</span>}</a>
           <a class={active("personale")} href="#/personale"><span class="ico"><IcoUser /></span>Area personale</a>
           <a class={active("dati")} href="#/dati"><span class="ico"><IcoFolder /></span>Stato dei dati</a>
+          <a class={active("impostazioni")} href="#/impostazioni" data-tour="settings-link"><span class="ico"><IcoSliders /></span>Impostazioni</a>
           {fav.length > 0 && <div class="nav-title">Preferiti</div>}
           {fav.map((c) => s.leagueByCode.get(c)).filter(Boolean).map((l) => <a key={l!.code} class={`lg ${active("lega", l!.code)}`} href={href(["lega", l!.code])}>★ {l!.name}</a>)}
           <div class="nav-title">Campionati</div>
@@ -140,7 +144,7 @@ export function App() {
             {s.syncing ? <><span class="dot sync" />Aggiornamento…</> : s.error ? s.error : s.generatedAt ? <><span class="dot" /><span class="lbl">Dati del </span>{new Date(s.generatedAt).toLocaleString("it-IT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</> : null}
           </span>
         </header>
-        <main class="content">{body}</main>
+        <main class="content">{body}{s.status === "ready" && <PageHidden route={route} />}</main>
       </div>
       <UpdateNotice />
       {Fulvio && <Fulvio />}

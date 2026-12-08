@@ -12,8 +12,8 @@ import { PeriodSeg, periodLabel, periodSeasons, type Period } from "../component
 const per = (x: number, n: number) => (n ? x / n : null);
 
 /** Scheda di una squadra (o della media lega se team è null). */
-export function HalfCard({ title, sub, g, bench, color }: { title: string; sub: string; g: HalfAgg; bench: HalfAgg; color: string }) {
-  if (!g.n) return <Card title={title}><p class="muted">Nessuna partita con risultato all'intervallo.</p></Card>;
+export function HalfCard({ title, sub, g, bench, color, cid }: { title: string; sub: string; g: HalfAgg; bench: HalfAgg; color: string; cid?: string }) {
+  if (!g.n) return <Card title={title} cid={cid}><p class="muted">Nessuna partita con risultato all'intervallo.</p></Card>;
   const P = (x: number, n = g.n) => pct(x, n);
   const R = (x: number) => pct(x, bench.n);
   const rows: [string, number | null, number | null][] = [
@@ -84,10 +84,10 @@ export function MatchHalves({ m, leagueAll, model }: { m: Match; leagueAll: Matc
       </div>
       {model && <HalfModel model={model} />}
       <div class="half-grid">
-        <HalfCard title={teamName(m.h)} sub="in casa" g={H} bench={LH} color="var(--c1)" />
-        <HalfCard title={teamName(m.a)} sub="in trasferta" g={A} bench={LA} color="var(--c2)" />
+        <HalfCard title={teamName(m.h)} sub="in casa" g={H} bench={LH} color="var(--c1)" cid="partita.tempisquadre" />
+        <HalfCard title={teamName(m.a)} sub="in trasferta" g={A} bench={LA} color="var(--c2)" cid="partita.tempisquadre" />
       </div>
-      <Card title="Incrocio attacco / difesa per tempo">
+      <Card title="Incrocio attacco / difesa per tempo" cid="partita.incrocio">
         <div class="tw"><table class="t">
           <thead><tr><th class="l">Gol a partita</th><th>Attacco</th><th>Difesa avversaria</th><th class="ref">Media lega</th></tr></thead>
           <tbody>
@@ -110,7 +110,7 @@ function HalfModel({ model }: { model: Halves }) {
     g2 > g1 ? `Il modello vede più probabile il gol nel 2° tempo (+${Math.round((g2 - g1) * 100)} punti).` :
       `Il modello vede più probabile il gol nel 1° tempo (+${Math.round((g1 - g2) * 100)} punti).`;
   return (
-    <Card title="Modello per tempo (Poisson)">
+    <Card title="Modello per tempo (Poisson)" cid="partita.tempimodello">
       <div class="big-prob">
         <div class="kpi"><b>{fmtPct(g1 * 100)}</b><span>almeno un gol nel 1° tempo · Over 1,5 {fmtPct(model.h1.o15 * 100)}</span></div>
         <div class="kpi"><b>{fmtPct(g2 * 100)}</b><span>almeno un gol nel 2° tempo · Over 1,5 {fmtPct(model.h2.o15 * 100)}</span></div>

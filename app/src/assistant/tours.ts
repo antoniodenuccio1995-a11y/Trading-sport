@@ -16,6 +16,7 @@ export const TOURS: Record<string, Tour> = {
     s(".search", "Cerca", "Scrivi due lettere di una squadra o di un campionato e ci arrivi subito."),
     s(".refresh", "Aggiorna", "Scarica subito gli ultimi risultati. Se non lo tocchi, i dati arrivano da soli tre volte al giorno."),
     s(".status-pill", "L'ora dei dati", "Qui vedi quando sono stati pubblicati i dati che stai guardando."),
+    s("[data-tour=settings-link]", "Su misura", "In Impostazioni scegli cosa vedere: le sezioni che non usi le nascondi, le altre restano dove sono."),
     ME,
   ]),
   home: T("home", "Partite", [
@@ -31,6 +32,7 @@ export const TOURS: Record<string, Tour> = {
     s("[data-tour=poisson]", "Il modello", "Probabilità e quota equa per ogni mercato: la quota equa è il prezzo giusto secondo il modello."),
     s("[data-tour=allmarkets]", "Tutti i mercati", "Le giocate dei bookmaker con probabilità del modello e quota equa: tocca per metterle in schedina. Due giocate sulla stessa partita diventano una combo."),
     s("[data-tour=market]", "Le tue quote", "Qui scrivi le quote di Betfair o Betflag e le confronti con il modello."),
+    s(".card .card-hide", "Solo quello che usi", "Con l'occhio barrato nascondi una sezione che non ti serve. La ritrovi in fondo alla pagina o in Impostazioni."),
   ]),
   "match:statistiche": T("match:statistiche", "Statistiche", [
     s(".stats-bar", "Periodo e vista", "Scegli quante stagioni guardare e se vedere il grafico o la tabella."),
@@ -106,6 +108,10 @@ export const TOURS: Record<string, Tour> = {
     s("[data-tour=conto]", "Il conto", "Quanto è probabile che entri tutta, la quota equa e quanto ti costano i margini. Più partite metti, più scende."),
     s(".sch-dist", "Come si perde", "Quasi sempre per una partita sola: è il motivo per cui le schedine lunghe sembrano «sfortunate»."),
   ]),
+  impostazioni: T("impostazioni", "Impostazioni", [
+    s("[data-tour=vis]", "Cosa vedere", "Ogni pagina con le sue sezioni: spegni quelle che non usi. I calcoli non cambiano, cambia solo quello che vedi."),
+    s(".vis-page > summary", "Pagina per pagina", "Tocca una pagina per aprire l'elenco. Se hai nascosto qualcosa, qui c'è «Mostra tutto»."),
+  ]),
   dati: T("dati", "Stato dei dati", [
     s(".tiles", "L'archivio", "Quante partite ci sono e quando sono arrivate."),
     s("[data-tour=coverage]", "La copertura", "Stagioni e partite per ogni campionato."),
@@ -119,6 +125,7 @@ export function tourFor(page: string, tab: string | null): string | null {
   if (page === "partita") return `match:${tab ?? "panoramica"}`;
   if (page === "lega") return `league:${tab ?? "classifica"}`;
   if (page === "squadra") return "team";
+  if (page === "impostazioni") return "impostazioni";
   if (page === "registro" || page === "personale" || page === "dati" || page === "schedina") return page;
   return null;
 }

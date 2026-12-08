@@ -53,7 +53,7 @@ export function League({ route }: { route: Route }) {
       {tab === "classifica" && <div data-tour="standings"><Standings code={code} list={list} season={season} /></div>}
       {tab === "andamento" && <Trend code={code} list={list} season={season} />}
       {tab === "gol" && <div data-tour="leaguegoals"><LeagueDonuts list={list} /><GoalStats list={list} season={season} /></div>}
-      {tab === "tempi" && <><div data-tour="lhalves"><LeagueHalves list={list} season={season} /></div><GoalMinutes title={`Minuti dei gol · ${season}`} cols={[{ label: "Campionato", list }]} /></>}
+      {tab === "tempi" && <><div data-tour="lhalves"><LeagueHalves list={list} season={season} /></div><GoalMinutes cid="lega.minuti" title={`Minuti dei gol · ${season}`} cols={[{ label: "Campionato", list }]} /></>}
       {tab === "quote" && <div data-tour="moves"><LeagueMoves list={leagueAll(code)} name={leagueName(code)} /></div>}
       {tab === "forma" && <div data-tour="formtable"><FormTable list={list} season={season} /></div>}
       {tab === "risultati" && <Results tour="results" list={list.filter(played).reverse()} />}
@@ -86,7 +86,7 @@ function GoalStats({ list, season }: { list: Match[]; season: string }) {
   const H = ({ k, children, title }: { k: GKey; children: string; title?: string }) =>
     <th class={`sortable${k === key ? " sorted" : ""}`} title={title} onClick={() => sortBy(k)} aria-sort={k === key ? (desc ? "descending" : "ascending") : undefined}>{children}{k === key ? (desc ? " ↓" : " ↑") : ""}</th>;
   return (
-    <Card flush title="Statistiche gol per squadra" right={<Seg label="Sede" value={venue} onChange={setVenue} options={[["all", "Totale"], ["home", "Casa"], ["away", "Trasferta"]]} />}>
+    <Card flush cid="lega.golsquadra" title="Statistiche gol per squadra" right={<Seg label="Sede" value={venue} onChange={setVenue} options={[["all", "Totale"], ["home", "Casa"], ["away", "Trasferta"]]} />}>
       <div class="tw"><table class="t">
         <thead><tr><th class="l">Squadra</th><H k="n">G</H><H k="gf" title="Media gol fatti">GF</H><H k="ga" title="Media gol subiti">GS</H><H k="tot" title="Media gol totali">Tot</H>
           <H k="o15">O1,5</H><H k="o25">O2,5</H><H k="o35">O3,5</H><H k="btts" title="Entrambe segnano">GG</H><H k="cs" title="Porta inviolata">CS</H><H k="fts" title="Non ha segnato">FTS</H><H k="ht05" title="Over 0,5 primo tempo">1T O0,5</H><H k="co" title="Media corner totali">Corner</H></tr></thead>
@@ -114,12 +114,12 @@ function FormTable({ list, season }: { list: Match[]; season: string }) {
 }
 
 /** Elenco di partite a pagine (risultati dalla più recente, calendario dalla più vicina). `more` = pulsante sotto l'elenco. */
-export function Results({ list, upcoming, title, tour, size: size0 = 50, more }: { list: Match[]; upcoming?: boolean; title?: string; tour?: string; size?: number; more?: preact.ComponentChildren }) {
+export function Results({ list, upcoming, title, tour, size: size0 = 50, more, cid }: { list: Match[]; upcoming?: boolean; title?: string; tour?: string; size?: number; more?: preact.ComponentChildren; cid?: string }) {
   const [size, setSize] = usePref<number>("results.pageSize", size0);
   const pg = usePaged(list, size, `${list.length}|${list[0]?.id ?? 0}`);
-  if (!list.length) return <Card title={title} flush={!!title} tour={tour}><p class="empty">{upcoming ? "Nessuna partita in programma." : "Nessun risultato."}</p>{more}</Card>;
+  if (!list.length) return <Card title={title} flush={!!title} tour={tour} cid={cid}><p class="empty">{upcoming ? "Nessuna partita in programma." : "Nessun risultato."}</p>{more}</Card>;
   return (
-    <Card flush title={title} tour={tour}>
+    <Card flush title={title} tour={tour} cid={cid}>
       <div class="tw"><table class="t">
         <thead><tr><th class="l">Data</th><th class="l">Ora</th><th class="l" style="text-align:right">Casa</th><th class="c">{upcoming ? "Quote 1X2" : "Ris."}</th><th class="l">Ospite</th>{!upcoming && <th>1T</th>}</tr></thead>
         <tbody>{pg.slice.map((m) => (
@@ -163,9 +163,9 @@ function LeagueHalves({ list, season }: { list: Match[]; season: string }) {
   const sorted = [...rows].sort((a, b) => ((val(b.g, key) ?? -1) - (val(a.g, key) ?? -1)) * (desc ? 1 : -1));
   const H = ({ k, children, title }: { k: typeof key; children: string; title?: string }) =>
     <th class={`sortable${k === key ? " sorted" : ""}`} title={title} onClick={() => sortBy(k)}>{children}{k === key ? (desc ? " ↓" : " ↑") : ""}</th>;
-  if (!L.n) return <Card><p class="empty">Questo campionato non ha i risultati all'intervallo.</p></Card>;
+  if (!L.n) return <Card cid="lega.tempi"><p class="empty">Questo campionato non ha i risultati all'intervallo.</p></Card>;
   return (
-    <Card flush title="Gol per tempo, squadra per squadra" right={<Seg label="Sede" value={venue} onChange={setVenue} options={[["all", "Totale"], ["home", "Casa"], ["away", "Trasferta"]]} />}>
+    <Card flush cid="lega.tempi" title="Gol per tempo, squadra per squadra" right={<Seg label="Sede" value={venue} onChange={setVenue} options={[["all", "Totale"], ["home", "Casa"], ["away", "Trasferta"]]} />}>
       <div class="tw"><table class="t">
         <thead><tr><th class="l">Squadra</th><th>G</th><H k="g1" title="Partite con almeno un gol nel 1° tempo">Gol 1T</H><H k="g2" title="Partite con almeno un gol nel 2° tempo">Gol 2T</H>
           <H k="share" title="Quota dei gol delle sue partite segnati nel 1° tempo">% gol nel 1T</H><H k="s1">Segna 1T</H><H k="c1">Subisce 1T</H><H k="s2">Segna 2T</H><H k="c2">Subisce 2T</H><H k="more2" title="Partite con più gol nel 2° tempo che nel 1°">2T &gt; 1T</H></tr></thead>

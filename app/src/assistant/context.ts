@@ -13,6 +13,7 @@ import type { Outfit } from "./art";
 import { disciplineNotes, homeNotes, leagueNotes, matchNotes, teamNotes, type Note } from "./notes";
 import { getTrades } from "./prefs";
 import { getLegs, report } from "../data/schedina";
+import { getLayout } from "../data/layout";
 import { tourFor } from "./tours";
 
 export interface View {
@@ -95,6 +96,17 @@ export function viewOf(route: Route): View {
     return {
       ...base, key: "schedina", label: "Schedina", outfit: "hoodie", talkOutfit: "hoodie",
       notes: () => report(getLegs()).notes.slice(0, 4),
+    };
+  }
+  if (page === "impostazioni") {
+    return {
+      ...base, key: "impostazioni", label: "Impostazioni", outfit: "coach", talkOutfit: "coach",
+      notes: () => {
+        const n = getLayout().hidden.length;
+        return [n
+          ? { tone: "info", text: `Hai messo in panchina ${n === 1 ? "una sezione" : `${n} sezioni`}. Se ti servono, con un tocco tornano in campo.` }
+          : { tone: "info", text: "Tieni in campo solo quello che usi davvero: meno cose da guardare, decisioni più pulite." }];
+      },
     };
   }
   if (page === "dati") {

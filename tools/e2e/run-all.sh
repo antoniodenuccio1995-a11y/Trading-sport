@@ -32,4 +32,5 @@ run e2e/update.js "$REPO/app/dist"  # dati nuovi e avviso di nuova versione con 
 run e2e/fulvio.js                    # Fulvio: giri, striscia, pannello, trascinamento, abiti, risultati completi
 run e2e/parere.js                    # il parere da solo all'apertura di una scheda, interruttore
 run e2e/schedina.js                  # schedina: + dalla partita, conto, valore e statistiche per scelta, a mano
+run e2e/personalizza.js              # sezioni nascoste: occhio barrato, Annulla, riga in fondo, Impostazioni, colonne della lista
 echo; [ $fail = 0 ] && echo "Tutte le verifiche sono terminate (controlla le righe \"errors\" qui sopra e le schermate in $W/e2e/shots)." || { echo "Almeno una verifica è fallita."; exit 1; }
