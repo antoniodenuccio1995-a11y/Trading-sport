@@ -3,6 +3,7 @@
 // su iPhone/iPad e su Safari per Mac si installa dal menu del browser: mostriamo i passaggi.
 import { useEffect, useState } from "preact/hooks";
 import { usePref } from "./common";
+import { IcoInstall } from "./icons";
 
 interface PromptEvent extends Event { prompt(): Promise<void>; userChoice: Promise<{ outcome: "accepted" | "dismissed" }> }
 
@@ -96,7 +97,7 @@ export function InstallButton() {
   return (
     <>
       <button type="button" class="btn inst-btn" onClick={async () => { if (!(await install())) setSteps(true); }}>
-        <span aria-hidden="true">📲</span> Installa l'app
+        <IcoInstall size={18} /> Installa l'app
       </button>
       {steps && (mode === "ios" || mode === "mac") && <Steps mode={mode} onClose={() => setSteps(false)} />}
     </>
@@ -113,7 +114,7 @@ export function InstallBanner() {
   if (!mode || Date.now() - later < SNOOZE_DAYS * 86400000) return null;
   return (
     <div class="inst-banner" role="region" aria-label="Installa l'app">
-      <span class="inst-ico-big" aria-hidden="true">📲</span>
+      <span class="inst-ico-big" aria-hidden="true"><IcoInstall size={28} /></span>
       <div><b>Installa Trading Analytics</b><span class="muted">Si apre come un'app, con la sua icona, e funziona anche senza connessione.</span></div>
       <div class="inst-actions">
         <button type="button" class="btn primary" onClick={async () => { if (!(await install())) setSteps(true); }}>Installa</button>

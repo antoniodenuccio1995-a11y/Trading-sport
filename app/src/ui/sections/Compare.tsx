@@ -44,7 +44,7 @@ function Row({ m, h, a, rh, ra }: { m: Metric; h: number | null; a: number | nul
   const best = !m.heat || m.neutral || NEUTRAL.test(m.label) || h === null || a === null || Math.abs(h - a) < (m.unit === "pct" ? 1 : 0.05) ? 0 : (m.heat === "up") === (h > a) ? 1 : 2;
   return (
     <div class="cmp-row" title={m.hint}>
-      <span class="cmp-v h">{fmtMetric(m, h)}</span>
+      <span class={`cmp-v h${best === 1 ? " best" : ""}`}>{fmtMetric(m, h)}</span>
       <span class="cmp-track l" aria-hidden="true">
         <i class={`bar h${best === 2 ? " dim" : ""}`} style={`width:${w(h)}%`} />
         {rh !== null && <b class="tick" style={`right:${w(rh)}%`}><em>{fmtMetric(m, rh)}</em></b>}
@@ -54,7 +54,7 @@ function Row({ m, h, a, rh, ra }: { m: Metric; h: number | null; a: number | nul
         <i class={`bar a${best === 1 ? " dim" : ""}`} style={`width:${w(a)}%`} />
         {ra !== null && <b class="tick" style={`left:${w(ra)}%`}><em>{fmtMetric(m, ra)}</em></b>}
       </span>
-      <span class="cmp-v a">{fmtMetric(m, a)}</span>
+      <span class={`cmp-v a${best === 2 ? " best" : ""}`}>{fmtMetric(m, a)}</span>
     </div>
   );
 }
@@ -74,8 +74,8 @@ export function OverLadder({ home, away, league, names }: { home: Agg; away: Agg
           const cx = m.l + step * i + step / 2, vh = mt.f(home), va = mt.f(away), vr = mt.f(league);
           return (
             <g key={mt.label}>
-              {vh !== null && <rect x={cx - bw - 1.5} y={Y(vh)} width={bw} height={Math.max(1, Y(0) - Y(vh))} rx={3} class="col h"><title>{`${names[0]} · ${mt.label}: ${Math.round(vh)}%`}</title></rect>}
-              {va !== null && <rect x={cx + 1.5} y={Y(va)} width={bw} height={Math.max(1, Y(0) - Y(va))} rx={3} class="col a"><title>{`${names[1]} · ${mt.label}: ${Math.round(va)}%`}</title></rect>}
+              {vh !== null && <rect x={cx - bw - 1.5} y={Y(vh)} width={bw} height={Math.max(1, Y(0) - Y(vh))} rx={1} class="col h"><title>{`${names[0]} · ${mt.label}: ${Math.round(vh)}%`}</title></rect>}
+              {va !== null && <rect x={cx + 1.5} y={Y(va)} width={bw} height={Math.max(1, Y(0) - Y(va))} rx={1} class="col a"><title>{`${names[1]} · ${mt.label}: ${Math.round(va)}%`}</title></rect>}
               {vr !== null && <line x1={cx - bw - 6} x2={cx + bw + 6} y1={Y(vr)} y2={Y(vr)} class="ref-line"><title>{`Media del campionato: ${Math.round(vr)}%`}</title></line>}
               {step > 52 && vh !== null && <text x={cx - bw / 2 - 1.5} y={Y(vh) - 4} text-anchor="middle" class="val">{Math.round(vh)}</text>}
               {step > 52 && va !== null && <text x={cx + bw / 2 + 1.5} y={Y(va) - 4} text-anchor="middle" class="val">{Math.round(va)}</text>}
