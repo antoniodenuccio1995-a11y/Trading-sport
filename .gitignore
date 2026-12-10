@@ -1,2 +1,4 @@
 consegna/
 .claude/worktrees/
+tools/geo-gen/node_modules/
+tools/geo-gen/cache/

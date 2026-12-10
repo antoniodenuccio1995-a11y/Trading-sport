@@ -1,0 +1,8 @@
+{
+  "name": "ta-geo-gen",
+  "private": true,
+  "type": "module",
+  "description": "Genera le forme della mappa dei campionati (app/src/data/geo/mappa.ts) dai dati Natural Earth",
+  "scripts": { "gen": "node gen.mjs" },
+  "devDependencies": { "polygon-clipping": "0.15.7" }
+}

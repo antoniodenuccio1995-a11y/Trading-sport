@@ -1042,3 +1042,22 @@ a.mrow:hover { color: inherit; }
 /* messaggio dopo un tocco in Tutti i mercati: resta in vista in fondo allo schermo finché si è nella sezione */
 .allmk .mk-msg { position: sticky; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 6; margin: 10px 0 0; background: var(--surface-solid); box-shadow: var(--shadow); }
 .allmk .slipbar { margin: 0 0 10px; }
+
+/* Mappa dei campionati (Home) */
+.lmap, .lmap-box { display: block; width: 100%; max-width: 680px; height: auto; border-radius: 10px; background: var(--surface-2); }
+.lmap-box { aspect-ratio: 145 / 103; }
+.lmap .ct { fill: var(--line-2); }
+.lmap .ct1, .lmap .ct3 { fill: color-mix(in srgb, var(--line-2) 80%, var(--surface-2)); }
+.lmap .ct2, .lmap .ct5 { fill: color-mix(in srgb, var(--line-2) 65%, var(--surface-2)); }
+.lmap .cn { fill: var(--accent); fill-opacity: .72; stroke: var(--surface-2); stroke-width: 1px; vector-effect: non-scaling-stroke; cursor: pointer; transition: fill-opacity .15s; }
+.lmap .cn:hover { fill-opacity: .9; }
+.lmap .cn:focus-visible { fill-opacity: .9; outline: none; stroke: var(--text); stroke-width: 2.5px; stroke-dasharray: 4 2; }
+.lmap .cn.on { fill-opacity: 1; stroke: var(--text); stroke-width: 1.5px; }
+.lmap .ct-label { font: 600 24px var(--font-display); fill: var(--muted); text-anchor: middle; letter-spacing: .04em; pointer-events: none; }
+.lmap-countries { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 8px; }
+.lmap-countries .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 14px; font-size: 13px; }
+.lmap-leagues { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.lmap-leagues b { margin-right: 4px; }
+.lmap-leagues .btn { min-height: 44px; display: inline-flex; align-items: center; }
+.lmap-hint { margin: 0; font-size: 13px; }
+.lmap-src { margin: 8px 0 0; font-size: 11px; }
