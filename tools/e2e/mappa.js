@@ -1,4 +1,4 @@
-// Globo dei campionati (pagina Partite): forme caricate a parte, gira da solo, filtri per continente (Asia da sbloccare),
+// Globo dei campionati (pagina Partite): forme caricate a parte, gira da solo, prima si sceglie il continente (Asia da sbloccare),
 // si ferma sul paese scelto, tocco sul nome e sul globo, trascinamento, rotellina, zoom, "Torna sull'Europa", link al campionato, sezione nascondibile;
 // sito (forme in un file a parte) e file unico (tutto incorporato), telefono e computer, nessuno scorrimento orizzontale.
 // Uso: node e2e/mappa.js <cartella dist>   (dalla cartella di lavoro, come gli altri script)
@@ -46,8 +46,7 @@ fs.mkdirSync(SHOTS, { recursive: true });
     await cv.waitFor({ timeout: 20000 });
     await sec.scrollIntoViewIfNeeded();
     await page.waitForTimeout(600);
-    o.nomi = (await sec.locator('.lmap-countries button').allTextContents()).map((t) => t.replace(/\d+( [a-z]+)?$/, '').trim());
-    check(tag, 'Italia tra i paesi', o.nomi.includes('Italia'));
+    check(tag, 'prima si sceglie il continente', await sec.locator('.lmap-pick').count() === 1 && await sec.locator('.lmap-countries').count() === 0);
     const box = await cv.boundingBox();
     o.globoPx = `${Math.round(box.width)}×${Math.round(box.height)}`;
     check(tag, 'globo quadrato e dentro lo schermo', Math.abs(box.width - box.height) < 2 && box.width >= 280);
@@ -57,20 +56,23 @@ fs.mkdirSync(SHOTS, { recursive: true });
     check(tag, 'il globo gira da solo', a !== b);
     await sec.screenshot({ path: `${SHOTS}/globo-${tag}-1.png` });
 
-    // partite del giorno: i paesi che giocano hanno l'etichetta con il numero
-    o.giocano = await sec.locator('.lmap-countries button .today').allTextContents();
-    check(tag, 'partite del giorno sui paesi', o.giocano.length > 0);
-
-    // filtri per continente: Europa con i campionati, Asia da sbloccare
+    // continenti: Asia da sbloccare (lucchetto), Europa apre i suoi paesi
     o.filtri = await sec.locator('.cfilter button').allInnerTexts();
-    check(tag, 'filtri: Tutti + 6 continenti', o.filtri.length === 7);
+    check(tag, 'filtri: 6 continenti', o.filtri.length === 6);
     await sec.locator('.cfilter button', { hasText: 'Asia' }).click();
     check(tag, 'Asia da sbloccare', await sec.locator('.globe-locked').count() === 1 && await sec.locator('.lmap-countries').count() === 0);
     await page.waitForTimeout(1800);
     await sec.screenshot({ path: `${SHOTS}/globo-${tag}-asia.png` });
     await sec.locator('.cfilter button', { hasText: 'Europa' }).click();
-    check(tag, 'Europa mostra i suoi paesi', await sec.locator('.lmap-countries button').count() === o.nomi.length);
-    await sec.locator('.cfilter button', { hasText: 'Tutti' }).click();
+    await page.waitForTimeout(250);
+    await sec.screenshot({ path: `${SHOTS}/globo-${tag}-esplode.png` });
+    await page.waitForTimeout(1600);
+    o.nomi = (await sec.locator('.lmap-countries button').allTextContents()).map((t) => t.replace(/\d+( [a-z]+)?$/, '').trim());
+    check(tag, 'Europa mostra i suoi paesi, Italia compresa', o.nomi.length >= 4 && o.nomi.includes('Italia'));
+    await sec.screenshot({ path: `${SHOTS}/globo-${tag}-europa.png` });
+    // partite del giorno: i paesi che giocano hanno l'etichetta con il numero
+    o.giocano = await sec.locator('.lmap-countries button .today').allTextContents();
+    check(tag, 'partite del giorno sui paesi', o.giocano.length > 0);
 
     // nome del paese: il globo si gira verso l'Italia e compaiono i campionati
     await sec.locator('.lmap-countries button', { hasText: 'Italia' }).click();
@@ -109,8 +111,14 @@ fs.mkdirSync(SHOTS, { recursive: true });
       check(tag, 'trascinando il globo gira', d1b !== await snap());
     }
     await sec.screenshot({ path: `${SHOTS}/globo-${tag}-lontano.png` });
+    await page.emulateMedia({ reducedMotion: 'reduce' }); // così dopo "Torna sull'Europa" il globo resta sull'Europa
     await sec.locator('.globe-ctl button[aria-label="Torna sull\'Europa"]').click();
-    check(tag, 'Torna sull\'Europa toglie la scelta', await sec.locator('.lmap-leagues').count() === 0);
+    check(tag, 'Torna sull\'Europa toglie la scelta', await sec.locator('.lmap-leagues').count() === 0 && await sec.locator('.lmap-pick').count() === 1);
+    // a globo "chiuso", un tocco sull'Italia apre prima il continente (non ancora il paese)
+    await page.waitForTimeout(2200);
+    await cv.click({ position: { x: box.width / 2, y: box.height / 2 - (box.width / 2 - 16) * 0.12 } }); // Nord Italia
+    await page.emulateMedia({ reducedMotion: 'no-preference' });
+    check(tag, 'tocco sul globo apre il continente', await sec.locator('.cfilter button.on', { hasText: 'Europa' }).count() === 1 && await sec.locator('.lmap-leagues').count() === 0);
     o.overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     check(tag, 'nessuno scorrimento orizzontale', o.overflow <= 0);
 

@@ -9,7 +9,8 @@
 //    "M lon lat l dlon dlat … z" (gradi, latitudine positiva a nord, coordinate relative a 1 decimale = circa 11 km);
 // 3. l'app li proietta da sola sul globo (proiezione ortografica, ui/sections/globe.ts);
 // 4. dettagli per il realismo: confini di tutti i paesi, laghi, fiumi principali, Groenlandia come ghiaccio;
-// 5. a parte, la forma di ogni paese che ha (o può avere) un campionato, con i codici usati dall'app (ITA, ENG, GER…).
+// 5. terre a punti (griglia quasi equidistante, 1°) e luci delle città principali;
+// 6. a parte, la forma di ogni paese che ha (o può avere) un campionato, con i codici usati dall'app (ITA, ENG, GER…).
 //
 // Uso (dalla cartella tools/geo-gen):
 //   npm install && node gen.mjs
@@ -55,6 +56,9 @@ const CONTINENTS = {
   "Antarctica": ["Antartide", 0, -82],
 };
 const URALS = 60;
+const DOT_LAT0 = -84, DOT_STEP = 1;
+/** Quanti punti nella riga a quella latitudine (lo stesso conto lo fa l'app). */
+const dotsInRow = (lat) => Math.max(1, Math.round(360 * Math.cos((lat * Math.PI) / 180)));
 
 
 // ---------- Semplificazione ----------
@@ -167,6 +171,30 @@ async function main() {
   const lakes = toPath(lakesFc.features.flatMap((f) => asMulti(f.geometry)), 0.08, 0.05);
   const iceD = toPath(pc.union(...ice), 0.2, 0.3);
 
+  // 4. terre "a punti" (stile Punti): una griglia di punti quasi equidistanti (1° in latitudine, in longitudine
+  //    360·cos(lat) punti per riga); per ogni punto 1 se è terra. Bit di tutte le righe in fila, in base64.
+  const polys = geo.features.flatMap((f) => asMulti(f.geometry)).map((poly) => {
+    let w = 180, e = -180, s0 = 90, n0 = -90;
+    for (const [x, y] of poly[0]) { w = Math.min(w, x); e = Math.max(e, x); s0 = Math.min(s0, y); n0 = Math.max(n0, y); }
+    return { poly, w, e, s: s0, n: n0 };
+  });
+  const inRing = (x, y, r) => { let c = false; for (let i = 0, j = r.length - 1; i < r.length; j = i++) { const [xi, yi] = r[i], [xj, yj] = r[j]; if ((yi > y) !== (yj > y) && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) c = !c; } return c; };
+  const isLand = (x, y) => polys.some((p) => x >= p.w && x <= p.e && y >= p.s && y <= p.n && inRing(x, y, p.poly[0]) && !p.poly.slice(1).some((h) => inRing(x, y, h)));
+  const bits = [];
+  let nDots = 0;
+  for (let lat = DOT_LAT0; lat <= -DOT_LAT0; lat += DOT_STEP) {
+    const n = dotsInRow(lat);
+    for (let i = 0; i < n; i++) { const on = isLand(-180 + ((i + 0.5) * 360) / n, lat); bits.push(on ? 1 : 0); if (on) nDots++; }
+  }
+  const bytes = new Uint8Array(Math.ceil(bits.length / 8));
+  bits.forEach((b, i) => { if (b) bytes[i >> 3] |= 1 << (i & 7); });
+  const dots = Buffer.from(bytes).toString("base64");
+
+  // 5. luci delle città (stile Contorni): città principali di Natural Earth, coppie lon lat a 1 decimale
+  const pp = await load("ne_50m_populated_places_simple");
+  const cities = pp.features.filter((f) => f.properties.scalerank <= 4)
+    .map((f) => `${f.geometry.coordinates[0].toFixed(1)} ${f.geometry.coordinates[1].toFixed(1)}`.replace(/\.0\b/g, "")).join(" ");
+
   const ts = `// File generato da tools/geo-gen/gen.mjs: non modificare a mano (rilancia lo script).
 // Forme da Natural Earth ${NE_VERSION} (1:50m, dominio pubblico). Anelli "M lon lat l dlon dlat … z" in gradi.
 
@@ -186,6 +214,14 @@ export const RIVERS = ${JSON.stringify(rivers)};
 export const LAKES = ${JSON.stringify(lakes)};
 /** Ghiacci (Groenlandia; l'Antartide è tra i continenti). */
 export const ICE = ${JSON.stringify(iceD)};
+
+/** Terre a punti: righe da ${DOT_LAT0}° a ${-DOT_LAT0}° ogni ${DOT_STEP}°, round(360·cos(lat)) punti per riga; bit 1 = terra (base64). ${nDots} punti. */
+export const DOT_LAT0 = ${DOT_LAT0};
+export const DOT_STEP = ${DOT_STEP};
+export const LAND_DOTS = ${JSON.stringify(dots)};
+
+/** Città principali: "lon lat lon lat …". */
+export const CITIES = ${JSON.stringify(cities)};
 `;
   fs.mkdirSync(path.dirname(OUT), { recursive: true });
   fs.writeFileSync(OUT, ts);
@@ -193,6 +229,7 @@ export const ICE = ${JSON.stringify(iceD)};
   console.log(`Scritto ${path.relative(process.cwd(), OUT)}: ${size(ts)}`);
   for (const c of continents) console.log(`  ${c.name}: ${size(c.d)}`);
   console.log(`  paesi: ${size(JSON.stringify(countries))}`);
+  console.log(`  punti: ${nDots} (${size(dots)}), città: ${size(cities)}`);
   console.log(`  confini: ${size(borders)}, fiumi: ${size(rivers)}, laghi: ${size(lakes)}, ghiacci: ${size(iceD)}`);
 }
 main().catch((e) => { console.error(e); process.exit(1); });

@@ -54,6 +54,7 @@ const CONT_VIEW: Record<string, View> = {
   Europe: { lon: 14, lat: 50, zoom: 2 }, Asia: { lon: 92, lat: 35, zoom: 1.15 }, Africa: { lon: 18, lat: 3, zoom: 1.2 },
   "North America": { lon: -98, lat: 42, zoom: 1.2 }, "South America": { lon: -60, lat: -18, zoom: 1.3 }, Oceania: { lon: 140, lat: -25, zoom: 1.4 },
 };
+const RAD = Math.PI / 180;
 const reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 const clampLat = (x: number) => Math.max(-80, Math.min(80, x));
 const clampZ = (z: number) => Math.max(ZMIN, Math.min(ZMAX, z));
@@ -84,18 +85,23 @@ export function LeagueMap({ day }: { day?: number }) {
     if (c && cont && c.cont !== cont) setCont(c.cont);
     globe.current?.select(code);
   };
-  const toggle = (code: string) => choose(sel === code ? null : code);
   const pickCont = (key: string | null) => { setCont(key); setSel(null); if (key) globe.current?.cont(key); else globe.current?.home(); };
+  // prima si sceglie il continente: un tocco su un paese col globo "aperto" apre il suo continente
+  const toggle = (code: string) => {
+    const c = list.find((x) => x.code === code);
+    if (!cont && c) { pickCont(c.cont); return; }
+    choose(sel === code ? null : code);
+  };
+  const locked = filters.filter((f) => !f.n).map((f) => f.key);
 
   return (
     <Card title="Campionati nel mondo" cid="home.mappa">
       {failed && <p class="empty">Globo non disponibile senza connessione. Riprova più tardi.</p>}
       {geo && (
         <div class="cfilter" role="group" aria-label="Continenti">
-          <button type="button" class={cont === null ? "on" : ""} aria-pressed={cont === null} onClick={() => pickCont(null)}><span>Tutti</span></button>
           {filters.map((f) => (
             <button type="button" key={f.key} class={`${cont === f.key ? "on" : ""}${f.n ? "" : " locked"}`} aria-pressed={cont === f.key}
-              aria-label={f.n ? `${f.name}: ${f.n === 1 ? "1 campionato" : `${f.n} campionati`}` : `${f.name}: da sbloccare`} onClick={() => pickCont(f.key)}>
+              aria-label={f.n ? `${f.name}: ${f.n === 1 ? "1 campionato" : `${f.n} campionati`}` : `${f.name}: da sbloccare`} onClick={() => pickCont(cont === f.key ? null : f.key)}>
               <span>{!f.n && <Lock />}{f.name}{f.n > 0 && <b>{f.n}</b>}</span>
             </button>
           ))}
@@ -104,7 +110,7 @@ export function LeagueMap({ day }: { day?: number }) {
       <div class="globe-wrap">
         <div class="globe-stage">
           {!geo && !failed && <div class="globe-box" aria-busy="true" />}
-          {geo && <Globe geo={geo} list={list} sel={sel} cont={cont} today={today.byCountry} onPick={toggle} api={globe} />}
+          {geo && <Globe geo={geo} list={list} sel={sel} cont={cont} today={today.byCountry} locked={locked} onPick={toggle} onCont={pickCont} api={globe} />}
           {geo && (
             <div class="globe-ctl" role="group" aria-label="Comandi del globo">
               <button type="button" class="btn" aria-label="Avvicina" onClick={() => globe.current?.zoom(1.4)}>+</button>
@@ -117,12 +123,14 @@ export function LeagueMap({ day }: { day?: number }) {
         </div>
         {geo && (
           <div class="globe-side">
-            {fc && !fc.n
+            {!cont
+              ? <p class="lmap-pick"><b>Prima scegli un continente</b> <span>Toccalo sul globo o nei pulsanti qui sopra: si apriranno i suoi paesi e i campionati. Il lucchetto giallo indica i continenti da sbloccare.</span></p>
+              : fc && !fc.n
               ? <p class="globe-locked"><Lock /> <span><b>{fc.name}: da sbloccare.</b> Ancora nessun campionato di questo continente. Quando ne aggiungeremo uno, i suoi paesi si accenderanno qui.</span></p>
               : (
-                <div class="lmap-countries" role="group" aria-label="Paesi">
-                  {shown.map((c) => (
-                    <button type="button" key={c.code} class={c.code === sel ? "on" : ""} aria-pressed={c.code === sel} onClick={() => toggle(c.code)}>
+                <div class="lmap-countries explode" key={cont} role="group" aria-label={`Paesi: ${fc?.name ?? ""}`}>
+                  {shown.map((c, i) => (
+                    <button type="button" key={c.code} class={c.code === sel ? "on" : ""} style={{ "--i": i }} aria-pressed={c.code === sel} onClick={() => toggle(c.code)}>
                       <span><Flag country={c.code} size={14} />{c.name}{today.byCountry.get(c.code) ? <em class="today" title="Partite del giorno scelto">{today.byCountry.get(c.code)} {tag}</em> : <i>{c.leagues.length}</i>}</span>
                     </button>
                   ))}
@@ -130,7 +138,7 @@ export function LeagueMap({ day }: { day?: number }) {
               )}
             {picked
               ? <div class="lmap-leagues"><b>{picked.name}</b>{picked.leagues.map((l) => <a key={l.code} class="btn" href={href(["lega", l.code])}>{l.name}{today.byLeague.get(l.code) ? <small class="today">{today.byLeague.get(l.code)} {tag}</small> : null}</a>)}</div>
-              : !(fc && !fc.n) && <p class="muted lmap-hint">Gira il globo col dito e tocca un paese acceso per vedere i suoi campionati.{today.byCountry.size > 0 && ` I paesi con le luci più forti giocano ${d === now ? "oggi" : d === now + 1 ? "domani" : d === now - 1 ? "ieri" : "nel giorno scelto"}.`}</p>}
+              : cont && !(fc && !fc.n) && <p class="muted lmap-hint">Tocca un paese acceso, sul globo o qui sopra, per vedere i suoi campionati.{today.byCountry.size > 0 && ` I paesi con le luci più forti giocano ${d === now ? "oggi" : d === now + 1 ? "domani" : d === now - 1 ? "ieri" : "nel giorno scelto"}.`}</p>}
             <p class="note lmap-src">Forme: Natural Earth (dominio pubblico).</p>
           </div>
         )}
@@ -143,14 +151,38 @@ const Lock = () => (
   <svg class="lock" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="1.5" fill="currentColor" /><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.2" /></svg>
 );
 
-interface GlobeProps { geo: Geo; list: Item[]; sel: string | null; cont: string | null; today: Map<string, number>; onPick: (code: string) => void; api: { current: Api | null } }
+interface GlobeProps {
+  geo: Geo; list: Item[]; sel: string | null; cont: string | null; today: Map<string, number>; locked: string[];
+  onPick: (code: string) => void; onCont: (key: string) => void; api: { current: Api | null };
+}
 
-function Globe({ geo, list, sel, cont, today, onPick, api }: GlobeProps) {
+/** Lucchetto al neon giallo fluo, centrato in (x, y), alto circa 1,2·s. */
+function neonLock(ctx: CanvasRenderingContext2D, x: number, y: number, s: number, glow: number, light: boolean) {
+  const body = new Path2D(), shackle = new Path2D(), hole = new Path2D();
+  const w = s * 1.1, h = s * 0.8, top = y - s * 0.05, r = s * 0.16;
+  body.moveTo(x - w / 2 + r, top); body.arcTo(x + w / 2, top, x + w / 2, top + h, r); body.arcTo(x + w / 2, top + h, x - w / 2, top + h, r);
+  body.arcTo(x - w / 2, top + h, x - w / 2, top, r); body.arcTo(x - w / 2, top, x + w / 2, top, r); body.closePath();
+  const sr = s * 0.34;
+  shackle.moveTo(x - sr, top); shackle.lineTo(x - sr, top - s * 0.3); shackle.arc(x, top - s * 0.3, sr, Math.PI, 0); shackle.lineTo(x + sr, top);
+  hole.arc(x, top + h * 0.42, s * 0.09, 0, 7); hole.moveTo(x, top + h * 0.5); hole.lineTo(x, top + h * 0.74);
+  const tube = light ? "#c99700" : "#f6ff3b", core = light ? "#ffe45c" : "#fffde6";
+  ctx.save();
+  ctx.lineJoin = ctx.lineCap = "round";
+  ctx.shadowColor = light ? "rgba(201,151,0,.55)" : "rgba(238,255,0,.95)"; ctx.shadowBlur = glow;
+  ctx.fillStyle = light ? "rgba(255,214,0,.22)" : "rgba(230,255,0,.16)"; ctx.fill(body);
+  ctx.strokeStyle = tube; ctx.lineWidth = Math.max(2, s * 0.13);
+  ctx.stroke(shackle); ctx.stroke(body); ctx.lineWidth = Math.max(1.6, s * 0.09); ctx.stroke(hole);
+  ctx.shadowBlur = 0; ctx.strokeStyle = core; ctx.lineWidth = Math.max(0.8, s * 0.045);
+  ctx.stroke(shackle); ctx.stroke(body); ctx.stroke(hole);
+  ctx.restore();
+}
+
+function Globe({ geo, list, sel, cont, today, locked, onPick, onCont, api }: GlobeProps) {
   const cv = useRef<HTMLCanvasElement>(null);
-  const live = useRef({ sel, list, onPick, cont, today });
-  live.current = { sel, list, onPick, cont, today };
+  const live = useRef({ sel, list, onPick, cont, today, locked, onCont });
+  live.current = { sel, list, onPick, cont, today, locked, onCont };
   const kick = useRef<() => void>(() => {});
-  useEffect(() => kick.current(), [sel, cont, list, today]);
+  useEffect(() => kick.current(), [sel, cont, list, today, locked]);
 
   useEffect(() => {
     const canvas = cv.current!;
@@ -160,6 +192,8 @@ function Globe({ geo, list, sel, cont, today, onPick, api }: GlobeProps) {
     const countries = new Map<string, { rings: Ring[]; lon: number; lat: number }>(
       Object.entries(geo.COUNTRIES).map(([k, c]) => [k, { rings: parseRings(c.d), lon: c.lon, lat: c.lat }]));
     const borders = parseRings(geo.BORDERS), rivers = parseRings(geo.RIVERS), lakes = parseRings(geo.LAKES), ice = parseRings(geo.ICE);
+    const landDots = decodeDots(geo.LAND_DOTS, geo.DOT_LAT0, geo.DOT_STEP);
+    const cities = Float64Array.from(geo.CITIES.split(" ").map(Number));
     const graticule: Ring[] = [];
     for (let lon = -180; lon < 180; lon += 15) { const r = new Float64Array(2 * 35); for (let i = 0; i < 35; i++) { r[2 * i] = lon; r[2 * i + 1] = -85 + i * 5; } graticule.push(r); }
     for (let lat = -75; lat <= 75; lat += 15) { const r = new Float64Array(2 * 73); for (let i = 0; i < 73; i++) { r[2 * i] = -180 + i * 5; r[2 * i + 1] = lat; } graticule.push(r); }
@@ -173,6 +207,9 @@ function Globe({ geo, list, sel, cont, today, onPick, api }: GlobeProps) {
     const t0 = performance.now(); let last = t0;
     let pal: Palette = paletteFor(canvas);
     const shapes = new Map<string, Path2D>();
+    const contShapes = new Map<string, Path2D>();
+    let lockHits: { key: string; x: number; y: number; r: number }[] = [];
+    let shownCont: string | null = null, burstAt = -1e9; // "esplosione" quando si apre un continente
 
     const resize = () => {
       const w = canvas.parentElement!.clientWidth;
@@ -246,8 +283,31 @@ function Globe({ geo, list, sel, cont, today, onPick, api }: GlobeProps) {
         ctx.fillStyle = isIce ? pal.ice : on ? pal.landOn : pal.land;
         ctx.fill(p);
         glowStroke(p, on ? pal.coastOn : pal.coast, pal.coastW, on ? pal.coastGlow + 3 : pal.coastGlow);
+        contShapes.set(k.key, p);
       }
       const iceP = poly(ice); ctx.fillStyle = pal.ice; ctx.fill(iceP); glowStroke(iceP, pal.coast, pal.coastW * 0.8, 0);
+      // terre a punti
+      if (pal.dots) {
+        const sz = Math.max(1, Math.min(3, R / 200));
+        ctx.fillStyle = pal.dots;
+        for (let i = 0; i < landDots.length; i += 2) {
+          const q = rot(landDots[i], landDots[i + 1]);
+          if (q[2] < 0.02) continue;
+          ctx.globalAlpha = 0.3 + 0.7 * q[2];
+          ctx.fillRect(c + R * q[0] - sz / 2, c - R * q[1] - sz / 2, sz, sz);
+        }
+        ctx.globalAlpha = 1;
+      }
+      // punti agli incroci del reticolo
+      if (pal.gridDots) {
+        ctx.fillStyle = pal.gridDots;
+        for (let lon = -180; lon < 180; lon += 15) for (let lat = -75; lat <= 75; lat += 15) {
+          const q = rot(lon, lat);
+          if (q[2] < 0.05) continue;
+          ctx.globalAlpha = 0.25 + 0.6 * q[2]; ctx.beginPath(); ctx.arc(c + R * q[0], c - R * q[1], 1.4, 0, 7); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+      }
       ctx.fillStyle = pal.lake; ctx.fill(poly(lakes));
       ctx.globalAlpha = pal.riverA; ctx.strokeStyle = pal.river; ctx.lineWidth = 0.7; ctx.stroke(line(rivers)); ctx.globalAlpha = 1;
       ctx.globalAlpha = pal.borderA; ctx.strokeStyle = pal.border; ctx.lineWidth = 0.6; ctx.stroke(line(borders)); ctx.globalAlpha = 1;
@@ -257,8 +317,9 @@ function Globe({ geo, list, sel, cont, today, onPick, api }: GlobeProps) {
       for (const { code } of lst) {
         const p = poly(countries.get(code)!.rings);
         shapes.set(code, p);
-        ctx.globalAlpha = code === chosen ? 1 : 0.85;
-        ctx.fillStyle = pal.hot; ctx.fill(p); ctx.globalAlpha = 1;
+        ctx.globalAlpha = code === chosen ? 1 : 0.88;
+        ctx.shadowColor = pal.hot; ctx.shadowBlur = code === chosen ? 22 : 12; // bagliore
+        ctx.fillStyle = pal.hot; ctx.fill(p); ctx.shadowBlur = 0; ctx.globalAlpha = 1;
         glowStroke(p, code === chosen ? pal.hotEdgeOn : pal.hotEdge, code === chosen ? 1.5 : 0.8, code === chosen ? 6 : 3);
       }
       // notte: la parte della Terra senza Sole adesso, con il crepuscolo sfumato (quindici calotte una dentro l'altra, un grado di differenza)
@@ -274,21 +335,60 @@ function Globe({ geo, list, sel, cont, today, onPick, api }: GlobeProps) {
         p.closePath();
         ctx.fill(p);
       }
-      // volume: luce in alto a sinistra, ombra sul bordo
-      const shade = ctx.createRadialGradient(c - R * 0.38, c - R * 0.42, R * 0.02, c, c, R * 1.02);
-      shade.addColorStop(0, pal.spec); shade.addColorStop(0.5, "rgba(255,255,255,0)"); shade.addColorStop(0.82, "rgba(0,0,0,0.12)"); shade.addColorStop(1, pal.rim);
-      ctx.fillStyle = shade; ctx.fillRect(c - R, c - R, 2 * R, 2 * R);
+      // luci delle città: piene dove è notte, deboli di giorno
+      if (pal.city) {
+        const sl = Math.sin(sun[1] * RAD), cl = Math.cos(sun[1] * RAD);
+        const big = Math.max(1, Math.min(2.2, R / 230));
+        ctx.fillStyle = pal.city;
+        for (let i = 0; i < cities.length; i += 2) {
+          const q = rot(cities[i], cities[i + 1]);
+          if (q[2] < 0.03) continue;
+          const la = cities[i + 1] * RAD, sunUp = Math.sin(la) * sl + Math.cos(la) * cl * Math.cos((cities[i] - sun[0]) * RAD);
+          const night = Math.max(0, Math.min(1, (0.06 - sunUp) / 0.14));
+          const a = (pal.cityDay + (1 - pal.cityDay) * night) * Math.min(1, q[2] * 2.5);
+          const x = c + R * q[0], y = c - R * q[1];
+          if (night > 0.3) { ctx.globalAlpha = a * 0.22; ctx.beginPath(); ctx.arc(x, y, 3.2 * big, 0, 7); ctx.fill(); }
+          ctx.globalAlpha = a; ctx.fillRect(x - big * 0.6, y - big * 0.6, big * 1.2, big * 1.2);
+        }
+        ctx.globalAlpha = 1;
+      }
+      // luce del Sole: riflesso sul mare dove il Sole è alto, ombra sul bordo dalla parte opposta
+      const sv = rot(sun[0], sun[1]);
+      const sx = c + R * sv[0] * (sv[2] >= 0 ? 1 : 1 / Math.max(1e-6, Math.hypot(sv[0], sv[1]))), sy = c - R * sv[1] * (sv[2] >= 0 ? 1 : 1 / Math.max(1e-6, Math.hypot(sv[0], sv[1])));
+      const lit = ctx.createRadialGradient(sx, sy, 0, sx, sy, R * 1.6);
+      lit.addColorStop(0, pal.spec); lit.addColorStop(0.35, "rgba(255,255,255,0)"); lit.addColorStop(0.75, "rgba(0,0,0,0.08)"); lit.addColorStop(1, pal.rim);
+      ctx.fillStyle = lit; ctx.fillRect(c - R, c - R, 2 * R, 2 * R);
+      if (sv[2] > 0) { // scintillio del Sole sull'acqua
+        const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, R * 0.18);
+        g.addColorStop(0, `rgba(255,255,255,${(0.28 * sv[2]).toFixed(3)})`); g.addColorStop(1, "rgba(255,255,255,0)");
+        ctx.globalCompositeOperation = "lighter"; ctx.fillStyle = g; ctx.fillRect(sx - R * 0.2, sy - R * 0.2, R * 0.4, R * 0.4); ctx.globalCompositeOperation = "source-over";
+      }
+      const edge = ctx.createRadialGradient(c, c, R * 0.7, c, c, R);
+      edge.addColorStop(0, "rgba(0,0,0,0)"); edge.addColorStop(1, pal.rim);
+      ctx.fillStyle = edge; ctx.fillRect(c - R, c - R, 2 * R, 2 * R);
       ctx.restore();
-      // bordo luminoso dell'atmosfera
-      ctx.strokeStyle = pal.limb; ctx.lineWidth = 1.2; ctx.globalAlpha = 0.8; ctx.beginPath(); ctx.arc(c, c, R, 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
+      // bordo luminoso dell'atmosfera (luce di contorno)
+      ctx.strokeStyle = pal.limb;
+      if (pal.limbGlow) { ctx.globalAlpha = 0.18; ctx.lineWidth = pal.limbW + pal.limbGlow; ctx.beginPath(); ctx.arc(c, c, R, 0, 7); ctx.stroke(); ctx.globalAlpha = 0.35; ctx.lineWidth = pal.limbW + pal.limbGlow / 2.5; ctx.stroke(); }
+      ctx.globalAlpha = 0.9; ctx.lineWidth = pal.limbW; ctx.beginPath(); ctx.arc(c, c, R, 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
 
       // luci sui paesi: più forti (con un'onda che si allarga) dove si gioca oggi
       const tday = live.current.today;
       const pulse = reduced() ? 0.5 : (Math.sin((now - t0) / 450) + 1) / 2;
-      for (const { code } of lst) {
+      if (chosenCont !== shownCont) { shownCont = chosenCont; burstAt = chosenCont && !reduced() ? now : -1e9; }
+      const bt = (now - burstAt) / 1400; // esplosione: 1,4 secondi dopo la scelta del continente
+      for (const { code, cont: cc } of lst) {
         const cn = countries.get(code)!, q = rot(cn.lon, cn.lat);
         if (q[2] < 0.05) continue;
         const x = c + R * q[0], y = c - R * q[1], on = code === chosen, live_ = (tday.get(code) ?? 0) > 0;
+        if (bt < 1 && cc === chosenCont) { // anelli che si aprono dal paese
+          for (const d of [0, 0.22]) {
+            const t = (bt - d) / (1 - d); if (t <= 0) continue;
+            const e = 1 - (1 - t) ** 3;
+            ctx.globalAlpha = (1 - t) * q[2]; ctx.strokeStyle = d ? pal.hotEdgeOn : pal.hot; ctx.lineWidth = 2.5 * (1 - t) + 0.5;
+            ctx.beginPath(); ctx.arc(x, y, 4 + e * 44, 0, 7); ctx.stroke();
+          }
+        }
         if (live_ && !reduced()) {
           const w = ((now - t0) / 1600) % 1; // onda: 1,6 secondi
           ctx.globalAlpha = (1 - w) * 0.9 * q[2]; ctx.strokeStyle = pal.hot; ctx.lineWidth = 2;
@@ -300,6 +400,24 @@ function Globe({ geo, list, sel, cont, today, onPick, api }: GlobeProps) {
         ctx.fillStyle = on ? pal.hotEdgeOn : pal.dot; ctx.beginPath(); ctx.arc(x, y, on ? 4 : 2.6, 0, 7); ctx.fill();
       }
       ctx.globalAlpha = 1;
+      // lucchetti al neon sui continenti ancora da sbloccare
+      const lk = live.current.locked, light = !pal.stars;
+      const flick = reduced() ? 1 : 0.82 + 0.18 * Math.sin((now - t0) / 620) + (Math.sin((now - t0) / 97) > 0.985 ? -0.35 : 0);
+      lockHits = [];
+      const lockAt = new Map<string, number>();
+      for (const k of continents) {
+        if (!lk.includes(k.key)) continue;
+        const q = rot(k.lon, k.lat);
+        if (q[2] < 0.25) continue;
+        const on = chosenCont === k.key;
+        const s = Math.min(46, (on ? 30 : 20) * Math.max(0.9, Math.min(1.6, v.zoom)) * (0.55 + 0.45 * q[2]));
+        const x = c + R * q[0], y = c - R * q[1] - s * 0.35;
+        ctx.globalAlpha = Math.min(1, (q[2] - 0.25) * 4);
+        neonLock(ctx, x, y, s, (on ? 26 : 16) * flick, light);
+        lockHits.push({ key: k.key, x: x * dpr, y: y * dpr, r: Math.max(22, s) * dpr });
+        lockAt.set(k.key, s);
+      }
+      ctx.globalAlpha = 1;
       if (v.zoom < 1.9) {
         ctx.font = `600 ${Math.round(11 + v.zoom * 2)}px ${pal.font}`; ctx.textAlign = "center"; ctx.fillStyle = pal.label;
         for (const k of continents) {
@@ -307,7 +425,8 @@ function Globe({ geo, list, sel, cont, today, onPick, api }: GlobeProps) {
           const q = rot(k.lon, k.lat);
           if (q[2] < 0.55) continue;
           ctx.globalAlpha = Math.min(1, (q[2] - 0.55) * 4);
-          ctx.fillText(k.name.toUpperCase(), c + R * q[0], c - R * q[1]);
+          const ls = lockAt.get(k.key);
+          ctx.fillText(k.name.toUpperCase(), c + R * q[0], c - R * q[1] + (ls ? ls * 0.95 + 6 : 0));
         }
         ctx.globalAlpha = 1;
       }
@@ -363,7 +482,9 @@ function Globe({ geo, list, sel, cont, today, onPick, api }: GlobeProps) {
       lastUser = performance.now();
       if (pointers.size > 0 || moved > 6) return;
       const r = canvas.getBoundingClientRect(), x = (e.clientX - r.left) * dpr, y = (e.clientY - r.top) * dpr;
+      for (const h of lockHits) if (Math.hypot(h.x - x, h.y - y) <= h.r) { if (h.key !== live.current.cont) live.current.onCont(h.key); return; }
       for (const [code, p] of shapes) if (ctx.isPointInPath(p, x, y)) { live.current.onPick(code); return; }
+      for (const [key, p] of contShapes) if (key !== "Antarctica" && key !== live.current.cont && ctx.isPointInPath(p, x, y)) { live.current.onCont(key); return; }
     };
     const cancel = (e: PointerEvent) => { pointers.delete(e.pointerId); };
     const wheel = (e: WheelEvent) => {
@@ -433,4 +554,15 @@ function Globe({ geo, list, sel, cont, today, onPick, api }: GlobeProps) {
       data-sel={sel ?? ""}
     />
   );
+}
+
+/** Terre a punti: dai bit (base64) alle coppie lon, lat. Stesse righe del generatore (tools/geo-gen/gen.mjs). */
+export function decodeDots(b64: string, lat0: number, step: number): Float64Array {
+  const bin = atob(b64), out: number[] = [];
+  let k = 0;
+  for (let lat = lat0; lat <= -lat0 + 1e-9; lat += step) {
+    const n = Math.max(1, Math.round(360 * Math.cos(lat * RAD)));
+    for (let i = 0; i < n; i++, k++) if (bin.charCodeAt(k >> 3) & (1 << (k & 7))) out.push(-180 + ((i + 0.5) * 360) / n, lat);
+  }
+  return Float64Array.from(out);
 }
