@@ -1,12 +1,13 @@
-// Genera le forme della mappa dei campionati: app/src/data/geo/mappa.ts
+// Genera le forme del globo dei campionati: app/src/data/geo/mappa.ts
 //
 // Fonte: Natural Earth 1:50m "admin 0 map units" (dominio pubblico, https://www.naturalearthdata.com),
 // versione fissata qui sotto, così il risultato è sempre lo stesso.
 //
 // Cosa fa:
-// 1. unisce i paesi per continente (Russia divisa agli Urali, 60° E: a ovest Europa, a est Asia);
-// 2. proietta con Equal Earth (aree giuste, forme naturali) su una larghezza di 1000 unità;
-// 3. semplifica (Douglas-Peucker), toglie le isole minuscole e scrive percorsi SVG con coordinate relative a 1 decimale;
+// 1. unisce i paesi per continente (Russia divisa agli Urali, 60° E: a ovest Europa, a est Asia; Antartide più grezza);
+// 2. semplifica (Douglas-Peucker, in gradi), toglie le isole minuscole e scrive gli anelli come testo compatto
+//    "M lon lat l dlon dlat … z" (gradi, latitudine positiva a nord, coordinate relative a 1 decimale = circa 11 km);
+// 3. l'app li proietta da sola sul globo (proiezione ortografica, ui/sections/globe.ts);
 // 4. a parte, la forma di ogni paese che ha (o può avere) un campionato, con i codici usati dall'app (ITA, ENG, GER…).
 //
 // Uso (dalla cartella tools/geo-gen):
@@ -38,21 +39,10 @@ const CONTINENTS = {
   "North America": ["Nord America", -100, 45],
   "South America": ["Sud America", -60, -15],
   "Oceania": ["Oceania", 134, -25],
+  "Antarctica": ["Antartide", 0, -82],
 };
-const SOUTH_LIMIT = -58; // niente Antartide
 const URALS = 60;
 
-// ---------- Proiezione Equal Earth ----------
-const A1 = 1.340264, A2 = -0.081106, A3 = 0.000893, A4 = 0.003796, M = Math.sqrt(3) / 2;
-const XMAX = (2 * Math.sqrt(3) * Math.PI) / (3 * A1);
-const K = 500 / XMAX;
-function project([lon, lat]) {
-  const l = (lon * Math.PI) / 180, p = (Math.max(lat, SOUTH_LIMIT) * Math.PI) / 180;
-  const t = Math.asin(M * Math.sin(p)), t2 = t * t, t6 = t2 * t2 * t2;
-  const x = (2 * Math.sqrt(3) * l * Math.cos(t)) / (3 * (A1 + 3 * A2 * t2 + t6 * (7 * A3 + 9 * A4 * t2)));
-  const y = t * (A1 + A2 * t2 + t6 * (A3 + A4 * t2));
-  return [x * K, -y * K];
-}
 
 // ---------- Semplificazione ----------
 function dp(pts, tol) {
@@ -79,7 +69,7 @@ function toPath(multi, tol, minArea) {
   let out = "";
   for (const poly of multi) {
     poly.forEach((ring, k) => {
-      let pts = ring.map(project);
+      let pts = ring;
       if (area(pts) < (k === 0 ? minArea : minArea * 2)) return;
       // anello chiuso: lo divido nel punto più lontano dall'inizio e semplifico le due metà
       let far = 0, fd = -1;
@@ -127,8 +117,7 @@ async function main() {
   const continents = [];
   for (const [k, [name, lon, lat]] of Object.entries(CONTINENTS)) {
     const merged = pc.union(...parts[k]);
-    const [x, y] = project([lon, lat]);
-    continents.push({ key: k, name, d: toPath(merged, k === "Europe" ? 0.25 : 0.45, k === "Europe" ? 0.4 : 1.5), x: +x.toFixed(1), y: +y.toFixed(1) });
+    continents.push({ key: k, name, d: toPath(merged, k === "Europe" ? 0.08 : k === "Antarctica" ? 0.5 : 0.2, k === "Europe" ? 0.03 : k === "Antarctica" ? 2 : 0.3), lon, lat });
   }
 
   // 2. paesi con campionato
@@ -138,30 +127,23 @@ async function main() {
     if (fs_.some((f) => !f)) throw new Error(`Paese non trovato: ${gu}`);
     // solo la parte europea / vicina (niente territori d'oltremare)
     const g = pc.intersection(pc.union(...fs_.map((f) => asMulti(f.geometry))), [[[[-32, 25], [60, 25], [60, 82], [-32, 82], [-32, 25]]]]);
-    countries[code] = { name, d: toPath(g, 0.18, 0.15) };
+    // punto verso cui girare il globo: baricentro del pezzo più grande
+    const big = g.map((poly) => poly[0]).sort((a, b) => area(b) - area(a))[0];
+    let cx = 0, cy = 0, a = 0;
+    for (let i = 0, j = big.length - 1; i < big.length; j = i++) {
+      const f = big[j][0] * big[i][1] - big[i][0] * big[j][1];
+      a += f; cx += (big[j][0] + big[i][0]) * f; cy += (big[j][1] + big[i][1]) * f;
+    }
+    countries[code] = { name, d: toPath(g, 0.05, 0.01), lon: +(cx / (3 * a)).toFixed(1), lat: +(cy / (3 * a)).toFixed(1) };
   }
 
-  // 3. viste (riquadri in unità proiettate)
-  const bb = (w, s, e, n) => {
-    const ps = [];
-    for (let lon = w; lon <= e; lon += 1) for (const lat of [s, n]) ps.push(project([lon, lat]));
-    for (let lat = s; lat <= n; lat += 1) for (const lon of [w, e]) ps.push(project([lon, lat]));
-    const xs = ps.map((p) => p[0]), ys = ps.map((p) => p[1]);
-    const x0 = Math.min(...xs), y0 = Math.min(...ys);
-    return [+x0.toFixed(1), +y0.toFixed(1), +(Math.max(...xs) - x0).toFixed(1), +(Math.max(...ys) - y0).toFixed(1)];
-  };
-  const world = bb(-180, SOUTH_LIMIT, 180, 84);
-  const europe = bb(-11, 34, 46, 71.5);
-
   const ts = `// File generato da tools/geo-gen/gen.mjs: non modificare a mano (rilancia lo script).
-// Forme da Natural Earth ${NE_VERSION} (1:50m, dominio pubblico), proiezione Equal Earth, larghezza del mondo 1000.
+// Forme da Natural Earth ${NE_VERSION} (1:50m, dominio pubblico). Anelli "M lon lat l dlon dlat … z" in gradi.
 
-export interface ContinentShape { key: string; name: string; d: string; x: number; y: number }
-export interface CountryShape { name: string; d: string }
-
-/** Riquadri [x, y, larghezza, altezza] per il viewBox. */
-export const VIEW_WORLD = ${JSON.stringify(world)} as const;
-export const VIEW_EUROPE = ${JSON.stringify(europe)} as const;
+/** lon, lat: dove scrivere il nome del continente. */
+export interface ContinentShape { key: string; name: string; d: string; lon: number; lat: number }
+/** lon, lat: centro del paese (verso cui gira il globo quando lo scegli). */
+export interface CountryShape { name: string; d: string; lon: number; lat: number }
 
 export const CONTINENTS: ContinentShape[] = ${JSON.stringify(continents, null, 1)};
 

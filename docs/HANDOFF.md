@@ -1,6 +1,6 @@
 # Passaggio di consegne · Trading Analytics
 
-Aggiornato al 10 dicembre 2026, versione **1.16**. Da leggere all'inizio di una nuova sessione, insieme a [`CLAUDE.md`](../CLAUDE.md).
+Aggiornato al 10 dicembre 2026, versione **1.17**. Da leggere all'inizio di una nuova sessione, insieme a [`CLAUDE.md`](../CLAUDE.md).
 
 ## Come ripartire (messaggio da incollare in una nuova sessione)
 
@@ -39,6 +39,7 @@ Aggiornato al 10 dicembre 2026, versione **1.16**. Da leggere all'inizio di una 
 | 1.14 | schedina con le sole quote inserite e riepilogo da bookmaker; testi di tutta l'app riscritti secondo `docs/TONO.md` |
 | 1.15 | Area creatore (`#/creatore`) solo per il proprietario (tabella `ta_admins`): abbonati, incassi, nuovi e persi, pagamenti da recuperare, conti con tasse stimate, clienti; per ora con dati di prova |
 | 1.16 | Mappa dei campionati in fondo alla pagina Partite (forme Natural Earth generate da `tools/geo-gen/gen.mjs`), vista Europa o Mondo, tocco su un paese per i suoi campionati |
+| 1.17 | Globo 3D dei campionati al posto della mappa piatta: gira da solo, si gira col dito, zoom, tocco su un paese per girarlo verso di te e vedere i campionati |
 
 ## Decisioni già prese dal proprietario
 - **Come parla l'app** (dicembre 2026): sportivo o professionale, pochi commenti, prima il numero ("La probabilità dell'Over 2,5 è del 58%"), niente frasi come "entra tutta", linguaggio anche per i più giovani. Regole e parole in [`docs/TONO.md`](TONO.md): ogni testo nuovo le segue.

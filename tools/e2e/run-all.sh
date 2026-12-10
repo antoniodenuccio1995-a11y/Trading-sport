@@ -33,7 +33,7 @@ run e2e/fulvio.js                    # Fulvio: giri, striscia, pannello, trascin
 run e2e/parere.js                    # il parere da solo all'apertura di una scheda, interruttore
 run e2e/schedina.js                  # schedina: + dalla partita, conto, valore e statistiche per scelta, a mano
 run e2e/personalizza.js              # sezioni nascoste: occhio barrato, Annulla, riga in fondo, Impostazioni, colonne della lista
-run e2e/mappa.js "$REPO/app/dist"   # mappa dei campionati: paesi colorati, tocco, Europa/Mondo, sito e file unico
+run e2e/mappa.js "$REPO/app/dist"   # globo dei campionati: rotazione, tocco, trascinamento, zoom, sito e file unico
 run e2e/creator.js                   # area creatore: numeri del mese, pareggio, da fare, grafico, conti, clienti (telefono)
 DESKTOP=1 run e2e/creator.js         # … e computer
 ADMIN=0 run e2e/creator.js           # account che non è il creatore: pagina riservata, niente voce di menu
