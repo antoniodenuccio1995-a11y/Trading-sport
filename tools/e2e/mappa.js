@@ -1,5 +1,5 @@
-// Globo dei campionati (pagina Partite): forme caricate a parte, gira da solo, si ferma sul paese scelto, tocco sul nome
-// e sul globo, trascinamento, zoom, "Torna sull'Europa", link al campionato, sezione nascondibile;
+// Globo dei campionati (pagina Partite): forme caricate a parte, gira da solo, filtri per continente (Asia da sbloccare),
+// si ferma sul paese scelto, tocco sul nome e sul globo, trascinamento, rotellina, zoom, "Torna sull'Europa", link al campionato, sezione nascondibile;
 // sito (forme in un file a parte) e file unico (tutto incorporato), telefono e computer, nessuno scorrimento orizzontale.
 // Uso: node e2e/mappa.js <cartella dist>   (dalla cartella di lavoro, come gli altri script)
 const { chromium, devices } = require('playwright');
@@ -46,7 +46,7 @@ fs.mkdirSync(SHOTS, { recursive: true });
     await cv.waitFor({ timeout: 20000 });
     await sec.scrollIntoViewIfNeeded();
     await page.waitForTimeout(600);
-    o.nomi = await sec.locator('.lmap-countries .chip').allInnerTexts();
+    o.nomi = (await sec.locator('.lmap-countries button').allTextContents()).map((t) => t.replace(/\d+$/, '').trim());
     check(tag, 'Italia tra i paesi', o.nomi.includes('Italia'));
     const box = await cv.boundingBox();
     o.globoPx = `${Math.round(box.width)}×${Math.round(box.height)}`;
@@ -57,8 +57,19 @@ fs.mkdirSync(SHOTS, { recursive: true });
     check(tag, 'il globo gira da solo', a !== b);
     await sec.screenshot({ path: `${SHOTS}/globo-${tag}-1.png` });
 
+    // filtri per continente: Europa con i campionati, Asia da sbloccare
+    o.filtri = await sec.locator('.cfilter button').allInnerTexts();
+    check(tag, 'filtri: Tutti + 6 continenti', o.filtri.length === 7);
+    await sec.locator('.cfilter button', { hasText: 'Asia' }).click();
+    check(tag, 'Asia da sbloccare', await sec.locator('.globe-locked').count() === 1 && await sec.locator('.lmap-countries').count() === 0);
+    await page.waitForTimeout(1800);
+    await sec.screenshot({ path: `${SHOTS}/globo-${tag}-asia.png` });
+    await sec.locator('.cfilter button', { hasText: 'Europa' }).click();
+    check(tag, 'Europa mostra i suoi paesi', await sec.locator('.lmap-countries button').count() === o.nomi.length);
+    await sec.locator('.cfilter button', { hasText: 'Tutti' }).click();
+
     // nome del paese: il globo si gira verso l'Italia e compaiono i campionati
-    await sec.locator('.lmap-countries .chip', { hasText: 'Italia' }).click();
+    await sec.locator('.lmap-countries button', { hasText: 'Italia' }).click();
     o.campionatiItalia = await sec.locator('.lmap-leagues a').allInnerTexts();
     check(tag, 'tocco sul nome mostra i campionati', o.campionatiItalia.length > 0);
     await page.waitForTimeout(2200);
@@ -69,7 +80,7 @@ fs.mkdirSync(SHOTS, { recursive: true });
     check(tag, 'col paese scelto il globo sta fermo', c1 === c2);
     await sec.screenshot({ path: `${SHOTS}/globo-${tag}-italia.png` });
     // chiudo dal nome e tocco il centro del globo (dove ora c'è l'Italia)
-    await sec.locator('.lmap-countries .chip', { hasText: 'Italia' }).click();
+    await sec.locator('.lmap-countries button', { hasText: 'Italia' }).click();
     check(tag, 'secondo tocco chiude', await sec.locator('.lmap-leagues').count() === 0);
     await cv.click({ position: { x: box.width / 2, y: box.height / 2 } });
     check(tag, 'tocco sul globo sceglie il paese', await cv.getAttribute('data-sel') === 'ITA' && await sec.locator('.lmap-leagues a').count() > 0);
@@ -80,10 +91,18 @@ fs.mkdirSync(SHOTS, { recursive: true });
     await page.waitForTimeout(1500);
     const d1 = await snap();
     if (!tag.endsWith('mob')) {
+      // rotellina: avvicina il globo e non fa scorrere la pagina
+      const y0 = await page.evaluate(() => scrollY);
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.wheel(0, -400); await page.waitForTimeout(150);
+      check(tag, 'rotellina: il globo cambia', d1 !== await snap());
+      check(tag, 'rotellina: la pagina non scorre', await page.evaluate(() => scrollY) === y0);
+      await page.mouse.wheel(0, 400); await page.waitForTimeout(150);
+      const d1b = await snap();
       await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
       await page.mouse.down(); await page.mouse.move(box.x + box.width / 2 - 120, box.y + box.height / 2 + 30, { steps: 8 }); await page.mouse.up();
       await page.waitForTimeout(100);
-      check(tag, 'trascinando il globo gira', d1 !== await snap());
+      check(tag, 'trascinando il globo gira', d1b !== await snap());
     }
     await sec.screenshot({ path: `${SHOTS}/globo-${tag}-lontano.png` });
     await sec.locator('.globe-ctl button[aria-label="Torna sull\'Europa"]').click();
@@ -92,7 +111,7 @@ fs.mkdirSync(SHOTS, { recursive: true });
     check(tag, 'nessuno scorrimento orizzontale', o.overflow <= 0);
 
     // link al campionato
-    await sec.locator('.lmap-countries .chip', { hasText: 'Italia' }).click();
+    await sec.locator('.lmap-countries button', { hasText: 'Italia' }).click();
     await sec.locator('.lmap-leagues a').first().click();
     await page.waitForSelector('table.t tbody tr', { timeout: 20000 });
     o.dopoLink = await page.evaluate(() => location.hash);

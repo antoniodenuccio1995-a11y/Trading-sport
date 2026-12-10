@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { CONTINENTS, COUNTRIES } from "../src/data/geo/mappa";
+import { BORDERS, CONTINENTS, COUNTRIES, ICE, LAKES, RIVERS } from "../src/data/geo/mappa";
 import { clipRing, parseRings, rotator, shortest, unproject } from "../src/ui/sections/globe";
-import { countriesOnMap } from "../src/ui/sections/LeagueMap";
+import { continentFilters, countriesOnMap } from "../src/ui/sections/LeagueMap";
 import type { League } from "../src/data/types";
 
 const lg = (code: string, country: string, countryName: string): League => ({ code, name: code, country, countryName, tier: 1, sort: 0 });
@@ -15,6 +15,18 @@ describe("forme del globo", () => {
       expect(pts.length).toBeGreaterThan(30);
       expect(pts.every(([x, y]) => x >= -180.05 && x <= 180.05 && y >= -90.05 && y <= 90.05)).toBe(true);
     }
+  });
+  it("dettagli: confini, fiumi, laghi e ghiacci con coordinate valide", () => {
+    for (const d of [BORDERS, RIVERS, LAKES, ICE]) {
+      const pts = all(d);
+      expect(pts.length).toBeGreaterThan(20);
+      expect(pts.every(([x, y]) => x >= -180.05 && x <= 180.05 && y >= -90.05 && y <= 90.05)).toBe(true);
+    }
+    // la Groenlandia (ghiaccio) sta tra 60° e 84° N
+    expect(all(ICE).every(([, y]) => y > 58 && y < 84)).toBe(true);
+  });
+  it("continente di ogni paese (Turchia e Azerbaigian con l'Europa, come in UEFA)", () => {
+    for (const [k, c] of Object.entries(COUNTRIES)) expect(c.cont, k).toBe("Europe");
   });
   it("i paesi stanno dove devono (centro e confini)", () => {
     // centri attesi (circa): lon, lat
@@ -68,6 +80,13 @@ describe("conti del globo", () => {
   });
   it("raggruppa i campionati per paese e salta quelli senza forma (Champions League)", () => {
     const list = countriesOnMap([lg("I1", "ITA", "Italia"), lg("I2", "ITA", "Italia"), lg("CL", "UEFA", "Europa"), lg("E0", "ENG", "Inghilterra")], COUNTRIES);
-    expect(list.map((c) => [c.code, c.leagues.map((l) => l.code)])).toEqual([["ITA", ["I1", "I2"]], ["ENG", ["E0"]]]);
+    expect(list.map((c) => [c.code, c.cont, c.leagues.map((l) => l.code)])).toEqual([["ITA", "Europe", ["I1", "I2"]], ["ENG", "Europe", ["E0"]]]);
+  });
+  it("filtri per continente: conta i campionati, gli altri sono da sbloccare, niente Antartide", () => {
+    const list = countriesOnMap([lg("I1", "ITA", "Italia"), lg("I2", "ITA", "Italia"), lg("E0", "ENG", "Inghilterra")], COUNTRIES);
+    const f = continentFilters(CONTINENTS, list);
+    expect(f.map((x) => x.key)).not.toContain("Antarctica");
+    expect(f.find((x) => x.key === "Europe")!.n).toBe(3);
+    expect(f.filter((x) => x.n === 0).map((x) => x.name)).toEqual(["Asia", "Africa", "Nord America", "Sud America", "Oceania"]);
   });
 });
