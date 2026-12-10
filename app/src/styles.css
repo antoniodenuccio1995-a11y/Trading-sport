@@ -1043,21 +1043,44 @@ a.mrow:hover { color: inherit; }
 .allmk .mk-msg { position: sticky; bottom: calc(12px + env(safe-area-inset-bottom)); z-index: 6; margin: 10px 0 0; background: var(--surface-solid); box-shadow: var(--shadow); }
 .allmk .slipbar { margin: 0 0 10px; }
 
-/* Mappa dei campionati (Home) */
-.lmap, .lmap-box { display: block; width: 100%; max-width: 680px; height: auto; border-radius: 10px; background: var(--surface-2); }
-.lmap-box { aspect-ratio: 145 / 103; }
-.lmap .ct { fill: var(--line-2); }
-.lmap .ct1, .lmap .ct3 { fill: color-mix(in srgb, var(--line-2) 80%, var(--surface-2)); }
-.lmap .ct2, .lmap .ct5 { fill: color-mix(in srgb, var(--line-2) 65%, var(--surface-2)); }
-.lmap .cn { fill: var(--accent); fill-opacity: .72; stroke: var(--surface-2); stroke-width: 1px; vector-effect: non-scaling-stroke; cursor: pointer; transition: fill-opacity .15s; }
-.lmap .cn:hover { fill-opacity: .9; }
-.lmap .cn:focus-visible { fill-opacity: .9; outline: none; stroke: var(--text); stroke-width: 2.5px; stroke-dasharray: 4 2; }
-.lmap .cn.on { fill-opacity: 1; stroke: var(--text); stroke-width: 1.5px; }
-.lmap .ct-label { font: 600 24px var(--font-display); fill: var(--muted); text-anchor: middle; letter-spacing: .04em; pointer-events: none; }
-.lmap-countries { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 8px; }
-.lmap-countries .chip { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; padding: 4px 14px; font-size: 13px; }
+/* Globo dei campionati (Home) */
+.globe-wrap { display: grid; gap: 14px; align-items: center; }
+@media (min-width: 900px) { .globe-wrap { grid-template-columns: minmax(0, 560px) minmax(0, 1fr); } }
+.globe-stage { position: relative; display: grid; place-items: center; }
+.globe { display: block; touch-action: pan-y; cursor: grab; border-radius: 50%; -webkit-tap-highlight-color: transparent; }
+.globe:active { cursor: grabbing; }
+.globe:focus-visible { outline: 2px dashed var(--accent); outline-offset: 2px; }
+.globe-box { width: min(100%, 560px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 35% 30%, var(--surface-2), var(--surface)); }
+.globe-ctl { position: absolute; right: 0; bottom: 0; display: grid; gap: 6px; }
+.globe-ctl .btn { width: 44px; height: 44px; padding: 0; display: grid; place-items: center; font-size: 20px; line-height: 1; border-radius: 50%; background: color-mix(in srgb, var(--surface) 80%, transparent); backdrop-filter: blur(4px); }
+
+/* Filtri per continente: etichette inclinate come le scritte della telecronaca, in una striscia che scorre */
+.cfilter { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding: 4px 6px 10px; margin: 0 -6px 6px; scroll-snap-type: x proximity; }
+.cfilter::-webkit-scrollbar { display: none; }
+.cfilter button, .lmap-countries button { flex: none; scroll-snap-align: start; min-height: 44px; padding: 0 16px; border: 1px solid var(--line-2); border-radius: 2px; background: transparent; color: var(--muted);
+  transform: skewX(-12deg); font: 700 14px/1 var(--font-display); text-transform: uppercase; letter-spacing: .05em; transition: background .15s, color .15s, box-shadow .15s, border-color .15s; }
+.cfilter button > span, .lmap-countries button > span { display: inline-flex; align-items: center; gap: 7px; transform: skewX(12deg); }
+.cfilter button:hover, .lmap-countries button:hover { border-color: var(--accent); color: var(--text); }
+.cfilter button.on { background: var(--accent); border-color: var(--accent); color: var(--accent-text); box-shadow: 0 0 14px color-mix(in srgb, var(--accent) 45%, transparent); }
+.cfilter button b { font: 700 11px/1 var(--font); min-width: 18px; padding: 3px 5px; border-radius: 2px; background: color-mix(in srgb, currentColor 16%, transparent); text-align: center; }
+.cfilter button.locked { border-style: dashed; opacity: .75; }
+.cfilter button.locked.on { background: var(--surface-2); color: var(--text); border-color: var(--muted); box-shadow: none; opacity: 1; }
+.lock { flex: none; }
+.lmap-countries { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 12px; padding-left: 4px; }
+.lmap-countries button { padding: 0 14px; font-size: 13px; color: var(--text); background: var(--surface-2); border-color: var(--line); }
+.lmap-countries button i { font: 600 11px var(--font); font-style: normal; color: var(--muted); }
+.lmap-countries button.on { border-color: var(--accent); box-shadow: inset 0 -3px 0 var(--accent), 0 0 12px color-mix(in srgb, var(--accent) 30%, transparent); }
+.globe-locked { display: flex; gap: 10px; align-items: flex-start; margin: 0 0 12px; padding: 12px 14px; border: 1px dashed var(--line-2); border-radius: 3px; color: var(--muted); font-size: 14px; }
+.globe-locked .lock { margin-top: 3px; }
+.globe-locked b { color: var(--text); }
 .lmap-leagues { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 .lmap-leagues b { margin-right: 4px; }
 .lmap-leagues .btn { min-height: 44px; display: inline-flex; align-items: center; }
 .lmap-hint { margin: 0; font-size: 13px; }
 .lmap-src { margin: 8px 0 0; font-size: 11px; }
+.gstyle { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
+.gstyle button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px 0 8px; border: 1px solid var(--line-2); border-radius: 2px; background: transparent; color: var(--text); font-weight: 600; }
+.gstyle button i { width: 26px; height: 26px; border-radius: 50%; box-shadow: 0 0 0 1px var(--line-2); }
+.gstyle button.on { border-color: var(--accent); box-shadow: inset 0 -3px 0 var(--accent); }
+.lmap-countries button em.today, .lmap-leagues .btn small.today { font: 700 10px/1 var(--font); font-style: normal; text-transform: uppercase; letter-spacing: .04em; padding: 3px 5px; border-radius: 2px; background: var(--accent); color: var(--accent-text); }
+.lmap-leagues .btn small.today { margin-left: 8px; }

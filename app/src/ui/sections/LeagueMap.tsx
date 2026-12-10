@@ -1,78 +1,436 @@
-// Mappa dei campionati: i continenti (forme Natural Earth, generate da tools/geo-gen) con i paesi che hanno un campionato
-// nell'app colorati. Tocchi un paese (o il suo nome sotto la mappa) e compaiono i suoi campionati.
-// Le forme si caricano a parte, solo quando serve la mappa, per non appesantire l'apertura dell'app.
-import { useEffect, useMemo, useState } from "preact/hooks";
+// Il globo dei campionati: la Terra in 3D (forme Natural Earth, generate da tools/geo-gen) con confini, laghi, fiumi,
+// ghiacci e atmosfera; i paesi che hanno un campionato nell'app sono colorati e hanno una luce che pulsa.
+// Gira piano da solo; col dito o col mouse lo giri, con la rotellina, due dita o + e − ti avvicini.
+// Filtri per continente: quelli senza campionati sono "da sbloccare". Tocchi un paese (sul globo o il suo nome) e il
+// globo si gira verso di lui e mostra i campionati. Le forme si caricano a parte; il disegno si ferma quando non si vede.
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { todayDay } from "../../data/dates";
 import type { League } from "../../data/types";
 import { Flag } from "../components/badge";
-import { Card, Seg, useStore, usePref } from "../components/common";
+import { Card, useStore } from "../components/common";
 import { href } from "../router";
+import { clipCap, clipRing, parseRings, rotator, shortest, subsolar, type Ring } from "./globe";
+import { GLOBE_STYLE_EVENT, paletteFor, type Palette } from "./globePalettes";
 
 type Geo = typeof import("../../data/geo/mappa");
-type View = "europa" | "mondo";
+interface Item { code: string; name: string; cont: string; leagues: League[] }
 
-/** Paesi con almeno un campionato e una forma sulla mappa, nell'ordine del menu. */
-export function countriesOnMap(leagues: League[], shapes: Record<string, unknown>) {
-  const m = new Map<string, { code: string; name: string; leagues: League[] }>();
+/** Paesi con almeno un campionato e una forma sul globo, nell'ordine del menu. */
+export function countriesOnMap(leagues: League[], shapes: Record<string, { cont?: string }>): Item[] {
+  const m = new Map<string, Item>();
   for (const l of leagues) {
-    if (!shapes[l.country]) continue;
-    const c = m.get(l.country) ?? m.set(l.country, { code: l.country, name: l.countryName, leagues: [] }).get(l.country)!;
+    const sh = shapes[l.country];
+    if (!sh) continue;
+    const c = m.get(l.country) ?? m.set(l.country, { code: l.country, name: l.countryName, cont: sh.cont ?? "", leagues: [] }).get(l.country)!;
     c.leagues.push(l);
   }
   return [...m.values()];
 }
 
-export function LeagueMap() {
+/** Partite di oggi per campionato e per paese. */
+export function todayCounts(matches: { lg: string }[], leagueByCode: Map<string, League>) {
+  const byLeague = new Map<string, number>(), byCountry = new Map<string, number>();
+  for (const m of matches) {
+    const l = leagueByCode.get(m.lg);
+    if (!l) continue;
+    byLeague.set(l.code, (byLeague.get(l.code) ?? 0) + 1);
+    byCountry.set(l.country, (byCountry.get(l.country) ?? 0) + 1);
+  }
+  return { byLeague, byCountry };
+}
+
+/** Continenti per i filtri (senza Antartide), con quanti campionati ci sono. */
+export function continentFilters(continents: { key: string; name: string }[], list: Item[]) {
+  return continents.filter((c) => c.key !== "Antarctica").map((c) => ({
+    key: c.key, name: c.name, n: list.filter((x) => x.cont === c.key).reduce((s, x) => s + x.leagues.length, 0),
+  }));
+}
+
+interface View { lon: number; lat: number; zoom: number }
+const HOME: View = { lon: 10, lat: 38, zoom: 1 };
+const ZMIN = 0.9, ZMAX = 6;
+/** Dove guardare per ogni continente. */
+const CONT_VIEW: Record<string, View> = {
+  Europe: { lon: 14, lat: 50, zoom: 2 }, Asia: { lon: 92, lat: 35, zoom: 1.15 }, Africa: { lon: 18, lat: 3, zoom: 1.2 },
+  "North America": { lon: -98, lat: 42, zoom: 1.2 }, "South America": { lon: -60, lat: -18, zoom: 1.3 }, Oceania: { lon: 140, lat: -25, zoom: 1.4 },
+};
+const reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+const clampLat = (x: number) => Math.max(-80, Math.min(80, x));
+const clampZ = (z: number) => Math.max(ZMIN, Math.min(ZMAX, z));
+type Api = { select: (code: string | null) => void; zoom: (f: number) => void; home: () => void; cont: (key: string | null) => void };
+
+/** day: il giorno scelto nella pagina Partite (le luci forti sono per i paesi che giocano quel giorno). */
+export function LeagueMap({ day }: { day?: number }) {
   const s = useStore();
   const [geo, setGeo] = useState<Geo | null>(null);
   const [failed, setFailed] = useState(false);
-  const [view, setView] = usePref<View>("mapView", "europa");
   const [sel, setSel] = useState<string | null>(null);
+  const [cont, setCont] = useState<string | null>(null);
   useEffect(() => { import("../../data/geo/mappa").then(setGeo).catch(() => setFailed(true)); }, []);
-
   const list = useMemo(() => (geo ? countriesOnMap(s.leagues, geo.COUNTRIES) : []), [geo, s.leagues]);
+  const filters = useMemo(() => (geo ? continentFilters(geo.CONTINENTS, list) : []), [geo, list]);
+  const now = todayDay(), d = day ?? now;
+  const today = useMemo(() => todayCounts(s.byDay.get(d) ?? [], s.leagueByCode), [s.byDay, s.leagueByCode, d]);
+  const tag = d === now ? "oggi" : d === now + 1 ? "domani" : d === now - 1 ? "ieri" : "partite";
+  const globe = useRef<Api | null>(null);
+
   if (!s.leagues.length) return null;
   const picked = list.find((c) => c.code === sel) ?? null;
-  const toggle = (code: string) => setSel(sel === code ? null : code);
-  const vb = geo ? (view === "mondo" ? geo.VIEW_WORLD : geo.VIEW_EUROPE) : null;
+  const shown = cont ? list.filter((c) => c.cont === cont) : list;
+  const fc = filters.find((f) => f.key === cont);
+  const choose = (code: string | null) => {
+    setSel(code);
+    const c = list.find((x) => x.code === code);
+    if (c && cont && c.cont !== cont) setCont(c.cont);
+    globe.current?.select(code);
+  };
+  const toggle = (code: string) => choose(sel === code ? null : code);
+  const pickCont = (key: string | null) => { setCont(key); setSel(null); if (key) globe.current?.cont(key); else globe.current?.home(); };
 
   return (
-    <Card title="Campionati sulla mappa" cid="home.mappa" right={<Seg label="Zona della mappa" value={view} onChange={setView} options={[["europa", "Europa"], ["mondo", "Mondo"]]} />}>
-      {failed && <p class="empty">Mappa non disponibile senza connessione. Riprova più tardi.</p>}
-      {!geo && !failed && <div class="lmap-box" aria-busy="true" />}
-      {geo && vb && (
-        <svg class={`lmap ${view}`} viewBox={vb.join(" ")} role="group" aria-label={`Mappa: ${list.length} paesi con campionati`}>
-          {geo.CONTINENTS.map((c, i) => <path key={c.key} class={`ct ct${i}`} d={c.d} />)}
-          {list.map((c) => (
-            <path
-              key={c.code}
-              class={`cn${c.code === sel ? " on" : ""}`}
-              d={geo.COUNTRIES[c.code].d}
-              role="button"
-              tabIndex={0}
-              aria-pressed={c.code === sel}
-              aria-label={`${c.name}: ${c.leagues.length === 1 ? "1 campionato" : `${c.leagues.length} campionati`}`}
-              onClick={() => toggle(c.code)}
-              onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(c.code); } }}
-            ><title>{c.name}</title></path>
-          ))}
-          {view === "mondo" && geo.CONTINENTS.map((c) => <text key={c.key} class="ct-label" x={c.x} y={c.y}>{c.name}</text>)}
-        </svg>
-      )}
+    <Card title="Campionati nel mondo" cid="home.mappa">
+      {failed && <p class="empty">Globo non disponibile senza connessione. Riprova più tardi.</p>}
       {geo && (
-        <>
-          <div class="lmap-countries" role="group" aria-label="Paesi">
-            {list.map((c) => (
-              <button type="button" key={c.code} class={`chip${c.code === sel ? " on" : ""}`} aria-pressed={c.code === sel} onClick={() => toggle(c.code)}>
-                <Flag country={c.code} size={12} />{c.name}
-              </button>
-            ))}
-          </div>
-          {picked
-            ? <div class="lmap-leagues"><b>{picked.name}</b>{picked.leagues.map((l) => <a key={l.code} class="btn" href={href(["lega", l.code])}>{l.name}</a>)}</div>
-            : <p class="muted lmap-hint">Tocca un paese colorato per vedere i suoi campionati.</p>}
-          <p class="note lmap-src">Forme: Natural Earth (dominio pubblico).</p>
-        </>
+        <div class="cfilter" role="group" aria-label="Continenti">
+          <button type="button" class={cont === null ? "on" : ""} aria-pressed={cont === null} onClick={() => pickCont(null)}><span>Tutti</span></button>
+          {filters.map((f) => (
+            <button type="button" key={f.key} class={`${cont === f.key ? "on" : ""}${f.n ? "" : " locked"}`} aria-pressed={cont === f.key}
+              aria-label={f.n ? `${f.name}: ${f.n === 1 ? "1 campionato" : `${f.n} campionati`}` : `${f.name}: da sbloccare`} onClick={() => pickCont(f.key)}>
+              <span>{!f.n && <Lock />}{f.name}{f.n > 0 && <b>{f.n}</b>}</span>
+            </button>
+          ))}
+        </div>
       )}
+      <div class="globe-wrap">
+        <div class="globe-stage">
+          {!geo && !failed && <div class="globe-box" aria-busy="true" />}
+          {geo && <Globe geo={geo} list={list} sel={sel} cont={cont} today={today.byCountry} onPick={toggle} api={globe} />}
+          {geo && (
+            <div class="globe-ctl" role="group" aria-label="Comandi del globo">
+              <button type="button" class="btn" aria-label="Avvicina" onClick={() => globe.current?.zoom(1.4)}>+</button>
+              <button type="button" class="btn" aria-label="Allontana" onClick={() => globe.current?.zoom(1 / 1.4)}>−</button>
+              <button type="button" class="btn" aria-label="Torna sull'Europa" title="Torna sull'Europa" onClick={() => { setSel(null); setCont(null); globe.current?.home(); }}>
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.8" /><circle cx="12" cy="12" r="2.5" fill="currentColor" /></svg>
+              </button>
+            </div>
+          )}
+        </div>
+        {geo && (
+          <div class="globe-side">
+            {fc && !fc.n
+              ? <p class="globe-locked"><Lock /> <span><b>{fc.name}: da sbloccare.</b> Ancora nessun campionato di questo continente. Quando ne aggiungeremo uno, i suoi paesi si accenderanno qui.</span></p>
+              : (
+                <div class="lmap-countries" role="group" aria-label="Paesi">
+                  {shown.map((c) => (
+                    <button type="button" key={c.code} class={c.code === sel ? "on" : ""} aria-pressed={c.code === sel} onClick={() => toggle(c.code)}>
+                      <span><Flag country={c.code} size={14} />{c.name}{today.byCountry.get(c.code) ? <em class="today" title="Partite del giorno scelto">{today.byCountry.get(c.code)} {tag}</em> : <i>{c.leagues.length}</i>}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            {picked
+              ? <div class="lmap-leagues"><b>{picked.name}</b>{picked.leagues.map((l) => <a key={l.code} class="btn" href={href(["lega", l.code])}>{l.name}{today.byLeague.get(l.code) ? <small class="today">{today.byLeague.get(l.code)} {tag}</small> : null}</a>)}</div>
+              : !(fc && !fc.n) && <p class="muted lmap-hint">Gira il globo col dito e tocca un paese acceso per vedere i suoi campionati.{today.byCountry.size > 0 && ` I paesi con le luci più forti giocano ${d === now ? "oggi" : d === now + 1 ? "domani" : d === now - 1 ? "ieri" : "nel giorno scelto"}.`}</p>}
+            <p class="note lmap-src">Forme: Natural Earth (dominio pubblico).</p>
+          </div>
+        )}
+      </div>
     </Card>
+  );
+}
+
+const Lock = () => (
+  <svg class="lock" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="1.5" fill="currentColor" /><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.2" /></svg>
+);
+
+interface GlobeProps { geo: Geo; list: Item[]; sel: string | null; cont: string | null; today: Map<string, number>; onPick: (code: string) => void; api: { current: Api | null } }
+
+function Globe({ geo, list, sel, cont, today, onPick, api }: GlobeProps) {
+  const cv = useRef<HTMLCanvasElement>(null);
+  const live = useRef({ sel, list, onPick, cont, today });
+  live.current = { sel, list, onPick, cont, today };
+  const kick = useRef<() => void>(() => {});
+  useEffect(() => kick.current(), [sel, cont, list, today]);
+
+  useEffect(() => {
+    const canvas = cv.current!;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return;
+    const continents = geo.CONTINENTS.map((c) => ({ ...c, rings: parseRings(c.d) }));
+    const countries = new Map<string, { rings: Ring[]; lon: number; lat: number }>(
+      Object.entries(geo.COUNTRIES).map(([k, c]) => [k, { rings: parseRings(c.d), lon: c.lon, lat: c.lat }]));
+    const borders = parseRings(geo.BORDERS), rivers = parseRings(geo.RIVERS), lakes = parseRings(geo.LAKES), ice = parseRings(geo.ICE);
+    const graticule: Ring[] = [];
+    for (let lon = -180; lon < 180; lon += 15) { const r = new Float64Array(2 * 35); for (let i = 0; i < 35; i++) { r[2 * i] = lon; r[2 * i + 1] = -85 + i * 5; } graticule.push(r); }
+    for (let lat = -75; lat <= 75; lat += 15) { const r = new Float64Array(2 * 73); for (let i = 0; i < 73; i++) { r[2 * i] = -180 + i * 5; r[2 * i + 1] = lat; } graticule.push(r); }
+    // stelle fisse attorno al globo (sempre le stesse)
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    const stars = Array.from({ length: 140 }, () => [rnd(), rnd(), rnd() * 1.1 + 0.3, rnd()] as const);
+
+    const v: View = { ...HOME };
+    let target: View | null = null;
+    let lastUser = -1e9, size = 0, dpr = 1, raf = 0, visible = true;
+    const t0 = performance.now(); let last = t0;
+    let pal: Palette = paletteFor(canvas);
+    const shapes = new Map<string, Path2D>();
+
+    const resize = () => {
+      const w = canvas.parentElement!.clientWidth;
+      dpr = Math.min(2, devicePixelRatio || 1);
+      size = Math.max(200, Math.min(w, 560));
+      canvas.style.width = canvas.style.height = `${size}px`;
+      canvas.width = canvas.height = Math.round(size * dpr);
+    };
+
+    const draw = (now: number) => {
+      const W = size, c = W / 2, R = (W / 2 - 16) * v.zoom;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, W, W);
+      ctx.lineJoin = "round"; ctx.lineCap = "round";
+      const rot = rotator(v.lon, v.lat);
+      const poly = (rings: Ring[]) => {
+        const p = new Path2D();
+        for (const r of rings) {
+          const xy = clipRing(r, rot);
+          if (!xy) continue;
+          p.moveTo(c + R * xy[0], c - R * xy[1]);
+          for (let i = 2; i < xy.length; i += 2) p.lineTo(c + R * xy[i], c - R * xy[i + 1]);
+          p.closePath();
+        }
+        return p;
+      };
+      const line = (rings: Ring[]) => {
+        const p = new Path2D();
+        for (const r of rings) {
+          let pen = false;
+          for (let i = 0; i < r.length; i += 2) {
+            const q = rot(r[i], r[i + 1]);
+            if (q[2] < 0) { pen = false; continue; }
+            const x = c + R * q[0], y = c - R * q[1];
+            if (pen) p.lineTo(x, y); else { p.moveTo(x, y); pen = true; }
+          }
+        }
+        return p;
+      };
+      const glowStroke = (p: Path2D, color: string, w: number, glow: number) => {
+        if (glow > 0) { ctx.globalAlpha = 0.22; ctx.strokeStyle = color; ctx.lineWidth = w + glow; ctx.stroke(p); ctx.globalAlpha = 1; }
+        ctx.strokeStyle = color; ctx.lineWidth = w; ctx.stroke(p);
+      };
+
+      // stelle (solo sui temi scuri) e alone
+      if (pal.stars) {
+        for (const [sx, sy, sr, tw] of stars) {
+          const x = sx * W, y = sy * W;
+          if ((x - c) ** 2 + (y - c) ** 2 < (R * 1.04) ** 2) continue;
+          ctx.globalAlpha = 0.25 + 0.55 * (reduced() ? 0.6 : (Math.sin(now / 900 + tw * 20) + 1) / 2);
+          ctx.fillStyle = pal.star; ctx.fillRect(x, y, sr, sr);
+        }
+        ctx.globalAlpha = 1;
+      }
+      const halo = ctx.createRadialGradient(c, c, R * 0.96, c, c, R * 1.16);
+      halo.addColorStop(0, pal.atmo); halo.addColorStop(0.35, pal.atmo2); halo.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = halo; ctx.beginPath(); ctx.arc(c, c, R * 1.16, 0, 7); ctx.fill();
+
+      ctx.save();
+      ctx.beginPath(); ctx.arc(c, c, R, 0, 7); ctx.clip();
+      // oceano
+      const sea = ctx.createRadialGradient(c - R * 0.35, c - R * 0.4, R * 0.05, c, c, R);
+      sea.addColorStop(0, pal.sea2); sea.addColorStop(1, pal.sea);
+      ctx.fillStyle = sea; ctx.fillRect(c - R, c - R, 2 * R, 2 * R);
+      ctx.strokeStyle = pal.grid; ctx.lineWidth = 0.6; ctx.stroke(line(graticule));
+      // terre
+      const chosenCont = live.current.cont;
+      for (const k of continents) {
+        const p = poly(k.rings);
+        const isIce = k.key === "Antarctica", on = chosenCont === k.key;
+        ctx.fillStyle = isIce ? pal.ice : on ? pal.landOn : pal.land;
+        ctx.fill(p);
+        glowStroke(p, on ? pal.coastOn : pal.coast, pal.coastW, on ? pal.coastGlow + 3 : pal.coastGlow);
+      }
+      const iceP = poly(ice); ctx.fillStyle = pal.ice; ctx.fill(iceP); glowStroke(iceP, pal.coast, pal.coastW * 0.8, 0);
+      ctx.fillStyle = pal.lake; ctx.fill(poly(lakes));
+      ctx.globalAlpha = pal.riverA; ctx.strokeStyle = pal.river; ctx.lineWidth = 0.7; ctx.stroke(line(rivers)); ctx.globalAlpha = 1;
+      ctx.globalAlpha = pal.borderA; ctx.strokeStyle = pal.border; ctx.lineWidth = 0.6; ctx.stroke(line(borders)); ctx.globalAlpha = 1;
+      // paesi con campionato
+      shapes.clear();
+      const { sel: chosen, list: lst } = live.current;
+      for (const { code } of lst) {
+        const p = poly(countries.get(code)!.rings);
+        shapes.set(code, p);
+        ctx.globalAlpha = code === chosen ? 1 : 0.85;
+        ctx.fillStyle = pal.hot; ctx.fill(p); ctx.globalAlpha = 1;
+        glowStroke(p, code === chosen ? pal.hotEdgeOn : pal.hotEdge, code === chosen ? 1.5 : 0.8, code === chosen ? 6 : 3);
+      }
+      // notte: la parte della Terra senza Sole adesso, con il crepuscolo sfumato (quindici calotte una dentro l'altra, un grado di differenza)
+      const sun = subsolar(new Date(Math.floor(Date.now() / 60000) * 60000)); // una volta al minuto
+      const anti: [number, number] = [((sun[0] + 360) % 360) - 180, -sun[1]];
+      ctx.fillStyle = pal.night;
+      for (let rad = 92; rad >= 78; rad -= 1) {
+        const xy = clipCap(anti, rad, rot);
+        if (!xy) continue;
+        const p = new Path2D();
+        p.moveTo(c + R * xy[0], c - R * xy[1]);
+        for (let i = 2; i < xy.length; i += 2) p.lineTo(c + R * xy[i], c - R * xy[i + 1]);
+        p.closePath();
+        ctx.fill(p);
+      }
+      // volume: luce in alto a sinistra, ombra sul bordo
+      const shade = ctx.createRadialGradient(c - R * 0.38, c - R * 0.42, R * 0.02, c, c, R * 1.02);
+      shade.addColorStop(0, pal.spec); shade.addColorStop(0.5, "rgba(255,255,255,0)"); shade.addColorStop(0.82, "rgba(0,0,0,0.12)"); shade.addColorStop(1, pal.rim);
+      ctx.fillStyle = shade; ctx.fillRect(c - R, c - R, 2 * R, 2 * R);
+      ctx.restore();
+      // bordo luminoso dell'atmosfera
+      ctx.strokeStyle = pal.limb; ctx.lineWidth = 1.2; ctx.globalAlpha = 0.8; ctx.beginPath(); ctx.arc(c, c, R, 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
+
+      // luci sui paesi: più forti (con un'onda che si allarga) dove si gioca oggi
+      const tday = live.current.today;
+      const pulse = reduced() ? 0.5 : (Math.sin((now - t0) / 450) + 1) / 2;
+      for (const { code } of lst) {
+        const cn = countries.get(code)!, q = rot(cn.lon, cn.lat);
+        if (q[2] < 0.05) continue;
+        const x = c + R * q[0], y = c - R * q[1], on = code === chosen, live_ = (tday.get(code) ?? 0) > 0;
+        if (live_ && !reduced()) {
+          const w = ((now - t0) / 1600) % 1; // onda: 1,6 secondi
+          ctx.globalAlpha = (1 - w) * 0.9 * q[2]; ctx.strokeStyle = pal.hot; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(x, y, 5 + w * 26, 0, 7); ctx.stroke();
+        }
+        ctx.globalAlpha = (on || live_ ? 0.55 : 0.28) * (1 - pulse) * q[2];
+        ctx.fillStyle = pal.hot; ctx.beginPath(); ctx.arc(x, y, (on || live_ ? 7 : 4) + pulse * (on || live_ ? 13 : 8), 0, 7); ctx.fill();
+        ctx.globalAlpha = q[2];
+        ctx.fillStyle = on ? pal.hotEdgeOn : pal.dot; ctx.beginPath(); ctx.arc(x, y, on ? 4 : 2.6, 0, 7); ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+      if (v.zoom < 1.9) {
+        ctx.font = `600 ${Math.round(11 + v.zoom * 2)}px ${pal.font}`; ctx.textAlign = "center"; ctx.fillStyle = pal.label;
+        for (const k of continents) {
+          if (k.key === "Antarctica") continue;
+          const q = rot(k.lon, k.lat);
+          if (q[2] < 0.55) continue;
+          ctx.globalAlpha = Math.min(1, (q[2] - 0.55) * 4);
+          ctx.fillText(k.name.toUpperCase(), c + R * q[0], c - R * q[1]);
+        }
+        ctx.globalAlpha = 1;
+      }
+    };
+
+    // dito e mouse: un puntatore gira, due puntatori avvicinano (pizzico)
+    const pointers = new Map<number, { x: number; y: number }>();
+    let moved = 0, pinch0 = 0, zoom0 = 1;
+
+    const tick = (now: number) => {
+      raf = 0;
+      const dt = Math.min(64, now - last); last = now;
+      if (target) {
+        const k = 1 - Math.pow(0.0035, (dt / 1000) * 1.6);
+        const dl = shortest(v.lon, target.lon);
+        v.lon += dl * k; v.lat += (target.lat - v.lat) * k; v.zoom += (target.zoom - v.zoom) * k;
+        if (Math.abs(dl) < 0.05 && Math.abs(target.lat - v.lat) < 0.05 && Math.abs(target.zoom - v.zoom) < 0.005) { v.lon = target.lon; v.lat = target.lat; v.zoom = target.zoom; target = null; }
+      } else if (!reduced() && pointers.size === 0 && now - lastUser > 4000 && !live.current.sel && !live.current.cont) {
+        v.lon -= dt * 0.006; // circa 6° al secondo
+      }
+      v.lon = ((v.lon + 540) % 360) - 180;
+      draw(now);
+      if (visible && !document.hidden) raf = requestAnimationFrame(tick);
+    };
+    const wake = () => { if (!raf && visible && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(tick); } };
+    kick.current = wake;
+
+    const radius = () => (size / 2 - 16) * v.zoom;
+    const dist = () => { const [a, b] = [...pointers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+    const down = (e: PointerEvent) => {
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size === 1) moved = 0;
+      if (pointers.size === 2) { pinch0 = dist(); zoom0 = v.zoom; moved = 99; }
+      target = null; lastUser = performance.now();
+    };
+    const move = (e: PointerEvent) => {
+      const p = pointers.get(e.pointerId);
+      if (!p) return;
+      const dx = e.clientX - p.x, dy = e.clientY - p.y;
+      p.x = e.clientX; p.y = e.clientY;
+      if (pointers.size >= 2) { if (pinch0 > 0) v.zoom = clampZ(zoom0 * (dist() / pinch0)); }
+      else {
+        moved += Math.abs(dx) + Math.abs(dy);
+        if (moved > 4) { try { canvas.setPointerCapture(e.pointerId); } catch { /* già catturato */ } }
+        const k = 57.3 / radius();
+        v.lon -= dx * k; v.lat = clampLat(v.lat + dy * k);
+      }
+      lastUser = performance.now(); wake();
+    };
+    const up = (e: PointerEvent) => {
+      if (!pointers.has(e.pointerId)) return;
+      pointers.delete(e.pointerId);
+      lastUser = performance.now();
+      if (pointers.size > 0 || moved > 6) return;
+      const r = canvas.getBoundingClientRect(), x = (e.clientX - r.left) * dpr, y = (e.clientY - r.top) * dpr;
+      for (const [code, p] of shapes) if (ctx.isPointInPath(p, x, y)) { live.current.onPick(code); return; }
+    };
+    const cancel = (e: PointerEvent) => { pointers.delete(e.pointerId); };
+    const wheel = (e: WheelEvent) => {
+      const cur = (target ?? v).zoom;
+      const z = clampZ(cur * Math.exp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0018)));
+      if (z === cur) return; // al limite: lascia scorrere la pagina
+      e.preventDefault();
+      target = null; v.zoom = z; lastUser = performance.now(); wake();
+    };
+    const key = (e: KeyboardEvent) => {
+      const step = 12 / v.zoom;
+      if (e.key === "ArrowLeft") v.lon -= step; else if (e.key === "ArrowRight") v.lon += step;
+      else if (e.key === "ArrowUp") v.lat = clampLat(v.lat + step); else if (e.key === "ArrowDown") v.lat = clampLat(v.lat - step);
+      else if (e.key === "+" || e.key === "=") target = { ...v, zoom: clampZ(v.zoom * 1.4) };
+      else if (e.key === "-") target = { ...v, zoom: clampZ(v.zoom / 1.4) };
+      else return;
+      e.preventDefault(); lastUser = performance.now(); wake();
+    };
+    canvas.addEventListener("pointerdown", down);
+    canvas.addEventListener("pointermove", move);
+    canvas.addEventListener("pointerup", up);
+    canvas.addEventListener("pointercancel", cancel);
+    canvas.addEventListener("wheel", wheel, { passive: false });
+    canvas.addEventListener("keydown", key);
+
+    api.current = {
+      select: (code) => {
+        lastUser = performance.now();
+        const cn = code ? countries.get(code) : null;
+        if (cn) target = { lon: cn.lon, lat: clampLat(cn.lat), zoom: Math.max(v.zoom, 2.4) };
+        wake();
+      },
+      cont: (k) => { lastUser = performance.now(); const t = k ? CONT_VIEW[k] : null; if (t) target = { ...t }; wake(); },
+      zoom: (f) => { lastUser = performance.now(); target = { ...(target ?? v), zoom: clampZ((target ?? v).zoom * f) }; wake(); },
+      home: () => { lastUser = -1e9; target = { ...HOME }; wake(); },
+    };
+
+    resize();
+    const ro = typeof ResizeObserver === "function" ? new ResizeObserver(() => { resize(); draw(performance.now()); wake(); }) : null;
+    ro?.observe(canvas.parentElement!);
+    const io = typeof IntersectionObserver === "function" ? new IntersectionObserver((es) => { visible = es.some((x) => x.isIntersecting); wake(); }) : null;
+    io?.observe(canvas);
+    const vis = () => wake();
+    document.addEventListener("visibilitychange", vis);
+    const mo = new MutationObserver(() => { pal = paletteFor(canvas); wake(); });
+    mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    const restyle = () => { pal = paletteFor(canvas); draw(performance.now()); wake(); };
+    addEventListener(GLOBE_STYLE_EVENT, restyle);
+    draw(performance.now());
+    wake();
+    return () => {
+      cancelAnimationFrame(raf); ro?.disconnect(); io?.disconnect(); mo.disconnect();
+      document.removeEventListener("visibilitychange", vis);
+      removeEventListener(GLOBE_STYLE_EVENT, restyle);
+      canvas.removeEventListener("wheel", wheel);
+      api.current = null; kick.current = () => {};
+    };
+  }, [geo]);
+
+  return (
+    <canvas
+      ref={cv}
+      class="globe"
+      tabIndex={0}
+      role="img"
+      aria-label={`Globo con ${list.length} paesi accesi: ${list.map((c) => c.name).join(", ")}. Frecce per girarlo, + e − per avvicinarlo.`}
+      data-sel={sel ?? ""}
+    />
   );
 }

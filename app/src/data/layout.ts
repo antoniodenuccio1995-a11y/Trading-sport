@@ -23,7 +23,7 @@ export const SECTIONS: SectionDef[] = [
   d("home", undefined, "home.col.1x2", "Colonne 1 · X · 2 della lista (solo computer)"),
   d("home", undefined, "home.col.o25", "Colonna Over 2,5 della lista"),
   d("home", undefined, "home.col.gg", "Colonna GG della lista"),
-  d("home", undefined, "home.mappa", "Campionati sulla mappa"),
+  d("home", undefined, "home.mappa", "Campionati nel mondo (globo)"),
 
   d("partita", "panoramica", "partita.punti", "Punti chiave"),
   d("partita", "panoramica", "partita.profili", "Profilo delle squadre"),

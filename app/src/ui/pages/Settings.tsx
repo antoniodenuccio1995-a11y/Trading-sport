@@ -5,6 +5,7 @@ import { NAME } from "../../assistant/name";
 import { getLayout, hiddenIn, isHidden, LAYOUT_PAGES, SECTIONS, setHidden, showAll, useLayout, type SectionDef } from "../../data/layout";
 import { Card } from "../components/common";
 import { EyeOff } from "../components/layout";
+import { GLOBE_STYLES, getGlobeStyle, setGlobeStyle } from "../sections/globePalettes";
 
 export function SettingsPage() {
   useLayout();
@@ -46,6 +47,8 @@ export function SettingsPage() {
       <Card title="Altre impostazioni">
         <dl class="kv vis-other">
           <dt>Tema e colori</dt><dd>In fondo al menu laterale (sul telefono: tasto ☰ in alto).</dd>
+          <dt>Stile del globo</dt>
+          <dd><GlobeStylePick /><small class="muted">Nella pagina Partite, sui temi scuri. Sui temi chiari il globo ha i colori di un atlante.</small></dd>
           <dt>Campionati preferiti</dt><dd>Con la stella nella pagina di ogni campionato: poi in Partite puoi vedere solo quelli.</dd>
           <dt>Il capitano</dt>
           <dd><button type="button" class="btn" onClick={() => { const on = getPrefs().on; setFulvioOn(true); setTimeout(() => fulvioCmd({ kind: "panel" }), on ? 0 : 1500); }}>Apri il pannello di {NAME}</button></dd>
@@ -63,5 +66,18 @@ function VisRow({ s }: { s: SectionDef }) {
       <small class="muted">{on ? "Visibile" : "Nascosta"}</small>
       <em class={`vis-sw${on ? " on" : ""}`} aria-hidden="true" />
     </button>
+  );
+}
+
+function GlobeStylePick() {
+  const [v, setV] = useState(getGlobeStyle);
+  return (
+    <div class="gstyle" role="radiogroup" aria-label="Stile del globo">
+      {Object.entries(GLOBE_STYLES).map(([k, st]) => (
+        <button key={k} type="button" role="radio" aria-checked={v === k} class={v === k ? "on" : ""} onClick={() => { setGlobeStyle(k); setV(k); }}>
+          <i style={`background:${st.preview}`} aria-hidden="true" /><span>{st.label}</span>
+        </button>
+      ))}
+    </div>
   );
 }
