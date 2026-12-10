@@ -250,6 +250,14 @@ select public.ta_call_sync('{"mode":"publish"}'::jsonb);
 - Lucchetti al neon giallo fluo (`neonLock`) sul punto dell'etichetta di ogni continente senza campionati (Antartide esclusa), con sfarfallio leggero; toccarli apre il messaggio "da sbloccare".
 - Verifiche: `tests/mappa.test.ts` (punti su terra e non in mare, decodifica, città), `tools/e2e/mappa.js` aggiornato al nuovo percorso.
 
+### v1.19 · Globo in prospettiva
+- `perspective(lon0, lat0, D)` in `globe.ts`: macchina fotografica a distanza D (raggi terrestri), normalizzata perché l'orizzonte (z = 1/D) sia il cerchio di raggio 1; stesso formato di `rotator`, quindi `clipRing`, i tocchi e il disegno non cambiano. `clipCap` usa il punto 3D dell'orizzonte (`rot.raw`, `rot.h`) per chiudere la notte dalla parte giusta.
+- Zoom: il raggio del bordo sullo schermo cresce solo fino a 1,12 volte (`RMAX`), oltre ci si avvicina con la distanza (`camDist`, da 4,2 a circa 1,05): il centro cresce esattamente come lo zoom (test), i bordi restano curvi e l'atmosfera si vede negli angoli.
+- Inerzia: rilasciato il trascinamento, il globo continua con la velocità del dito (massimo 0,4°/ms) e rallenta (tempo 420 ms); spenta con "riduci movimento".
+- Paesi con campionato: riempimento al 20% (42% quello scelto) e contorno luminoso, al posto del giallo pieno con bagliore.
+- Nomi dei paesi del continente aperto sul globo da zoom 1,5, senza sovrapposizioni (prima il paese scelto, poi chi gioca di più) e solo dentro il bordo.
+- Meno puntini: città con `scalerank ≤ 2` (circa 190), luci di giorno all'8%, 70 stelle più tenui.
+
 ## Cosa manca (prossime fasi)
 
 - Scanner dei mercati, strategie e backtest, validazione cronologica.

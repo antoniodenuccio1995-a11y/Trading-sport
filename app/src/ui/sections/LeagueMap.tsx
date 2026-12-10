@@ -9,7 +9,7 @@ import type { League } from "../../data/types";
 import { Flag } from "../components/badge";
 import { Card, useStore } from "../components/common";
 import { href } from "../router";
-import { clipCap, clipRing, parseRings, rotator, shortest, subsolar, type Ring } from "./globe";
+import { centerScale, clipCap, clipRing, parseRings, perspective, shortest, subsolar, type Ring } from "./globe";
 import { GLOBE_STYLE_EVENT, paletteFor, type Palette } from "./globePalettes";
 
 type Geo = typeof import("../../data/geo/mappa");
@@ -58,6 +58,15 @@ const RAD = Math.PI / 180;
 const reduced = () => typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
 const clampLat = (x: number) => Math.max(-80, Math.min(80, x));
 const clampZ = (z: number) => Math.max(ZMIN, Math.min(ZMAX, z));
+/** Avvicinarsi al globo è avvicinare la "macchina fotografica" a una palla, non ingrandire una lente:
+ *  il bordo della Terra resta (quasi) dentro il riquadro, con l'atmosfera visibile negli angoli, e lo zoom
+ *  viene dalla distanza D (in raggi terrestri). Il centro cresce proprio come lo zoom. */
+const D1 = 4.2, CS1 = centerScale(D1), RMAX = 1.12;
+export const limbRadius = (base: number, zoom: number) => base * Math.min(zoom, RMAX);
+export const camDist = (zoom: number) => {
+  const cs = (zoom * CS1) / Math.min(zoom, RMAX);
+  return (cs * cs + 1) / (cs * cs - 1);
+};
 type Api = { select: (code: string | null) => void; zoom: (f: number) => void; home: () => void; cont: (key: string | null) => void };
 
 /** day: il giorno scelto nella pagina Partite (le luci forti sono per i paesi che giocano quel giorno). */
@@ -199,7 +208,7 @@ function Globe({ geo, list, sel, cont, today, locked, onPick, onCont, api }: Glo
     for (let lat = -75; lat <= 75; lat += 15) { const r = new Float64Array(2 * 73); for (let i = 0; i < 73; i++) { r[2 * i] = -180 + i * 5; r[2 * i + 1] = lat; } graticule.push(r); }
     // stelle fisse attorno al globo (sempre le stesse)
     let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-    const stars = Array.from({ length: 140 }, () => [rnd(), rnd(), rnd() * 1.1 + 0.3, rnd()] as const);
+    const stars = Array.from({ length: 70 }, () => [rnd(), rnd(), rnd() * 1.1 + 0.3, rnd()] as const);
 
     const v: View = { ...HOME };
     let target: View | null = null;
@@ -220,11 +229,11 @@ function Globe({ geo, list, sel, cont, today, locked, onPick, onCont, api }: Glo
     };
 
     const draw = (now: number) => {
-      const W = size, c = W / 2, R = (W / 2 - 16) * v.zoom;
+      const W = size, c = W / 2, R = limbRadius(W / 2 - 16, v.zoom);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, W, W);
       ctx.lineJoin = "round"; ctx.lineCap = "round";
-      const rot = rotator(v.lon, v.lat);
+      const rot = perspective(v.lon, v.lat, camDist(v.zoom));
       const poly = (rings: Ring[]) => {
         const p = new Path2D();
         for (const r of rings) {
@@ -259,7 +268,7 @@ function Globe({ geo, list, sel, cont, today, locked, onPick, onCont, api }: Glo
         for (const [sx, sy, sr, tw] of stars) {
           const x = sx * W, y = sy * W;
           if ((x - c) ** 2 + (y - c) ** 2 < (R * 1.04) ** 2) continue;
-          ctx.globalAlpha = 0.25 + 0.55 * (reduced() ? 0.6 : (Math.sin(now / 900 + tw * 20) + 1) / 2);
+          ctx.globalAlpha = 0.15 + 0.4 * (reduced() ? 0.6 : (Math.sin(now / 900 + tw * 20) + 1) / 2);
           ctx.fillStyle = pal.star; ctx.fillRect(x, y, sr, sr);
         }
         ctx.globalAlpha = 1;
@@ -317,10 +326,12 @@ function Globe({ geo, list, sel, cont, today, locked, onPick, onCont, api }: Glo
       for (const { code } of lst) {
         const p = poly(countries.get(code)!.rings);
         shapes.set(code, p);
-        ctx.globalAlpha = code === chosen ? 1 : 0.88;
-        ctx.shadowColor = pal.hot; ctx.shadowBlur = code === chosen ? 22 : 12; // bagliore
-        ctx.fillStyle = pal.hot; ctx.fill(p); ctx.shadowBlur = 0; ctx.globalAlpha = 1;
-        glowStroke(p, code === chosen ? pal.hotEdgeOn : pal.hotEdge, code === chosen ? 1.5 : 0.8, code === chosen ? 6 : 3);
+        // riempimento leggero e contorno luminoso (il giallo pieno confondeva sul telefono)
+        const on = code === chosen;
+        ctx.globalAlpha = on ? 0.42 : 0.2; ctx.fillStyle = pal.hot; ctx.fill(p); ctx.globalAlpha = 1;
+        ctx.shadowColor = pal.hot; ctx.shadowBlur = on ? 12 : 5;
+        ctx.strokeStyle = pal.hot; ctx.lineWidth = on ? 2.2 : 1.3; ctx.stroke(p); ctx.shadowBlur = 0;
+        ctx.globalAlpha = on ? 0.9 : 0.6; ctx.strokeStyle = on ? pal.hotEdgeOn : pal.hotEdge; ctx.lineWidth = 0.6; ctx.stroke(p); ctx.globalAlpha = 1;
       }
       // notte: la parte della Terra senza Sole adesso, con il crepuscolo sfumato (quindici calotte una dentro l'altra, un grado di differenza)
       const sun = subsolar(new Date(Math.floor(Date.now() / 60000) * 60000)); // una volta al minuto
@@ -394,7 +405,7 @@ function Globe({ geo, list, sel, cont, today, locked, onPick, onCont, api }: Glo
           ctx.globalAlpha = (1 - w) * 0.9 * q[2]; ctx.strokeStyle = pal.hot; ctx.lineWidth = 2;
           ctx.beginPath(); ctx.arc(x, y, 5 + w * 26, 0, 7); ctx.stroke();
         }
-        ctx.globalAlpha = (on || live_ ? 0.55 : 0.28) * (1 - pulse) * q[2];
+        ctx.globalAlpha = (on || live_ ? 0.4 : 0.16) * (1 - pulse) * q[2];
         ctx.fillStyle = pal.hot; ctx.beginPath(); ctx.arc(x, y, (on || live_ ? 7 : 4) + pulse * (on || live_ ? 13 : 8), 0, 7); ctx.fill();
         ctx.globalAlpha = q[2];
         ctx.fillStyle = on ? pal.hotEdgeOn : pal.dot; ctx.beginPath(); ctx.arc(x, y, on ? 4 : 2.6, 0, 7); ctx.fill();
@@ -430,11 +441,35 @@ function Globe({ geo, list, sel, cont, today, locked, onPick, onCont, api }: Glo
         }
         ctx.globalAlpha = 1;
       }
+      // nomi dei paesi del continente aperto, quando ci si avvicina (senza sovrapposizioni)
+      if (chosenCont && v.zoom >= 1.5) {
+        const fs = Math.round(Math.min(14, 9 + v.zoom * 1.5));
+        ctx.font = `700 ${fs}px ${pal.font}`; ctx.textAlign = "center"; ctx.textBaseline = "top";
+        const boxes: [number, number, number, number][] = [];
+        const order = lst.filter((x) => x.cont === chosenCont)
+          .sort((a, b) => (a.code === chosen ? -1 : b.code === chosen ? 1 : (tday.get(b.code) ?? 0) - (tday.get(a.code) ?? 0)));
+        ctx.lineJoin = "round";
+        for (const it of order) {
+          const cn = countries.get(it.code)!, q = rot(cn.lon, cn.lat);
+          if (q[2] < 0.2) continue;
+          const t = it.name.toUpperCase(), w = ctx.measureText(t).width, x = c + R * q[0], y = c - R * q[1] + 7;
+          const b: [number, number, number, number] = [x - w / 2 - 3, y - 2, x + w / 2 + 3, y + fs + 2];
+          const inside = (px: number, py: number) => (px - c) ** 2 + (py - c) ** 2 < (R * 0.96) ** 2;
+          if (!inside(b[0], b[1]) || !inside(b[2], b[1]) || !inside(b[0], b[3]) || !inside(b[2], b[3]) || b[0] < 2 || b[2] > W - 2 || b[3] > W - 2 || boxes.some((o) => b[0] < o[2] && b[2] > o[0] && b[1] < o[3] && b[3] > o[1])) continue;
+          boxes.push(b);
+          ctx.globalAlpha = Math.min(1, (q[2] - 0.2) * 4) * Math.min(1, (v.zoom - 1.5) * 4);
+          ctx.strokeStyle = pal.stars ? "rgba(2,8,24,.85)" : "rgba(255,255,255,.9)"; ctx.lineWidth = 3.5; ctx.strokeText(t, x, y);
+          ctx.fillStyle = it.code === chosen ? pal.hotEdgeOn : pal.label; ctx.fillText(t, x, y);
+        }
+        ctx.globalAlpha = 1; ctx.textBaseline = "alphabetic";
+      }
     };
 
     // dito e mouse: un puntatore gira, due puntatori avvicinano (pizzico)
     const pointers = new Map<number, { x: number; y: number }>();
     let moved = 0, pinch0 = 0, zoom0 = 1;
+    // inerzia: lasciato il dito, il globo continua a girare e rallenta piano, come una palla vera
+    let vel = { lon: 0, lat: 0, t: 0 }, spin: { lon: number; lat: number } | null = null;
 
     const tick = (now: number) => {
       raf = 0;
@@ -444,6 +479,11 @@ function Globe({ geo, list, sel, cont, today, locked, onPick, onCont, api }: Glo
         const dl = shortest(v.lon, target.lon);
         v.lon += dl * k; v.lat += (target.lat - v.lat) * k; v.zoom += (target.zoom - v.zoom) * k;
         if (Math.abs(dl) < 0.05 && Math.abs(target.lat - v.lat) < 0.05 && Math.abs(target.zoom - v.zoom) < 0.005) { v.lon = target.lon; v.lat = target.lat; v.zoom = target.zoom; target = null; }
+      } else if (spin) {
+        v.lon += spin.lon * dt; v.lat = clampLat(v.lat + spin.lat * dt);
+        const f = Math.exp(-dt / 420); spin.lon *= f; spin.lat *= f;
+        if (Math.abs(spin.lon) + Math.abs(spin.lat) < 0.002) spin = null;
+        lastUser = now;
       } else if (!reduced() && pointers.size === 0 && now - lastUser > 4000 && !live.current.sel && !live.current.cont) {
         v.lon -= dt * 0.006; // circa 6° al secondo
       }
@@ -454,13 +494,13 @@ function Globe({ geo, list, sel, cont, today, locked, onPick, onCont, api }: Glo
     const wake = () => { if (!raf && visible && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(tick); } };
     kick.current = wake;
 
-    const radius = () => (size / 2 - 16) * v.zoom;
+    const radius = () => (size / 2 - 16) * v.zoom * CS1; // scala al centro del globo
     const dist = () => { const [a, b] = [...pointers.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
     const down = (e: PointerEvent) => {
       pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
       if (pointers.size === 1) moved = 0;
       if (pointers.size === 2) { pinch0 = dist(); zoom0 = v.zoom; moved = 99; }
-      target = null; lastUser = performance.now();
+      target = null; spin = null; vel = { lon: 0, lat: 0, t: performance.now() }; lastUser = performance.now();
     };
     const move = (e: PointerEvent) => {
       const p = pointers.get(e.pointerId);
@@ -473,6 +513,8 @@ function Globe({ geo, list, sel, cont, today, locked, onPick, onCont, api }: Glo
         if (moved > 4) { try { canvas.setPointerCapture(e.pointerId); } catch { /* già catturato */ } }
         const k = 57.3 / radius();
         v.lon -= dx * k; v.lat = clampLat(v.lat + dy * k);
+        const tn = performance.now(), dtm = Math.max(8, tn - vel.t), a = Math.min(1, dtm / 60);
+        vel = { lon: vel.lon * (1 - a) + (-dx * k / dtm) * a, lat: vel.lat * (1 - a) + (dy * k / dtm) * a, t: tn };
       }
       lastUser = performance.now(); wake();
     };
@@ -480,6 +522,10 @@ function Globe({ geo, list, sel, cont, today, locked, onPick, onCont, api }: Glo
       if (!pointers.has(e.pointerId)) return;
       pointers.delete(e.pointerId);
       lastUser = performance.now();
+      if (pointers.size === 0 && moved > 6 && moved < 99 && !reduced() && performance.now() - vel.t < 90) {
+        const sp = Math.hypot(vel.lon, vel.lat), mx = 0.4; // al massimo 0,4° al millisecondo
+        if (sp > 0.01) { spin = { lon: (vel.lon * Math.min(sp, mx)) / sp, lat: (vel.lat * Math.min(sp, mx)) / sp }; wake(); }
+      }
       if (pointers.size > 0 || moved > 6) return;
       const r = canvas.getBoundingClientRect(), x = (e.clientX - r.left) * dpr, y = (e.clientY - r.top) * dpr;
       for (const h of lockHits) if (Math.hypot(h.x - x, h.y - y) <= h.r) { if (h.key !== live.current.cont) live.current.onCont(h.key); return; }

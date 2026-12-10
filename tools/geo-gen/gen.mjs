@@ -192,7 +192,7 @@ async function main() {
 
   // 5. luci delle città (stile Contorni): città principali di Natural Earth, coppie lon lat a 1 decimale
   const pp = await load("ne_50m_populated_places_simple");
-  const cities = pp.features.filter((f) => f.properties.scalerank <= 4)
+  const cities = pp.features.filter((f) => f.properties.scalerank <= 2) // solo le città più grandi: meno puntini (1.19)
     .map((f) => `${f.geometry.coordinates[0].toFixed(1)} ${f.geometry.coordinates[1].toFixed(1)}`.replace(/\.0\b/g, "")).join(" ");
 
   const ts = `// File generato da tools/geo-gen/gen.mjs: non modificare a mano (rilancia lo script).

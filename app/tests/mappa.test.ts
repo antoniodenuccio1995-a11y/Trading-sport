@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BORDERS, CITIES, CONTINENTS, COUNTRIES, DOT_LAT0, DOT_STEP, ICE, LAKES, LAND_DOTS, RIVERS } from "../src/data/geo/mappa";
-import { capRing, clipCap, clipRing, parseRings, rotator, shortest, subsolar, unproject } from "../src/ui/sections/globe";
-import { continentFilters, countriesOnMap, decodeDots, todayCounts } from "../src/ui/sections/LeagueMap";
+import { capRing, centerScale, clipCap, clipRing, parseRings, perspective, rotator, shortest, subsolar, unproject } from "../src/ui/sections/globe";
+import { camDist, continentFilters, countriesOnMap, decodeDots, limbRadius, todayCounts } from "../src/ui/sections/LeagueMap";
 import type { League } from "../src/data/types";
 
 const lg = (code: string, country: string, countryName: string): League => ({ code, name: code, country, countryName, tier: 1, sort: 0 });
@@ -145,8 +145,38 @@ describe("terre a punti e luci delle città (1.18)", () => {
   it("città con coordinate valide, Roma compresa", () => {
     const c = CITIES.split(" ").map(Number);
     expect(c.length % 2).toBe(0);
-    expect(c.length / 2).toBeGreaterThan(500);
+    expect(c.length / 2).toBeGreaterThan(150);
     for (let i = 0; i < c.length; i += 2) { expect(Math.abs(c[i])).toBeLessThanOrEqual(180); expect(Math.abs(c[i + 1])).toBeLessThanOrEqual(90); }
     expect(c.some((_, i) => i % 2 === 0 && Math.abs(c[i] - 12.5) < 0.3 && Math.abs(c[i + 1] - 41.9) < 0.3)).toBe(true);
+  });
+});
+
+describe("prospettiva: il globo come una palla vera (1.19)", () => {
+  it("il centro resta al centro, l'orizzonte è il cerchio di raggio 1", () => {
+    const D = 2.5, rot = perspective(10, 40, D);
+    const c = rot(10, 40);
+    expect(c[0]).toBeCloseTo(0, 9); expect(c[1]).toBeCloseTo(0, 9); expect(c[2]).toBeCloseTo(1, 9);
+    // punto a distanza angolare acos(1/D) dal centro: sta sull'orizzonte
+    const ang = Math.acos(1 / D) * 180 / Math.PI;
+    const h = rot(10, 40 + ang);
+    expect(Math.hypot(h[0], h[1])).toBeCloseTo(1, 6); expect(h[2]).toBeCloseTo(0, 6);
+    // oltre l'orizzonte non si vede, anche se nella vista ortografica si vedrebbe
+    expect(rot(10, 40 + ang + 3)[2]).toBeLessThan(0);
+    expect(rotator(10, 40)(10, 40 + ang + 3)[2]).toBeGreaterThan(0);
+  });
+  it("il centro è ingrandito rispetto ai bordi come previsto", () => {
+    const D = 2, rot = perspective(0, 0, D), p = rot(1, 0), o = rotator(0, 0)(1, 0);
+    expect(p[0] / o[0]).toBeCloseTo(centerScale(D), 3);
+  });
+  it("avvicinandosi la macchina si avvicina alla Terra e il centro cresce come lo zoom", () => {
+    expect(camDist(1)).toBeCloseTo(4.2, 9); expect(camDist(1)).toBeGreaterThan(camDist(2)); expect(camDist(6)).toBeGreaterThan(1);
+    const cs = (z: number) => limbRadius(100, z) * centerScale(camDist(z));
+    expect(cs(2) / cs(1)).toBeCloseTo(2, 9); expect(cs(6) / cs(1)).toBeCloseTo(6, 9);
+  });
+  it("calotta in prospettiva: la notte copre metà del disco quando il Sole è di lato", () => {
+    const rot = perspective(0, 0, 3);
+    const xy = clipCap([90, 0], 90, rot, 360)!;
+    let a = 0; for (let i = 0; i < xy.length; i += 2) { const j = (i + 2) % xy.length; a += xy[i] * xy[j + 1] - xy[j] * xy[i + 1]; }
+    expect(Math.abs(a / 2)).toBeCloseTo(Math.PI / 2, 1);
   });
 });

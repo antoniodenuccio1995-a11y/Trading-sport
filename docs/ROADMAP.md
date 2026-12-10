@@ -1,6 +1,6 @@
 # Roadmap · Trading Analytics
 
-Aggiornata al 10 dicembre 2026 (versione 1.18). Ordine = priorità proposta; si cambia in qualsiasi momento.
+Aggiornata al 10 dicembre 2026 (versione 1.19). Ordine = priorità proposta; si cambia in qualsiasi momento.
 
 ## Fatto
 
@@ -31,6 +31,7 @@ Aggiornata al 10 dicembre 2026 (versione 1.18). Ordine = priorità proposta; si 
 | 1.16 | Mappa dei campionati nella pagina Partite: continenti disegnati dai dati pubblici Natural Earth, paesi con campionato colorati, tocco su un paese per aprire i suoi campionati, vista Europa o Mondo |
 | 1.17 | Globo 3D dei campionati al posto della mappa piatta: gira da solo, si gira col dito, zoom con rotellina e due dita, filtri per continente (quelli senza campionati da sbloccare), confini, laghi, fiumi, notte e giorno, paesi che giocano oggi in evidenza, tre stili di colore scelti in Impostazioni |
 | 1.18 | Globo più "wow": luci e ombre col Sole vero, riflesso sul mare, bagliore sui paesi, luci delle città di notte, alone più luminoso; due stili nuovi (Punti, Contorni); prima si sceglie il continente e i suoi paesi si aprono con un'esplosione di luce; lucchetti al neon giallo sul globo per i continenti da sbloccare |
+| 1.19 | Globo come una palla vera: vista in prospettiva (avvicinandosi il bordo resta curvo, non più una lente piatta), inerzia quando lo giri col dito, paesi accesi con contorno luminoso e riempimento leggero, nomi delle nazioni sul globo da vicino, meno puntini luminosi (solo le città più grandi, più tenui di giorno, meno stelle) |
 
 ## Prossimi passi
 

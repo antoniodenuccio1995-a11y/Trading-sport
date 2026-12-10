@@ -116,7 +116,7 @@ fs.mkdirSync(SHOTS, { recursive: true });
     check(tag, 'Torna sull\'Europa toglie la scelta', await sec.locator('.lmap-leagues').count() === 0 && await sec.locator('.lmap-pick').count() === 1);
     // a globo "chiuso", un tocco sull'Italia apre prima il continente (non ancora il paese)
     await page.waitForTimeout(2200);
-    await cv.click({ position: { x: box.width / 2, y: box.height / 2 - (box.width / 2 - 16) * 0.12 } }); // Nord Italia
+    await cv.click({ position: { x: box.width / 2, y: box.height / 2 - (box.width / 2 - 16) * 0.16 } }); // Nord Italia (lat 45 circa, con la prospettiva)
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     check(tag, 'tocco sul globo apre il continente', await sec.locator('.cfilter button.on', { hasText: 'Europa' }).count() === 1 && await sec.locator('.lmap-leagues').count() === 0);
     o.overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
