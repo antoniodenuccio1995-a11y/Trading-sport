@@ -1,6 +1,6 @@
 # Passaggio di consegne · Trading Analytics
 
-Aggiornato all'8 dicembre 2026, versione **1.14**. Da leggere all'inizio di una nuova sessione, insieme a [`CLAUDE.md`](../CLAUDE.md).
+Aggiornato al 10 dicembre 2026, versione **1.15**. Da leggere all'inizio di una nuova sessione, insieme a [`CLAUDE.md`](../CLAUDE.md).
 
 ## Come ripartire (messaggio da incollare in una nuova sessione)
 
@@ -22,6 +22,7 @@ Aggiornato all'8 dicembre 2026, versione **1.14**. Da leggere all'inizio di una 
 - **Registro trade** (solo con accesso): a pagine, filtri, tabelle cliccabili, chiusura parziale, CLV, grafico, esportazione CSV, saldo di partenza con data.
 - **Area personale → control room:** oggi (semaforo del limite), **obiettivi** (risultato, protezione, qualità, disciplina), andamento giornaliero, disciplina (revenge trade misurato), settimana/mese/anno, saldo.
 - **Grafica "Telecronaca"** (1.13, tema predefinito): notte blu, un solo accento giallo, etichette inclinate, pannelli piatti, campo disegnato a linee sullo sfondo, icone a linea; gli altri temi restano sceglibili.
+- **Area creatore** (1.15): voce di menu visibile solo al proprietario dopo l'accesso (tabella `ta_admins`, funzione `ta_is_admin`). Numeri del mese, pareggio, cose da fare (pagamenti da recuperare, prove in scadenza), andamento, conti con tasse stimate, pacchetti, canali, clienti. Oggi con **dati di prova**; il passo dopo è collegare i pagamenti veri (Stripe) in tabelle `ta_*`.
 - **Personalizza** (1.13): ogni sezione si nasconde dal suo occhio; pagina **Impostazioni → Cosa vedere** per rimetterle; riga in fondo alla pagina con le sezioni nascoste.
 - **App:** installabile (Android, iPhone, PC), funziona offline, si aggiorna da sola e avvisa delle nuove versioni; dati aggiornati alle 00:30, 06:30 e 17:30 UTC più il pulsante "Aggiorna".
 
@@ -36,6 +37,7 @@ Aggiornato all'8 dicembre 2026, versione **1.14**. Da leggere all'inizio di una 
 | 1.12 | parere del capitano da solo all'apertura di una scheda (interruttore nel pannello); schedina con conto del modello, valore e statistiche per scelta, punto debole |
 | 1.13 | (1.13.1: quote che iniziano per 1 di nuovo scrivibili) tutti i mercati da bookmaker; schedina una riga per partita con combo; grafica Telecronaca; sezioni nascondibili e pagina Impostazioni; agenti fissi e comando /coach |
 | 1.14 | schedina con le sole quote inserite e riepilogo da bookmaker; testi di tutta l'app riscritti secondo `docs/TONO.md` |
+| 1.15 | Area creatore (`#/creatore`) solo per il proprietario (tabella `ta_admins`): abbonati, incassi, nuovi e persi, pagamenti da recuperare, conti con tasse stimate, clienti; per ora con dati di prova |
 
 ## Decisioni già prese dal proprietario
 - **Come parla l'app** (dicembre 2026): sportivo o professionale, pochi commenti, prima il numero ("La probabilità dell'Over 2,5 è del 58%"), niente frasi come "entra tutta", linguaggio anche per i più giovani. Regole e parole in [`docs/TONO.md`](TONO.md): ogni testo nuovo le segue.
@@ -80,6 +82,6 @@ Aggiornato all'8 dicembre 2026, versione **1.14**. Da leggere all'inizio di una 
 
 ## Materiale privato (non nel repository, che è pubblico)
 - Valutazione di vendita in abbonamento (riassunto `00-VALUTAZIONE.md` e rapporti 01–04: mercato, costi, legale, prodotto): consegnata al proprietario come file zip il 1° dicembre 2026. Se servisse in una nuova sessione, va chiesta a lui.
-- Business plan (costi, Partita IVA, INPS, pareggio, proiezione a 24 mesi, calcolatore): consegnato al proprietario come file HTML il 10 dicembre 2026. Se servisse in una nuova sessione, va chiesto a lui. Prossimo passo chiesto: la "room del creatore" (abbonati, incassi, nuovi e persi, pagamenti falliti) visibile solo a lui.
+- Business plan (costi, Partita IVA, INPS, pareggio, proiezione a 24 mesi, calcolatore): consegnato al proprietario come file HTML il 10 dicembre 2026. Se servisse in una nuova sessione, va chiesto a lui. La "room del creatore" chiesta dopo è diventata l'Area creatore della 1.15.
 - Piano di marcia (fasi fino al lancio, regole sulla pubblicità, sponsorizzate, campionati e novità): consegnato al proprietario come file HTML il 10 dicembre 2026. Anche questo resta privato: se servisse, va chiesto a lui.
 - Token di sincronizzazione: è nel Vault di Supabase (`ta_sync_token`); non serve conoscerlo, `ta_call_sync` lo legge da solo.

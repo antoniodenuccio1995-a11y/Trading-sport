@@ -208,6 +208,22 @@ select public.ta_call_sync('{"mode":"publish"}'::jsonb);
 - Verifica: `tools/e2e/schedina.js` controlla che l'app non metta quote da sola, che una combo cambiata chieda di nuovo la quota e che sulla pagina non restino le frasi vecchie.
 - **Testi del resto dell'app** riscritti con le stesse regole: Punti chiave ("1 (Burnley): stima 77%, mercato 61% (quota media 1,55). Back con value da quota 1,31 in su."), parere del capitano ("Probabilità 1X2: 1 77%, X 16%, 2 7%. Gol attesi 2,4–0,6."), avvisi della control room ("Limite di perdita raggiunto (−11,00 €)."), giri guidati e note delle pagine. Il riquadro "Previsione statistica (Poisson)" si chiama **"Probabilità stimate"** (stesso `cid`, le preferenze salvate restano valide); colonne del mercato Stima / Scarto / Value back / Value lay. Nuova funzione `pp` (`stats/insights.ts`) per le preposizioni davanti alle percentuali ("nell'80%", "dell'11%", "nello 0%") e singolari/plurali corretti, con test. Non toccati: etichette delle metriche (`metrics.ts`, altro codice le usa), pagina Stato dei dati, importazione, note dei trade già salvati; le quote nelle tabelle restano con il punto.
 
+### v1.15 · Area creatore
+- **Cos'è:** una pagina `#/creatore` per chi ha creato l'app, con abbonati, incassi, nuovi e persi, pagamenti falliti, prove in scadenza, conti del mese, pacchetti, canali e clienti. Oggi mostra **dati di prova** (scritto in cima alla pagina): i pagamenti veri arriveranno con il collegamento a un sistema di pagamento (Stripe), in tabelle `ta_*` da preparare.
+- **Accesso:** tabella `ta_admins` (un utente per riga, RLS: ognuno vede solo la propria riga) e funzione `ta_is_admin()` (security definer, eseguibile solo da utenti con accesso). Migrazione `20261210120000_ta_admins.sql`. L'utente del proprietario è stato aggiunto a mano dal database: il suo identificativo non sta nel repository. Nell'app (`admin/access.ts`) la risposta si ricorda in `localStorage` (`ta.creator`); la voce di menu "Area creatore" compare solo se la risposta è sì. Senza accesso la pagina chiede di accedere; con un account qualsiasi dice "Pagina riservata al creatore dell'app.". La pagina vera (`ui/pages/Creator.tsx`, `ui/creator.css`) si carica a parte solo quando serve.
+- **Definizioni** (`admin/metrics.ts`, con test in `tests/creator.test.ts`):
+  - pagante nel giorno d: ha pagato almeno una volta (`paidFrom ≤ d`) e l'abbonamento non è finito (`d < endedAt`); in pausa e "da recuperare" contano come paganti;
+  - nuovi del mese: primo pagamento nel mese; persi: erano paganti e l'abbonamento finisce nel mese. Vale sempre: inizio + nuovi − persi = fine;
+  - incasso mensile ricorrente: somma dei prezzi mensili dei paganti (annuale ÷ 12), senza quelli in pausa;
+  - disdette del mese: persi ÷ paganti a inizio mese;
+  - prove: quelle finite nel mese e quante sono diventate paganti;
+  - da gratuito a pagante: iscritti tra 14 e 103 giorni prima (circa gli ultimi 3 mesi, lasciando 2 settimane per decidere) che oggi pagano;
+  - conti del mese: incassato, rimborsi, commissioni dei pagamenti, costi fissi, netto; contributi e tasse **stimati** con il regime forfettario (imponibile = coefficiente × incassi netti; contributi = aliquota × imponibile; imposta = aliquota × (imponibile − contributi)). Aliquota 5% o 15% e contributi (nessuno, Gestione Separata 24% o 26,07%) si scelgono nella pagina; i conti esatti li fa il commercialista;
+  - pareggio: abbonati necessari per pagare i costi del mese = costi ÷ guadagno medio di un abbonato (incasso medio meno commissioni degli ultimi 90 giorni e tasse stimate), arrotondato per eccesso;
+  - clienti: ogni cliente con il suo stato nel giorno scelto (pagante, in pausa, da recuperare, in prova, prova scaduta, disdetto, gratuito); in un mese passato non compaiono abbonamenti presi dopo.
+- **Dati di prova** (`admin/demo.ts`): sempre uguali (generatore con seme fisso), 15 mesi fino a oggi, pacchetti generici "Base" e "Completo", email `@example.com`. Simulano estate più debole, ripresa a settembre, prove di 14 giorni, disdette, pause, pagamenti falliti e recuperati, qualche rimborso per recesso. I test controllano che i conti tornino (inizio + nuovi − persi = fine per ogni mese) e ricontano paganti e incasso ricorrente in modo indipendente.
+- Verifica: `tools/e2e/creator.js` (telefono, `DESKTOP=1` computer, `ADMIN=0` account non autorizzato).
+
 ## Cosa manca (prossime fasi)
 
 - Scanner dei mercati, strategie e backtest, validazione cronologica.
