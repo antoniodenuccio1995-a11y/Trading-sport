@@ -80,4 +80,5 @@ Aggiornato all'8 dicembre 2026, versione **1.14**. Da leggere all'inizio di una 
 
 ## Materiale privato (non nel repository, che è pubblico)
 - Valutazione di vendita in abbonamento (riassunto `00-VALUTAZIONE.md` e rapporti 01–04: mercato, costi, legale, prodotto): consegnata al proprietario come file zip il 1° dicembre 2026. Se servisse in una nuova sessione, va chiesta a lui.
+- Business plan (costi, Partita IVA, INPS, pareggio, proiezione a 24 mesi, calcolatore): consegnato al proprietario come file HTML il 10 dicembre 2026. Proposta di pacchetti: Gratis, Pro 3,99 €/mese (39 €/anno), Trader 6,99 €/mese (69 €/anno), da confermare. Prossimo passo chiesto: la "room del creatore" (abbonati, incassi, nuovi e persi, pagamenti falliti) visibile solo a lui.
 - Token di sincronizzazione: è nel Vault di Supabase (`ta_sync_token`); non serve conoscerlo, `ta_call_sync` lo legge da solo.
