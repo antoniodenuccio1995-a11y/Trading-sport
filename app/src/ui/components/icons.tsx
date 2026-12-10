@@ -143,3 +143,12 @@ export const IcoSliders = (p: P) => (
     <circle cx="17" cy="18" r="2" />
   </Ico>
 );
+
+/** Area creatore: grafico che sale con la freccia. */
+export const IcoGrowth = (p: P) => (
+  <Ico {...p}>
+    <path d="M3.5 4v16.5H20" />
+    <path d="M7 15.5l4-4 3 3 5.5-6" />
+    <path d="M15.5 8.5h4v4" />
+  </Ico>
+);

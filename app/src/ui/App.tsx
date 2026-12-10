@@ -9,12 +9,14 @@ import { Team } from "./pages/Team";
 import { TradesPage } from "./pages/Trades";
 import { Schedina } from "./pages/Schedina";
 import { SettingsPage } from "./pages/Settings";
+import { CreatorGate } from "./pages/CreatorGate";
+import { useIsAdmin } from "../admin/access";
 import { PageHidden } from "./components/layout";
 import { useLegs } from "../data/schedina";
 import { requestServerRefresh } from "../data/store";
 import { Flag, TeamBadge } from "./components/badge";
 import { Stadium } from "./components/Stadium";
-import { IcoBall, IcoBook, IcoFolder, IcoMenu, IcoRefresh, IcoSlip, IcoSliders, IcoUser } from "./components/icons";
+import { IcoBall, IcoBook, IcoFolder, IcoGrowth, IcoMenu, IcoRefresh, IcoSlip, IcoSliders, IcoUser } from "./components/icons";
 import { InstallButton } from "./components/Install";
 import { UpdateNotice } from "./components/UpdateNotice";
 import { go, href, useRoute } from "./router";
@@ -57,6 +59,7 @@ export function App() {
   const theme: Theme = themePref === "light" ? "diurna" : themePref === "dark" ? "telecronaca" : (themePref as Theme);
   const [fav] = usePref<string[]>("favLeagues", []);
   const legs = useLegs();
+  const admin = useIsAdmin();
   useEffect(() => {
     const apply = () => {
       const t = resolveTheme(theme);
@@ -82,6 +85,7 @@ export function App() {
   let body;
   if (page === "personale") body = <Personal />;
   else if (page === "impostazioni") body = <SettingsPage />;
+  else if (page === "creatore") body = <CreatorGate />;
   else if (page === "registro") body = s.status === "loading" ? <Card><Loading /></Card> : <TradesPage />;
   else if (s.status === "loading") body = <Card><Loading /></Card>;
   else if (s.status === "error") body = <div class="banner err">{s.error}</div>;
@@ -105,6 +109,7 @@ export function App() {
           <a class={active("personale")} href="#/personale"><span class="ico"><IcoUser /></span>Area personale</a>
           <a class={active("dati")} href="#/dati"><span class="ico"><IcoFolder /></span>Stato dei dati</a>
           <a class={active("impostazioni")} href="#/impostazioni" data-tour="settings-link"><span class="ico"><IcoSliders /></span>Impostazioni</a>
+          {admin && <a class={active("creatore")} href="#/creatore"><span class="ico"><IcoGrowth /></span>Area creatore</a>}
           {fav.length > 0 && <div class="nav-title">Preferiti</div>}
           {fav.map((c) => s.leagueByCode.get(c)).filter(Boolean).map((l) => <a key={l!.code} class={`lg ${active("lega", l!.code)}`} href={href(["lega", l!.code])}>★ {l!.name}</a>)}
           <div class="nav-title">Campionati</div>
