@@ -189,8 +189,8 @@ function Globe({ geo, list, sel, onPick, api }: GlobeProps) {
         ctx.font = `600 ${Math.round(11 + v.zoom * 2)}px ${colors.font}`; ctx.textAlign = "center"; ctx.fillStyle = colors.label;
         for (const k of continents) {
           const q = rot(k.lon, k.lat);
-          if (q[2] < 0.4) continue;
-          ctx.globalAlpha = Math.min(1, (q[2] - 0.4) * 3);
+          if (q[2] < 0.55) continue;
+          ctx.globalAlpha = Math.min(1, (q[2] - 0.55) * 4);
           ctx.fillText(k.name.toUpperCase(), c + R * q[0], c - R * q[1]);
         }
         ctx.globalAlpha = 1;
