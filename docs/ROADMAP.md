@@ -1,6 +1,6 @@
 # Roadmap · Trading Analytics
 
-Aggiornata al 10 dicembre 2026 (versione 1.15). Ordine = priorità proposta; si cambia in qualsiasi momento.
+Aggiornata al 10 dicembre 2026 (versione 1.16). Ordine = priorità proposta; si cambia in qualsiasi momento.
 
 ## Fatto
 
@@ -28,6 +28,7 @@ Aggiornata al 10 dicembre 2026 (versione 1.15). Ordine = priorità proposta; si 
 | 1.13.1 | Le quote che iniziano per 1 (1,37, 1,45…) si scrivono di nuovo cifra per cifra: prima il campo si svuotava |
 | 1.14 | Nella schedina contano le quote inserite (l'app non le riempie più da sola); riepilogo da bookmaker (probabilità di vincita, quota totale, value, vincita potenziale); testi di tutta l'app più corti, sportivi e professionali (docs/TONO.md) |
 | 1.15 | Area creatore, visibile solo al proprietario: abbonati, incasso ricorrente, nuovi e persi, disdette, prove, pareggio, pagamenti da recuperare, conti del mese con tasse stimate, pacchetti, canali, clienti con scheda. Per ora con dati di prova |
+| 1.16 | Mappa dei campionati nella pagina Partite: continenti disegnati dai dati pubblici Natural Earth, paesi con campionato colorati, tocco su un paese per aprire i suoi campionati, vista Europa o Mondo |
 
 ## Prossimi passi
 

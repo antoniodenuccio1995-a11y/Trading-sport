@@ -3,6 +3,7 @@ import { MatchGroups } from "../components/MatchList";
 import { Card, useStore, usePref } from "../components/common";
 import { InstallBanner } from "../components/Install";
 import { go, href, type Route } from "../router";
+import { LeagueMap } from "../sections/LeagueMap";
 
 export function Home({ route }: { route: Route }) {
   const s = useStore();
@@ -40,6 +41,7 @@ export function Home({ route }: { route: Route }) {
         ? <MatchGroups matches={list} order={order} />
         : <Card><p class="empty">Nessuna partita per questo giorno{onlyFav && all.length ? " nei campionati preferiti" : ""}.</p></Card>}
       <p class="note">1 X 2: probabilità stimate, sotto la quota media dei bookmaker. O2,5 e GG: casa in casa e ospite fuori, in stagione. <a href="#/impostazioni">Scegli le colonne</a>.</p>
+      <LeagueMap />
     </>
   );
 }

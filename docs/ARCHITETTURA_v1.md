@@ -224,6 +224,11 @@ select public.ta_call_sync('{"mode":"publish"}'::jsonb);
 - **Dati di prova** (`admin/demo.ts`): sempre uguali (generatore con seme fisso), 15 mesi fino a oggi, pacchetti generici "Base" e "Completo", email `@example.com`. Simulano estate più debole, ripresa a settembre, prove di 14 giorni, disdette, pause, pagamenti falliti e recuperati, qualche rimborso per recesso. I test controllano che i conti tornino (inizio + nuovi − persi = fine per ogni mese) e ricontano paganti e incasso ricorrente in modo indipendente.
 - Verifica: `tools/e2e/creator.js` (telefono, `DESKTOP=1` computer, `ADMIN=0` account non autorizzato).
 
+### v1.16 · Mappa dei campionati
+- **Cos'è:** in fondo alla pagina Partite, la sezione **"Campionati sulla mappa"** (`ui/sections/LeagueMap.tsx`, `cid` `home.mappa`, nascondibile come le altre): i continenti con i paesi che hanno un campionato nell'app colorati. Si tocca un paese sulla mappa o il suo nome sotto (bottoni grandi, utili per i paesi piccoli sul telefono) e compaiono i suoi campionati come link; un secondo tocco chiude. Interruttore **Europa / Mondo** (ricordato in `localStorage`, `ta.mapView`); nella vista Mondo ci sono i nomi dei continenti.
+- **Forme:** `app/src/data/geo/mappa.ts`, **generato** da `tools/geo-gen/gen.mjs` (`cd tools/geo-gen && npm install && node gen.mjs`), da non modificare a mano. Fonte Natural Earth v5.1.2, 1:50m "admin 0 map units" (dominio pubblico; le unità separano Inghilterra e Scozia). Lo script unisce i paesi per continente (Russia divisa agli Urali, 60° E), toglie l'Antartide, proietta con **Equal Earth** (larghezza del mondo 1000), semplifica con Douglas-Peucker, scarta le isole minuscole e scrive percorsi SVG con coordinate relative a un decimale. A parte la forma dei 20 paesi che hanno (o possono avere) un campionato, con i codici dell'app (ITA, ENG, GER…; solo la parte europea, niente territori d'oltremare). Peso: circa 56 KB (20 KB compressi), in un file a parte che si scarica solo quando si apre la pagina Partite; nel file unico è incorporato. La Champions League (UEFA) non ha un paese e non compare sulla mappa.
+- Verifica: `tools/e2e/mappa.js <dist>` (sito e file unico, telefono e computer).
+
 ## Cosa manca (prossime fasi)
 
 - Scanner dei mercati, strategie e backtest, validazione cronologica.
