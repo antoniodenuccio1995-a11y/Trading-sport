@@ -1,6 +1,6 @@
 # Passaggio di consegne · Trading Analytics
 
-Aggiornato al 10 dicembre 2026, versione **1.17**. Da leggere all'inizio di una nuova sessione, insieme a [`CLAUDE.md`](../CLAUDE.md).
+Aggiornato al 10 dicembre 2026, versione **1.18**. Da leggere all'inizio di una nuova sessione, insieme a [`CLAUDE.md`](../CLAUDE.md).
 
 ## Come ripartire (messaggio da incollare in una nuova sessione)
 
@@ -40,6 +40,7 @@ Aggiornato al 10 dicembre 2026, versione **1.17**. Da leggere all'inizio di una 
 | 1.15 | Area creatore (`#/creatore`) solo per il proprietario (tabella `ta_admins`): abbonati, incassi, nuovi e persi, pagamenti da recuperare, conti con tasse stimate, clienti; per ora con dati di prova |
 | 1.16 | Mappa dei campionati in fondo alla pagina Partite (forme Natural Earth generate da `tools/geo-gen/gen.mjs`), vista Europa o Mondo, tocco su un paese per i suoi campionati |
 | 1.17 | Globo 3D dei campionati al posto della mappa piatta: gira da solo, si gira col dito, zoom con rotellina e due dita, filtri per continente (quelli senza campionati da sbloccare), confini, laghi, fiumi, notte e giorno, paesi che giocano oggi in evidenza, tre stili di colore scelti in Impostazioni |
+| 1.18 | Globo più "wow": luci e ombre col Sole vero, riflesso sul mare, bagliore sui paesi, luci delle città di notte, alone più luminoso; due stili nuovi (Punti, Contorni); prima si sceglie il continente e i suoi paesi si aprono con un'esplosione di luce; lucchetti al neon giallo sul globo per i continenti da sbloccare |
 
 ## Decisioni già prese dal proprietario
 - **Come parla l'app** (dicembre 2026): sportivo o professionale, pochi commenti, prima il numero ("La probabilità dell'Over 2,5 è del 58%"), niente frasi come "entra tutta", linguaggio anche per i più giovani. Regole e parole in [`docs/TONO.md`](TONO.md): ogni testo nuovo le segue.

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { BORDERS, CONTINENTS, COUNTRIES, ICE, LAKES, RIVERS } from "../src/data/geo/mappa";
+import { BORDERS, CITIES, CONTINENTS, COUNTRIES, DOT_LAT0, DOT_STEP, ICE, LAKES, LAND_DOTS, RIVERS } from "../src/data/geo/mappa";
 import { capRing, clipCap, clipRing, parseRings, rotator, shortest, subsolar, unproject } from "../src/ui/sections/globe";
-import { continentFilters, countriesOnMap, todayCounts } from "../src/ui/sections/LeagueMap";
+import { continentFilters, countriesOnMap, decodeDots, todayCounts } from "../src/ui/sections/LeagueMap";
 import type { League } from "../src/data/types";
 
 const lg = (code: string, country: string, countryName: string): League => ({ code, name: code, country, countryName, tier: 1, sort: 0 });
@@ -120,5 +120,33 @@ describe("notte e giorno", () => {
     expect(Math.abs(area / 2)).toBeCloseTo(Math.PI / 2, 1);
     expect(half.filter((_, i) => i % 2 === 0).every((x) => x >= -1e-6)).toBe(true);
     for (let i = 0; i < half.length; i += 2) expect(Math.hypot(half[i], half[i + 1])).toBeLessThanOrEqual(1 + 1e-9);
+  });
+});
+
+describe("terre a punti e luci delle città (1.18)", () => {
+  const dots = decodeDots(LAND_DOTS, DOT_LAT0, DOT_STEP);
+  const has = (lon: number, lat: number, tol = 1.5) => {
+    for (let i = 0; i < dots.length; i += 2) if (Math.abs(dots[i] - lon) <= tol && Math.abs(dots[i + 1] - lat) <= 0.6) return true;
+    return false;
+  };
+  it("i punti cadono sulla terra e non in mare", () => {
+    expect(dots.length / 2).toBeGreaterThan(8000);
+    expect(has(12.5, 42)).toBe(true); // Italia centrale
+    expect(has(-60, -10)).toBe(true); // Amazzonia
+    expect(has(-30, 30)).toBe(false); // Atlantico
+    expect(has(-140, 0)).toBe(false); // Pacifico
+  });
+  it("la decodifica di una maschera nota", () => {
+    // una sola riga (lat 0): 360 punti, accesi il primo e l'ultimo
+    const bits = new Uint8Array(45); bits[0] = 1; bits[44] = 128;
+    const d = decodeDots(btoa(String.fromCharCode(...bits)), 0, 1);
+    expect(Array.from(d)).toEqual([-179.5, 0, 179.5, 0]);
+  });
+  it("città con coordinate valide, Roma compresa", () => {
+    const c = CITIES.split(" ").map(Number);
+    expect(c.length % 2).toBe(0);
+    expect(c.length / 2).toBeGreaterThan(500);
+    for (let i = 0; i < c.length; i += 2) { expect(Math.abs(c[i])).toBeLessThanOrEqual(180); expect(Math.abs(c[i + 1])).toBeLessThanOrEqual(90); }
+    expect(c.some((_, i) => i % 2 === 0 && Math.abs(c[i] - 12.5) < 0.3 && Math.abs(c[i + 1] - 41.9) < 0.3)).toBe(true);
   });
 });

@@ -242,6 +242,14 @@ select public.ta_call_sync('{"mode":"publish"}'::jsonb);
 - **Forme:** `tools/geo-gen/gen.mjs` ora scrive gradi (lon, lat) invece di coordinate già proiettate, aggiunge l'Antartide (più grezza), il centro e il continente di ogni paese, confini, laghi, fiumi e ghiacci. Circa 97 KB, 30 KB compressi, sempre in un file a parte.
 - Test: `tests/mappa.test.ts` (forme, centri dei paesi, proiezione e suo inverso, taglio sul bordo). Verifica nel browser: `tools/e2e/mappa.js`.
 
+### v1.18 · Globo: luci, stili nuovi, prima il continente
+- Generatore (`tools/geo-gen/gen.mjs`): `LAND_DOTS` (maschera di bit in base64, un punto per grado di latitudine e circa uno per grado di longitudine all'equatore, `n = round(360·cos lat)` punti per riga, da −84° a 84°; decodifica in `decodeDots`) e `CITIES` (città di Natural Earth 50m con `scalerank ≤ 4`). `mappa.ts` passa a circa 115 KB, sempre in un file a parte sul sito.
+- Disegno: luce dal punto in cui il Sole è allo zenit (`subsolar`), riflesso sul mare quando il Sole è sul lato visibile, bordo scurito, alone dell'atmosfera a più passate, bagliore (`shadowBlur`) sui paesi con campionati, luci delle città piene di notte e deboli di giorno (`cityDay`), punti agli incroci del reticolo (`gridDots`).
+- Stili (`globePalettes.ts`): Neon, Blu elettrico, Ologramma più luminosi; nuovi Punti (terre fatte di punti) e Contorni (solo coste luminose, città, reticolo a punti).
+- Prima il continente: senza continente scelto non c'è l'elenco dei paesi ma l'invito a sceglierlo; un tocco su un paese o su una terra apre il suo continente; i pulsanti dei paesi entrano con un'animazione a cascata (`lmap-pop`, spenta con "riduci movimento") e sul globo partono anelli dai paesi del continente (1,4 s). Il filtro "Tutti" non c'è più: un secondo tocco sul continente o "Torna sull'Europa" lo chiudono.
+- Lucchetti al neon giallo fluo (`neonLock`) sul punto dell'etichetta di ogni continente senza campionati (Antartide esclusa), con sfarfallio leggero; toccarli apre il messaggio "da sbloccare".
+- Verifiche: `tests/mappa.test.ts` (punti su terra e non in mare, decodifica, città), `tools/e2e/mappa.js` aggiornato al nuovo percorso.
+
 ## Cosa manca (prossime fasi)
 
 - Scanner dei mercati, strategie e backtest, validazione cronologica.
