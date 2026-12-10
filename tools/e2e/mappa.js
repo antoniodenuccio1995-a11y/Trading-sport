@@ -46,7 +46,7 @@ fs.mkdirSync(SHOTS, { recursive: true });
     await cv.waitFor({ timeout: 20000 });
     await sec.scrollIntoViewIfNeeded();
     await page.waitForTimeout(600);
-    o.nomi = (await sec.locator('.lmap-countries button').allTextContents()).map((t) => t.replace(/\d+$/, '').trim());
+    o.nomi = (await sec.locator('.lmap-countries button').allTextContents()).map((t) => t.replace(/\d+( [a-z]+)?$/, '').trim());
     check(tag, 'Italia tra i paesi', o.nomi.includes('Italia'));
     const box = await cv.boundingBox();
     o.globoPx = `${Math.round(box.width)}×${Math.round(box.height)}`;
@@ -56,6 +56,10 @@ fs.mkdirSync(SHOTS, { recursive: true });
     const a = await snap(); await page.waitForTimeout(700); const b = await snap();
     check(tag, 'il globo gira da solo', a !== b);
     await sec.screenshot({ path: `${SHOTS}/globo-${tag}-1.png` });
+
+    // partite del giorno: i paesi che giocano hanno l'etichetta con il numero
+    o.giocano = await sec.locator('.lmap-countries button .today').allTextContents();
+    check(tag, 'partite del giorno sui paesi', o.giocano.length > 0);
 
     // filtri per continente: Europa con i campionati, Asia da sbloccare
     o.filtri = await sec.locator('.cfilter button').allInnerTexts();
@@ -116,6 +120,18 @@ fs.mkdirSync(SHOTS, { recursive: true });
     await page.waitForSelector('table.t tbody tr', { timeout: 20000 });
     o.dopoLink = await page.evaluate(() => location.hash);
     check(tag, 'il link apre il campionato', o.dopoLink.startsWith('#/lega/'));
+
+    // stile del globo da Impostazioni
+    if (tag === 'sito-desk') {
+      await page.goto(`${ROOT}${file}#/impostazioni`);
+      await page.locator('.gstyle button', { hasText: 'Ologramma' }).click();
+      check(tag, 'stile scelto', await page.locator('.gstyle button[aria-checked="true"]').innerText() === 'Ologramma');
+      o.stile = await page.evaluate(() => localStorage.getItem('ta.globeStyle'));
+      await page.goto(`${ROOT}${file}#/?d=2026-11-08`);
+      await sec.locator('canvas.globe').waitFor(); await sec.scrollIntoViewIfNeeded(); await page.waitForTimeout(500);
+      await sec.screenshot({ path: `${SHOTS}/globo-${tag}-ologramma.png` });
+      await page.evaluate(() => localStorage.removeItem('ta.globeStyle'));
+    }
 
     // sezione nascondibile con l'occhio barrato
     await page.goto(`${ROOT}${file}#/?d=2026-11-08`);

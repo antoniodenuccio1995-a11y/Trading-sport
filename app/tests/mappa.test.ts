@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BORDERS, CONTINENTS, COUNTRIES, ICE, LAKES, RIVERS } from "../src/data/geo/mappa";
-import { clipRing, parseRings, rotator, shortest, unproject } from "../src/ui/sections/globe";
-import { continentFilters, countriesOnMap } from "../src/ui/sections/LeagueMap";
+import { capRing, clipCap, clipRing, parseRings, rotator, shortest, subsolar, unproject } from "../src/ui/sections/globe";
+import { continentFilters, countriesOnMap, todayCounts } from "../src/ui/sections/LeagueMap";
 import type { League } from "../src/data/types";
 
 const lg = (code: string, country: string, countryName: string): League => ({ code, name: code, country, countryName, tier: 1, sort: 0 });
@@ -88,5 +88,37 @@ describe("conti del globo", () => {
     expect(f.map((x) => x.key)).not.toContain("Antarctica");
     expect(f.find((x) => x.key === "Europe")!.n).toBe(3);
     expect(f.filter((x) => x.n === 0).map((x) => x.name)).toEqual(["Asia", "Africa", "Nord America", "Sud America", "Oceania"]);
+  });
+  it("partite del giorno per campionato e per paese", () => {
+    const L = [lg("I1", "ITA", "Italia"), lg("I2", "ITA", "Italia"), lg("E0", "ENG", "Inghilterra")];
+    const t = todayCounts([{ lg: "I1" }, { lg: "I1" }, { lg: "I2" }, { lg: "XX" }], new Map(L.map((l) => [l.code, l])));
+    expect([...t.byLeague]).toEqual([["I1", 2], ["I2", 1]]);
+    expect([...t.byCountry]).toEqual([["ITA", 3]]);
+  });
+});
+
+describe("notte e giorno", () => {
+  it("Sole allo zenit: equinozio e solstizi a mezzogiorno UTC", () => {
+    const [lon, lat] = subsolar(new Date(Date.UTC(2026, 2, 20, 12, 0)));
+    expect(Math.abs(lat)).toBeLessThan(1); expect(Math.abs(lon)).toBeLessThan(3);
+    expect(subsolar(new Date(Date.UTC(2026, 5, 21, 12, 0)))[1]).toBeCloseTo(23.4, 0);
+    expect(subsolar(new Date(Date.UTC(2026, 11, 21, 12, 0)))[1]).toBeCloseTo(-23.4, 0);
+    // alle 18 UTC il Sole è 90° più a ovest
+    expect(subsolar(new Date(Date.UTC(2026, 2, 20, 18, 0)))[0]).toBeCloseTo(-90, -1);
+  });
+  it("cerchio sulla sfera: tutti i punti alla distanza giusta", () => {
+    const r = capRing(10, 40, 30, 36), rot = rotator(10, 40);
+    for (let i = 0; i < r.length; i += 2) expect(rot(r[i], r[i + 1])[2]).toBeCloseTo(Math.cos(Math.PI / 6), 6);
+  });
+  it("calotta della notte: tutta, niente o a metà, sempre dentro il disco", () => {
+    const rot = rotator(0, 0);
+    expect(clipCap([0, 0], 90, rot)!.length).toBeGreaterThan(100); // notte sul centro: tutto il disco
+    expect(clipCap([180, 0], 80, rot)).toBeNull(); // notte dietro
+    const half = clipCap([90, 0], 90, rot)!; // notte a destra: metà destra del disco
+    let area = 0;
+    for (let i = 0, j = half.length - 2; i < half.length; j = i, i += 2) area += half[j] * half[i + 1] - half[i] * half[j + 1];
+    expect(Math.abs(area / 2)).toBeCloseTo(Math.PI / 2, 1);
+    expect(half.filter((_, i) => i % 2 === 0).every((x) => x >= -1e-6)).toBe(true);
+    for (let i = 0; i < half.length; i += 2) expect(Math.hypot(half[i], half[i + 1])).toBeLessThanOrEqual(1 + 1e-9);
   });
 });

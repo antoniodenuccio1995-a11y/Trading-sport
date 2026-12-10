@@ -1078,3 +1078,9 @@ a.mrow:hover { color: inherit; }
 .lmap-leagues .btn { min-height: 44px; display: inline-flex; align-items: center; }
 .lmap-hint { margin: 0; font-size: 13px; }
 .lmap-src { margin: 8px 0 0; font-size: 11px; }
+.gstyle { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 6px; }
+.gstyle button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px 0 8px; border: 1px solid var(--line-2); border-radius: 2px; background: transparent; color: var(--text); font-weight: 600; }
+.gstyle button i { width: 26px; height: 26px; border-radius: 50%; box-shadow: 0 0 0 1px var(--line-2); }
+.gstyle button.on { border-color: var(--accent); box-shadow: inset 0 -3px 0 var(--accent); }
+.lmap-countries button em.today, .lmap-leagues .btn small.today { font: 700 10px/1 var(--font); font-style: normal; text-transform: uppercase; letter-spacing: .04em; padding: 3px 5px; border-radius: 2px; background: var(--accent); color: var(--accent-text); }
+.lmap-leagues .btn small.today { margin-left: 8px; }

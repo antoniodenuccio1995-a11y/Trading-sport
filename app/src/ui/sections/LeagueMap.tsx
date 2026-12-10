@@ -4,12 +4,13 @@
 // Filtri per continente: quelli senza campionati sono "da sbloccare". Tocchi un paese (sul globo o il suo nome) e il
 // globo si gira verso di lui e mostra i campionati. Le forme si caricano a parte; il disegno si ferma quando non si vede.
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { todayDay } from "../../data/dates";
 import type { League } from "../../data/types";
 import { Flag } from "../components/badge";
 import { Card, useStore } from "../components/common";
 import { href } from "../router";
-import { clipRing, parseRings, rotator, shortest, type Ring } from "./globe";
-import { paletteFor, type Palette } from "./globePalettes";
+import { clipCap, clipRing, parseRings, rotator, shortest, subsolar, type Ring } from "./globe";
+import { GLOBE_STYLE_EVENT, paletteFor, type Palette } from "./globePalettes";
 
 type Geo = typeof import("../../data/geo/mappa");
 interface Item { code: string; name: string; cont: string; leagues: League[] }
@@ -24,6 +25,18 @@ export function countriesOnMap(leagues: League[], shapes: Record<string, { cont?
     c.leagues.push(l);
   }
   return [...m.values()];
+}
+
+/** Partite di oggi per campionato e per paese. */
+export function todayCounts(matches: { lg: string }[], leagueByCode: Map<string, League>) {
+  const byLeague = new Map<string, number>(), byCountry = new Map<string, number>();
+  for (const m of matches) {
+    const l = leagueByCode.get(m.lg);
+    if (!l) continue;
+    byLeague.set(l.code, (byLeague.get(l.code) ?? 0) + 1);
+    byCountry.set(l.country, (byCountry.get(l.country) ?? 0) + 1);
+  }
+  return { byLeague, byCountry };
 }
 
 /** Continenti per i filtri (senza Antartide), con quanti campionati ci sono. */
@@ -46,7 +59,8 @@ const clampLat = (x: number) => Math.max(-80, Math.min(80, x));
 const clampZ = (z: number) => Math.max(ZMIN, Math.min(ZMAX, z));
 type Api = { select: (code: string | null) => void; zoom: (f: number) => void; home: () => void; cont: (key: string | null) => void };
 
-export function LeagueMap() {
+/** day: il giorno scelto nella pagina Partite (le luci forti sono per i paesi che giocano quel giorno). */
+export function LeagueMap({ day }: { day?: number }) {
   const s = useStore();
   const [geo, setGeo] = useState<Geo | null>(null);
   const [failed, setFailed] = useState(false);
@@ -55,6 +69,9 @@ export function LeagueMap() {
   useEffect(() => { import("../../data/geo/mappa").then(setGeo).catch(() => setFailed(true)); }, []);
   const list = useMemo(() => (geo ? countriesOnMap(s.leagues, geo.COUNTRIES) : []), [geo, s.leagues]);
   const filters = useMemo(() => (geo ? continentFilters(geo.CONTINENTS, list) : []), [geo, list]);
+  const now = todayDay(), d = day ?? now;
+  const today = useMemo(() => todayCounts(s.byDay.get(d) ?? [], s.leagueByCode), [s.byDay, s.leagueByCode, d]);
+  const tag = d === now ? "oggi" : d === now + 1 ? "domani" : d === now - 1 ? "ieri" : "partite";
   const globe = useRef<Api | null>(null);
 
   if (!s.leagues.length) return null;
@@ -87,7 +104,7 @@ export function LeagueMap() {
       <div class="globe-wrap">
         <div class="globe-stage">
           {!geo && !failed && <div class="globe-box" aria-busy="true" />}
-          {geo && <Globe geo={geo} list={list} sel={sel} cont={cont} onPick={toggle} api={globe} />}
+          {geo && <Globe geo={geo} list={list} sel={sel} cont={cont} today={today.byCountry} onPick={toggle} api={globe} />}
           {geo && (
             <div class="globe-ctl" role="group" aria-label="Comandi del globo">
               <button type="button" class="btn" aria-label="Avvicina" onClick={() => globe.current?.zoom(1.4)}>+</button>
@@ -106,14 +123,14 @@ export function LeagueMap() {
                 <div class="lmap-countries" role="group" aria-label="Paesi">
                   {shown.map((c) => (
                     <button type="button" key={c.code} class={c.code === sel ? "on" : ""} aria-pressed={c.code === sel} onClick={() => toggle(c.code)}>
-                      <span><Flag country={c.code} size={14} />{c.name}<i>{c.leagues.length}</i></span>
+                      <span><Flag country={c.code} size={14} />{c.name}{today.byCountry.get(c.code) ? <em class="today" title="Partite del giorno scelto">{today.byCountry.get(c.code)} {tag}</em> : <i>{c.leagues.length}</i>}</span>
                     </button>
                   ))}
                 </div>
               )}
             {picked
-              ? <div class="lmap-leagues"><b>{picked.name}</b>{picked.leagues.map((l) => <a key={l.code} class="btn" href={href(["lega", l.code])}>{l.name}</a>)}</div>
-              : !(fc && !fc.n) && <p class="muted lmap-hint">Gira il globo col dito e tocca un paese acceso per vedere i suoi campionati.</p>}
+              ? <div class="lmap-leagues"><b>{picked.name}</b>{picked.leagues.map((l) => <a key={l.code} class="btn" href={href(["lega", l.code])}>{l.name}{today.byLeague.get(l.code) ? <small class="today">{today.byLeague.get(l.code)} {tag}</small> : null}</a>)}</div>
+              : !(fc && !fc.n) && <p class="muted lmap-hint">Gira il globo col dito e tocca un paese acceso per vedere i suoi campionati.{today.byCountry.size > 0 && ` I paesi con le luci più forti giocano ${d === now ? "oggi" : d === now + 1 ? "domani" : d === now - 1 ? "ieri" : "nel giorno scelto"}.`}</p>}
             <p class="note lmap-src">Forme: Natural Earth (dominio pubblico).</p>
           </div>
         )}
@@ -126,14 +143,14 @@ const Lock = () => (
   <svg class="lock" viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="1.5" fill="currentColor" /><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.2" /></svg>
 );
 
-interface GlobeProps { geo: Geo; list: Item[]; sel: string | null; cont: string | null; onPick: (code: string) => void; api: { current: Api | null } }
+interface GlobeProps { geo: Geo; list: Item[]; sel: string | null; cont: string | null; today: Map<string, number>; onPick: (code: string) => void; api: { current: Api | null } }
 
-function Globe({ geo, list, sel, cont, onPick, api }: GlobeProps) {
+function Globe({ geo, list, sel, cont, today, onPick, api }: GlobeProps) {
   const cv = useRef<HTMLCanvasElement>(null);
-  const live = useRef({ sel, list, onPick, cont });
-  live.current = { sel, list, onPick, cont };
+  const live = useRef({ sel, list, onPick, cont, today });
+  live.current = { sel, list, onPick, cont, today };
   const kick = useRef<() => void>(() => {});
-  useEffect(() => kick.current(), [sel, cont, list]);
+  useEffect(() => kick.current(), [sel, cont, list, today]);
 
   useEffect(() => {
     const canvas = cv.current!;
@@ -244,6 +261,19 @@ function Globe({ geo, list, sel, cont, onPick, api }: GlobeProps) {
         ctx.fillStyle = pal.hot; ctx.fill(p); ctx.globalAlpha = 1;
         glowStroke(p, code === chosen ? pal.hotEdgeOn : pal.hotEdge, code === chosen ? 1.5 : 0.8, code === chosen ? 6 : 3);
       }
+      // notte: la parte della Terra senza Sole adesso, con il crepuscolo sfumato (quindici calotte una dentro l'altra, un grado di differenza)
+      const sun = subsolar(new Date(Math.floor(Date.now() / 60000) * 60000)); // una volta al minuto
+      const anti: [number, number] = [((sun[0] + 360) % 360) - 180, -sun[1]];
+      ctx.fillStyle = pal.night;
+      for (let rad = 92; rad >= 78; rad -= 1) {
+        const xy = clipCap(anti, rad, rot);
+        if (!xy) continue;
+        const p = new Path2D();
+        p.moveTo(c + R * xy[0], c - R * xy[1]);
+        for (let i = 2; i < xy.length; i += 2) p.lineTo(c + R * xy[i], c - R * xy[i + 1]);
+        p.closePath();
+        ctx.fill(p);
+      }
       // volume: luce in alto a sinistra, ombra sul bordo
       const shade = ctx.createRadialGradient(c - R * 0.38, c - R * 0.42, R * 0.02, c, c, R * 1.02);
       shade.addColorStop(0, pal.spec); shade.addColorStop(0.5, "rgba(255,255,255,0)"); shade.addColorStop(0.82, "rgba(0,0,0,0.12)"); shade.addColorStop(1, pal.rim);
@@ -252,14 +282,20 @@ function Globe({ geo, list, sel, cont, onPick, api }: GlobeProps) {
       // bordo luminoso dell'atmosfera
       ctx.strokeStyle = pal.limb; ctx.lineWidth = 1.2; ctx.globalAlpha = 0.8; ctx.beginPath(); ctx.arc(c, c, R, 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
 
-      // luci sui paesi
+      // luci sui paesi: più forti (con un'onda che si allarga) dove si gioca oggi
+      const tday = live.current.today;
       const pulse = reduced() ? 0.5 : (Math.sin((now - t0) / 450) + 1) / 2;
       for (const { code } of lst) {
         const cn = countries.get(code)!, q = rot(cn.lon, cn.lat);
         if (q[2] < 0.05) continue;
-        const x = c + R * q[0], y = c - R * q[1], on = code === chosen;
-        ctx.globalAlpha = (on ? 0.55 : 0.32) * (1 - pulse) * q[2];
-        ctx.fillStyle = pal.hot; ctx.beginPath(); ctx.arc(x, y, (on ? 7 : 4) + pulse * (on ? 13 : 9), 0, 7); ctx.fill();
+        const x = c + R * q[0], y = c - R * q[1], on = code === chosen, live_ = (tday.get(code) ?? 0) > 0;
+        if (live_ && !reduced()) {
+          const w = ((now - t0) / 1600) % 1; // onda: 1,6 secondi
+          ctx.globalAlpha = (1 - w) * 0.9 * q[2]; ctx.strokeStyle = pal.hot; ctx.lineWidth = 2;
+          ctx.beginPath(); ctx.arc(x, y, 5 + w * 26, 0, 7); ctx.stroke();
+        }
+        ctx.globalAlpha = (on || live_ ? 0.55 : 0.28) * (1 - pulse) * q[2];
+        ctx.fillStyle = pal.hot; ctx.beginPath(); ctx.arc(x, y, (on || live_ ? 7 : 4) + pulse * (on || live_ ? 13 : 8), 0, 7); ctx.fill();
         ctx.globalAlpha = q[2];
         ctx.fillStyle = on ? pal.hotEdgeOn : pal.dot; ctx.beginPath(); ctx.arc(x, y, on ? 4 : 2.6, 0, 7); ctx.fill();
       }
@@ -374,11 +410,14 @@ function Globe({ geo, list, sel, cont, onPick, api }: GlobeProps) {
     document.addEventListener("visibilitychange", vis);
     const mo = new MutationObserver(() => { pal = paletteFor(canvas); wake(); });
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+    const restyle = () => { pal = paletteFor(canvas); draw(performance.now()); wake(); };
+    addEventListener(GLOBE_STYLE_EVENT, restyle);
     draw(performance.now());
     wake();
     return () => {
       cancelAnimationFrame(raf); ro?.disconnect(); io?.disconnect(); mo.disconnect();
       document.removeEventListener("visibilitychange", vis);
+      removeEventListener(GLOBE_STYLE_EVENT, restyle);
       canvas.removeEventListener("wheel", wheel);
       api.current = null; kick.current = () => {};
     };
