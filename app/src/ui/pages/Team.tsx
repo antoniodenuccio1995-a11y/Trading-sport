@@ -14,6 +14,7 @@ import { Signals } from "../sections/Compare";
 import { TeamBadge } from "../components/badge";
 import { href, type Route } from "../router";
 import { Results } from "./League";
+import { isLeague } from "../../data/competitions";
 
 export function Team({ route }: { route: Route }) {
   const s = useStore();
@@ -25,7 +26,7 @@ export function Team({ route }: { route: Route }) {
   const inSeason = useMemo(() => all.filter((m) => m.s === season), [all, season]);
   // statistiche sul campionato nazionale (le coppe sono mostrate tra le partite)
   const leagues = [...new Set(inSeason.map((m) => m.lg))];
-  const domestic = leagues.find((l) => l !== "CL") ?? leagues[0];
+  const domestic = leagues.find((l) => isLeague(l)) ?? leagues[0];
   const dom = inSeason.filter((m) => m.lg === domestic);
   const tot = teamAgg(teamMatches(dom, id, "all"), id);
   // periodo scelto: stagioni dello stesso campionato (stessa categoria)
@@ -44,7 +45,7 @@ export function Team({ route }: { route: Route }) {
   const sHome = teamAgg(teamMatches(dom, id, "home"), id), sAway = teamAgg(teamMatches(dom, id, "away"), id);
   const last = teamAgg(teamMatches(all, id, "all", { last: 10 }), id);
   const trend = seasons.map((x) => {
-    const lgOf = all.find((m) => m.s === x && m.lg !== "CL")?.lg;
+    const lgOf = all.find((m) => m.s === x && isLeague(m.lg))?.lg;
     return { s: x, lg: lgOf, g: teamAgg(all.filter((m) => m.s === x && m.lg === lgOf && played(m)), id) };
   });
   if (!team) return <Card><p class="empty">Squadra non trovata.</p></Card>;
@@ -91,7 +92,7 @@ export function Team({ route }: { route: Route }) {
           </Card>
         </div>
       </div>
-      {domestic && domestic !== "CL" && <Card title={`Posizione nel corso della stagione · ${leagueName(domestic)}`} cid="squadra.posizione"><SeasonRankChart lg={domestic} season={season} teams={[id]} /></Card>}
+      {domestic && isLeague(domestic) && <Card title={`Posizione nel corso della stagione · ${leagueName(domestic)}`} cid="squadra.posizione"><SeasonRankChart lg={domestic} season={season} teams={[id]} /></Card>}
       <Card title={`${season} rispetto allo storico`} cid="squadra.storico">
         {histSeasons.length ? (
           <>
@@ -104,7 +105,7 @@ export function Team({ route }: { route: Route }) {
         ) : <p class="muted">Nessuna stagione precedente in {leagueName(domestic ?? "")} in archivio.</p>}
       </Card>
       <Card title="Gol e tempi" cid="squadra.tempi"><TeamHalves team={id} list={domP} leagueList={leagueListP} label={periodLabel(period, season, lgSeasons)} /></Card>
-      <GoalMinutes cid="squadra.minuti" title={`Minuti dei gol · ${season}`} cols={[{ label: team.name, list: inSeason }, { label: leagueName(domestic ?? ""), list: s.byLeagueSeason.get(`${domestic}|${season}`) ?? [] }]} />
+      <GoalMinutes cid="squadra.minuti" title={`Minuti dei gol · ${season}`} cols={[{ label: team.name, list: inSeason, team: id }, { label: leagueName(domestic ?? ""), list: s.byLeagueSeason.get(`${domestic}|${season}`) ?? [] }]} />
       <Results title={allRes ? `Tutti i risultati · ${season}` : "Ultimi risultati"} list={results} tour="teamresults" cid="squadra.risultati"
         more={allPlayed.length > 12 && <div class="see-all"><button type="button" class="btn" aria-expanded={allRes} onClick={() => setAllRes(!allRes)}>{allRes ? "Solo le ultime 12" : `Vedi tutte (${allPlayed.length})`}</button></div>} />
       <Card title="Storico per stagione e categoria" cid="squadra.categoria"><HistoryRankChart teams={[id]} /></Card>

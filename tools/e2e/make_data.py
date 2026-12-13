@@ -138,6 +138,26 @@ for season_year in range(2021, 2027):
                 for k in C:
                     C[k].append(row.get(k))
 
+# 1.20: qualche partita di Champions (coppa europea) e di Coppa Italia (coppa nazionale) per Lazio e Roma nella stagione in corso
+EXTRA = [("CL", "Champions League", "UEFA", "Europa", 0, 5, "europe"), ("CI", "Coppa Italia", "ITA", "Italia", 0, 3, "cup")]
+for nm in ["Sporting CP", "Paris SG", "Benfica", "Club Brugge"]:
+    team_id[("UEFA", nm)] = len(teams) + 1
+    teams.append([len(teams) + 1, "UEFA", nm, "ok", None])
+C = cols["2026/27"]
+for k, (day, code, h, a, fh, fa, gm) in enumerate([
+    ((2026, 9, 17), "CL", ("ITA", "Roma"), ("UEFA", "Benfica"), 2, 1, "12h,40a,77h"),
+    ((2026, 10, 1), "CL", ("UEFA", "Club Brugge"), ("ITA", "Lazio"), 0, 2, "33a,88a"),
+    ((2026, 10, 22), "CL", ("ITA", "Lazio"), ("UEFA", "Sporting CP"), 1, 1, "20h,65a"),
+    ((2026, 11, 4), "CL", ("UEFA", "Paris SG"), ("ITA", "Roma"), 2, 2, "5h,30a,52h,90a"),
+    ((2026, 9, 24), "CI", ("ITA", "Lazio"), ("ITA", "Genoa"), 3, 0, "10h,44h,81h"),
+    ((2026, 10, 29), "CI", ("ITA", "Roma"), ("ITA", "Torino"), 1, 0, None),
+]):
+    mid += 1
+    d = (dt.date(*day) - EPOCH).days
+    row = dict(id=mid, lg=code, d=d, ko=d * 1440 + 19 * 60, h=team_id[h], a=team_id[a], fh=fh, fa=fa, hh=None, ha=None, gm=gm)
+    for key in C:
+        C[key].append(row.get(key))
+
 os.makedirs(f"{OUT}/data/v1", exist_ok=True)
 gen = "2026-11-06T07:55:00Z"
 man = {"v": 1, "generatedAt": gen, "seasons": []}
@@ -148,7 +168,8 @@ for s, C in sorted(cols.items()):
     p = f"v1/m-{s[2:4]}{s[5:7]}-{hashlib.sha1(txt.encode()).hexdigest()[:12]}.json"
     open(f"{OUT}/data/{p}", "w").write(txt)
     man["seasons"].append({"season": s, "path": p, "n": doc["n"], "updatedAt": gen})
-ref = {"v": 1, "leagues": [dict(code=c, name=n, country=co, countryName=cn, tier=t, sort=so) for c, n, co, cn, t, so, _ in LEAGUES], "teams": teams}
+ref = {"v": 1, "leagues": [dict(code=c, name=n, country=co, countryName=cn, tier=t, sort=so, kind="league") for c, n, co, cn, t, so, _ in LEAGUES]
+       + [dict(code=c, name=n, country=co, countryName=cn, tier=t, sort=so, kind=k) for c, n, co, cn, t, so, k in EXTRA], "teams": teams}
 txt = json.dumps(ref)
 p = f"v1/ref-{hashlib.sha1(txt.encode()).hexdigest()[:12]}.json"
 open(f"{OUT}/data/{p}", "w").write(txt)

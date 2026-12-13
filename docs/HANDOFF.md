@@ -1,6 +1,6 @@
 # Passaggio di consegne · Trading Analytics
 
-Aggiornato al 10 dicembre 2026, versione **1.19**. Da leggere all'inizio di una nuova sessione, insieme a [`CLAUDE.md`](../CLAUDE.md).
+Aggiornato al 13 dicembre 2026, versione **1.20**. Da leggere all'inizio di una nuova sessione, insieme a [`CLAUDE.md`](../CLAUDE.md).
 
 ## Come ripartire (messaggio da incollare in una nuova sessione)
 
@@ -10,7 +10,7 @@ Aggiornato al 10 dicembre 2026, versione **1.19**. Da leggere all'inizio di una 
 - **Sito / app installabile:** https://antoniodenuccio1995-a11y.github.io/Trading-sport/ (si ripubblica da sola a ogni merge su `main`, workflow "Pubblica app").
 - **Netlify (prova, dicembre 2026):** `netlify.toml` nella radice dice a Netlify di compilare solo `app/` (test e build, pubblica `app/dist`); collegando il repository in Netlify si ripubblica a ogni merge su `main`. L'app non dipende dall'indirizzo (percorsi relativi, rotte con `#/`, accesso con email e password), quindi funziona uguale su GitHub Pages e su Netlify; i dati locali (schedina, preferenze) sono per indirizzo e non passano da uno all'altro.
 - **File unico** per il PC: si genera con `npm run build:file` (cartella `app/`) e si manda al proprietario a ogni versione.
-- **Dati:** Supabase `cqfxjvrpspvycocvxghv` (tabelle e funzioni `ta_*`, Edge Function `ta-sync`, bucket pubblico `ta-data`, pg_cron tre volte al giorno). Campionati attivi: I1, I2, CL, E0, E1, E2, SP1, SP2, F1, F2, D1, D2, N1, P1, DNK, ROU, CRO.
+- **Dati:** Supabase `cqfxjvrpspvycocvxghv` (tabelle e funzioni `ta_*`, Edge Function `ta-sync`, bucket pubblico `ta-data`, pg_cron tre volte al giorno). Campionati attivi: I1, I2, CL, E0, E1, E2, SP1, SP2, F1, F2, D1, D2, N1, P1, DNK, ROU, CRO, B1, AUT (1.20). Coppe preparate e spente in `ta_leagues` (kind `cup`/`europe`).
 - **Documenti:** [ARCHITETTURA_v1.md](ARCHITETTURA_v1.md) (com'è fatto, una sezione per versione), [ROADMAP.md](ROADMAP.md) (fatto e prossimi passi), [VENDERE.md](VENDERE.md) (cosa serve per venderlo), [APP_SUL_TELEFONO.md](APP_SUL_TELEFONO.md).
 - **Verifiche nel browser:** [tools/e2e](../tools/e2e/README.md), con dati inventati.
 
@@ -42,6 +42,7 @@ Aggiornato al 10 dicembre 2026, versione **1.19**. Da leggere all'inizio di una 
 | 1.17 | Globo 3D dei campionati al posto della mappa piatta: gira da solo, si gira col dito, zoom con rotellina e due dita, filtri per continente (quelli senza campionati da sbloccare), confini, laghi, fiumi, notte e giorno, paesi che giocano oggi in evidenza, tre stili di colore scelti in Impostazioni |
 | 1.18 | Globo più "wow": luci e ombre col Sole vero, riflesso sul mare, bagliore sui paesi, luci delle città di notte, alone più luminoso; due stili nuovi (Punti, Contorni); prima si sceglie il continente e i suoi paesi si aprono con un'esplosione di luce; lucchetti al neon giallo sul globo per i continenti da sbloccare |
 | 1.19 | Globo come una palla vera: vista in prospettiva (avvicinandosi il bordo resta curvo, non più una lente piatta), inerzia quando lo giri col dito, paesi accesi con contorno luminoso e riempimento leggero, nomi delle nazioni sul globo da vicino, meno puntini luminosi (solo le città più grandi, più tenui di giorno, meno stelle) |
+| 1.20 | Minuti dei gol da ESPN (quasi tutti i campionati al 100%), Austria e Belgio, etichette campionato/coppa/Champions e Casa/Fuori, filtro casa/trasferta e controllo partita per partita nei minuti; coppe preparate nel database |
 
 ## Decisioni già prese dal proprietario
 - **Come parla l'app** (dicembre 2026): sportivo o professionale, pochi commenti, prima il numero ("La probabilità dell'Over 2,5 è del 58%"), niente frasi come "entra tutta", linguaggio anche per i più giovani. Regole e parole in [`docs/TONO.md`](TONO.md): ogni testo nuovo le segue.
@@ -78,7 +79,7 @@ Aggiornato al 10 dicembre 2026, versione **1.19**. Da leggere all'inizio di una 
 ## Problemi noti e limiti
 - **Classifica:** a parità di punti non usa gli scontri diretti; penalizzazioni in punti non gestite (es. Juventus 2022/23).
 - **Modello:** sul GG non fa meglio della media del campionato.
-- **Fonti gratuite:** risultati con 1–3 giorni di ritardo; Open Matchday è "uso non commerciale"; minuti dei gol completi solo per la Germania.
+- **Fonti gratuite:** risultati con 1–3 giorni di ritardo; Open Matchday è "uso non commerciale"; minuti dei gol da ESPN (1.20) completi quasi ovunque, tranne Romania e Croazia; ESPN è un'API pubblica non ufficiale: va bene per uso personale, da rivedere prima di vendere.
 - **Sincronizzazione:** a ogni giro football-data aggiorna circa 30 partite per campionato anche senza novità (valori diversi tra le due fonti, es. orari o statistiche): innocuo, ma fa ripubblicare la stagione. Da sistemare scegliendo una fonte prioritaria per ogni campo.
 - **Edge Function appena pubblicata:** se due `ta_call_sync` partono insieme, la prima può rispondere 401; basta ripeterla.
 - **"Trade dopo una perdita"** (control room, obiettivi): l'ordine nella giornata usa il calcio d'inizio della partita collegata, altrimenti il momento in cui il trade è stato inserito.

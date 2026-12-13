@@ -15,6 +15,7 @@ import { getTrades } from "./prefs";
 import { getLegs, report } from "../data/schedina";
 import { getLayout } from "../data/layout";
 import { tourFor } from "./tours";
+import { isLeague } from "../data/competitions";
 
 export interface View {
   key: string;
@@ -77,7 +78,7 @@ export function viewOf(route: Route): View {
       ...base, key: `team:${id}:${season}`, label: teamName(id), outfit: "kit", talkOutfit: "hoodie",
       notes: () => {
         const inSeason = all.filter((m) => m.s === season);
-        const lg = [...new Set(inSeason.map((m) => m.lg))].find((l) => l !== "CL") ?? inSeason[0]?.lg;
+        const lg = [...new Set(inSeason.map((m) => m.lg))].find((l) => isLeague(l)) ?? inSeason[0]?.lg;
         return teamNotes(id, inSeason.filter((m) => m.lg === lg), all.filter((m) => m.lg === lg && m.s < season), teamName);
       },
     };

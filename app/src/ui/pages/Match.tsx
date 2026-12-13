@@ -24,6 +24,7 @@ import { MatchMoves } from "../sections/OddsMoves";
 import { minuteLeagues } from "../../stats/minutes";
 import { getStore } from "../../data/store";
 import { AddLeg, AllMarkets, SlipBar } from "../sections/SchedinaAdd";
+import { CompLegend, CompTag, VenueTag } from "../components/comp";
 
 /** 1.623 → "1,62" (decimali con la virgola nelle frasi) */
 const dec2 = (v: number) => v.toFixed(2).replace(".", ",");
@@ -221,7 +222,7 @@ function FormTab({ m }: { m: M }) {
       {meetings.length > 0 && <H2HCard m={m} meetings={meetings} />}
       <Card title={`Precedenti (${meetings.length})`} flush tour="meetings" cid="partita.precedenti">
         {meetings.length ? <div class="tw"><table class="t"><tbody>{meetings.map((x) => (
-          <tr key={x.id}><td class="l">{dateShort(x.d)}</td><td class="l muted">{leagueName(x.lg)}</td><td style="font-weight:600">{teamName(x.h)}</td>
+          <tr key={x.id}><td class="l">{dateShort(x.d)}</td><td class="l"><CompTag code={x.lg} /></td><td style="font-weight:600">{teamName(x.h)}</td>
             <td class="c"><a href={href(["partita", x.id])}><b>{x.fh}–{x.fa}</b></a></td><td class="l" style="font-weight:600">{teamName(x.a)}</td><td class="muted">{x.hh !== null ? `1T ${x.hh}–${x.ha}` : ""}</td></tr>))}
         </tbody></table></div> : <p class="empty">Nessun precedente nell'archivio (dal 2021/22).</p>}
       </Card>
@@ -263,15 +264,16 @@ function LastMatches({ title, list, team, season, all }: { title: string; list: 
   const rows = open ? pg.slice : list;
   return (
     <Card title={open ? `${teamName(team)} · tutta la stagione ${season}` : title} flush cid="partita.ultime">
-      {rows.length ? <div class="tw"><table class="t"><tbody>{rows.map((x) => {
+      {rows.length ? <div class="tw"><table class="t lm"><tbody>{rows.map((x) => {
         const f = x.h === team ? x.fh! : x.fa!, a = x.h === team ? x.fa! : x.fh!;
         const r = f > a ? "V" : f === a ? "N" : "P";
         // punteggi sempre nell'ordine casa–ospite, come si leggono di solito; la squadra analizzata è in grassetto
         const side = (id: number) => (id === team ? <b>{teamName(id)}</b> : <TeamLink id={id} season={x.s} />);
-        return <tr key={x.id}><td class="l">{dateShort(x.d)}</td><td class="l muted" title={x.h === team ? "In casa" : "In trasferta"}>{x.h === team ? "C" : "T"}</td>
+        return <tr key={x.id}><td class="l"><span class="lm-date">{dateShort(x.d)}<CompTag code={x.lg} /></span></td><td class="l"><VenueTag home={x.h === team} /></td>
           <td class="l fixture">{side(x.h)} <span class="muted">–</span> {side(x.a)}</td>
-          <td><a href={href(["partita", x.id])}><b>{x.fh}–{x.fa}</b></a></td><td class="muted">{x.hh !== null ? `1T ${x.hh}–${x.ha}` : ""}</td><td><span class="form"><i class={r}>{r}</i></span></td></tr>;
+          <td><a href={href(["partita", x.id])}><b>{x.fh}–{x.fa}</b></a></td><td class="muted lm-ht">{x.hh !== null ? `1T ${x.hh}–${x.ha}` : ""}</td><td><span class="form"><i class={r}>{r}</i></span></td></tr>;
       })}</tbody></table></div> : <p class="empty">Nessuna partita precedente.</p>}
+      <CompLegend codes={rows.map((x) => x.lg)} />
       {open && full.length > 20 && <Pager page={pg.page} pages={pg.pages} total={full.length} size={20} onPage={pg.setPage} label="partite" />}
       {full.length > 0 && <div class="see-all"><button type="button" class="btn" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "Solo le ultime 10" : `Vedi tutte (${full.length})`}</button></div>}
     </Card>
@@ -283,7 +285,7 @@ function MatchMinutes({ m }: { m: M }) {
   const s = getStore();
   const before = (id: number) => (s.byTeam.get(id) ?? []).filter((x) => x.s === m.s && x.d < m.d);
   const lg = (s.byLeagueSeason.get(`${m.lg}|${m.s}`) ?? []).filter((x) => x.d < m.d);
-  return <GoalMinutes cid="partita.minuti" title="Minuti dei gol (stagione)" cols={[{ label: teamName(m.h), list: before(m.h) }, { label: teamName(m.a), list: before(m.a) }, { label: leagueName(m.lg), list: lg }]} />;
+  return <GoalMinutes cid="partita.minuti" title="Minuti dei gol (stagione)" cols={[{ label: teamName(m.h), list: before(m.h), team: m.h }, { label: teamName(m.a), list: before(m.a), team: m.a }, { label: leagueName(m.lg), list: lg }]} />;
 }
 
 /** Punti chiave: lettura automatica di modello, quote, tempi, forma e minuti dei gol. */
