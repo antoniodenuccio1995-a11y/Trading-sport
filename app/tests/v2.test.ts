@@ -35,6 +35,9 @@ describe("classifica nel tempo", () => {
     expect(zones("I1", 20).map((z) => [z.from, z.to, z.tone])).toEqual([[1, 4, "cl"], [5, 5, "el"], [6, 6, "conf"], [18, 20, "releg"]]);
     expect(zones("I2", 20).map((z) => [z.from, z.to, z.tone])).toEqual([[1, 2, "promo"], [3, 8, "playoff"], [16, 17, "playout"], [18, 20, "releg"]]);
     expect(zones("E1", 24).at(-1)).toMatchObject({ from: 22, to: 24, tone: "releg" });
+    expect(zones("AUT", 12).map((z) => [z.from, z.to, z.tone])).toEqual([[1, 6, "split"], [7, 11, "playout"], [12, 12, "releg"]]);
+    expect(zones("B1", 18).at(-1)).toMatchObject({ from: 17, to: 18, tone: "releg" });
+    expect(zones("B1", 16).map((z) => [z.from, z.to])).toEqual([[1, 6], [7, 12], [13, 16]]);
     expect(zoneOf("CL", 36, 10)?.label).toBe("Spareggi");
     expect(zoneOf("I1", 20, 10)).toBeUndefined();
     expect(zones("XX", 20)).toEqual([]);

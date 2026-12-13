@@ -268,6 +268,11 @@ select public.ta_call_sync('{"mode":"publish"}'::jsonb);
 - Accesi Belgio (`B1`) e Austria (`AUT`, football-data "new", Open Matchday, ESPN): storico dal 2021/22; nomi doppi del Belgio uniti con `ta_merge_team` (migrazione `ta_belgio_nomi`).
 - Interfaccia: etichetta della competizione (grigio campionato, arancione coppa nazionale, blu coppa europea) e "Casa"/"Fuori" nelle ultime 10 e nei precedenti, con legenda; Minuti dei gol con filtro Tutte/In casa/In trasferta (solo colonne squadra), "N su M" partite e "Controlla le partite" (minuti tutti, alcuni o nessuno per ogni partita). Verifica: `tools/e2e/minuti.js`.
 
+### v1.20.1 · Primo tempo da ESPN, zone Belgio e Austria
+- football-data "new" (Austria, Danimarca, Romania) non ha il risultato all'intervallo: le statistiche per tempo saltavano queste leghe. `espn.ts` ricava i gol del primo tempo per squadra (minuto base ≤ 45, recupero "45'+2'" compreso) e `ta_set_goals` (migrazione `ta_espn_intervallo`) scrive `hthg`/`htag` solo se vuoti e non oltre il finale.
+- `{mode:'espn', league, season}` per riempire le stagioni passate. Dopo il caricamento: Austria 1.056/1.060 partite con primo tempo (2021/22–2026/27), Danimarca 947/1.065 (ESPN non abbina tutte le partite dei gironi finali).
+- `stats/zones.ts`: Belgio (18 squadre dal 2026/27: titolo, preliminari, coppe europee, ultime 2 retrocedono; 16 squadre: play-off titolo, Europa, salvezza) e Austria (gruppo per il titolo 1–6, gruppo salvezza 7–11, ultima retrocede). Test in `tests/v2.test.ts`.
+
 ## Cosa manca (prossime fasi)
 
 - Scanner dei mercati, strategie e backtest, validazione cronologica.

@@ -9,11 +9,19 @@ export interface EspnGame {
   fh: number; fa: number;
   goal_min: string;        // "12h,49a,93h" ("" se 0-0)
   goal_by: string;         // marcatori nello stesso ordine, separati da "|"
+  /** gol all'intervallo (casa, ospite), dal minuto ESPN: "45'+2'" è ancora primo tempo; null se la squadra di un gol non è nota */
+  hh: number | null; ha: number | null;
 }
 
 type Json = Record<string, unknown>;
 const arr = (x: unknown): Json[] => (Array.isArray(x) ? x as Json[] : []);
 const obj = (x: unknown): Json => (x && typeof x === "object" ? x as Json : {});
+
+/** Il gol è del primo tempo: minuto base fino al 45 (anche "45'+3'"). */
+export const espnFirstHalf = (s: string | undefined) => {
+  const m = /^(\d{1,3})'?/.exec((s ?? "").trim());
+  return !!m && Number(m[1]) <= 45;
+};
 
 /** "45'+3'" → 48, "90'+5'" → 95, "17'" → 17; null se illeggibile. */
 export function espnMinute(s: string | undefined): number | null {
@@ -42,7 +50,7 @@ export function espnGames(json: unknown): EspnGame[] {
     const hid = String(obj(H.team).id ?? H.id), aid = String(obj(A.team).id ?? A.id);
     const goals = arr(c.details).filter((d) => d.scoringPlay === true && d.shootout !== true);
     if (goals.length !== fh + fa) continue;
-    const toks: { min: number; side: "h" | "a" | null; by: string }[] = [];
+    const toks: { min: number; side: "h" | "a" | null; by: string; first: boolean }[] = [];
     let bad = false;
     for (const g of goals) {
       const min = espnMinute(obj(g.clock).displayValue as string | undefined);
@@ -50,11 +58,11 @@ export function espnGames(json: unknown): EspnGame[] {
       const tid = String(obj(g.team).id ?? "");
       const side = tid === hid ? "h" : tid === aid ? "a" : null;
       const who = String(obj(obj(arr(g.athletesInvolved)[0])).displayName ?? "").replace(/[|,]/g, " ").trim();
-      toks.push({ min, side, by: who + (g.ownGoal === true ? " (aut.)" : g.penaltyKick === true ? " (rig.)" : "") });
+      toks.push({ min, side, first: espnFirstHalf(obj(g.clock).displayValue as string | undefined), by: who + (g.ownGoal === true ? " (aut.)" : g.penaltyKick === true ? " (rig.)" : "") });
     }
     if (bad) continue;
-    // ESPN dà i dettagli in ordine di tempo; per sicurezza si riordina (stabile) sul minuto
-    toks.sort((x, y) => x.min - y.min);
+    // ESPN dà i dettagli in ordine di tempo; per sicurezza si riordina per tempo e minuto (45'+2' prima del 47')
+    toks.sort((x, y) => Number(y.first) - Number(x.first) || x.min - y.min);
     const nh = toks.filter((t) => t.side === "h").length, na = toks.filter((t) => t.side === "a").length;
     const sided = nh === fh && na === fa;
     const date = String(e.date ?? "").slice(0, 10);
@@ -63,6 +71,8 @@ export function espnGames(json: unknown): EspnGame[] {
       date, home: String(obj(H.team).displayName ?? ""), away: String(obj(A.team).displayName ?? ""), fh, fa,
       goal_min: toks.map((t) => `${t.min}${sided ? t.side : ""}`).join(","),
       goal_by: toks.map((t) => t.by).join("|"),
+      hh: sided ? toks.filter((t) => t.first && t.side === "h").length : null,
+      ha: sided ? toks.filter((t) => t.first && t.side === "a").length : null,
     });
   }
   return out;

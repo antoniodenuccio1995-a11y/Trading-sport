@@ -20,6 +20,10 @@ const RULES: Record<string, (size: number) => Zone[]> = {
   SP2: (n) => [Z(1, 2, "promo", "Promozione"), Z(3, 6, "playoff", "Playoff promozione"), Z(n - 3, n, "releg", "Retrocessione")],
   D2: (n) => [Z(1, 2, "promo", "Promozione"), Z(3, 3, "playoff", "Spareggio promozione"), Z(n - 2, n - 2, "playout", "Spareggio salvezza"), Z(n - 1, n, "releg", "Retrocessione")],
   F2: (n) => [Z(1, 2, "promo", "Promozione"), Z(3, 5, "playoff", "Playoff promozione"), Z(n - 2, n - 2, "playout", "Spareggio salvezza"), Z(n - 1, n, "releg", "Retrocessione")],
+  B1: (n) => n >= 18
+    ? [Z(1, 1, "cl", "Titolo · Champions"), Z(2, 2, "cl", "Preliminari Champions"), Z(3, 4, "el", "Coppe europee"), Z(n - 1, n, "releg", "Retrocessione")]
+    : [Z(1, 6, "split", "Play-off per il titolo"), Z(7, 12, "conf", "Play-off Europa"), Z(13, n, "playout", "Play-off salvezza")],
+  AUT: (n) => [Z(1, 6, "split", "Gruppo per il titolo"), Z(7, n - 1, "playout", "Gruppo salvezza"), Z(n, n, "releg", "Zona retrocessione")],
   DNK: () => [Z(1, 6, "split", "Gruppo per il titolo"), Z(11, 12, "releg", "Zona retrocessione")],
   ROU: () => [Z(1, 6, "split", "Playoff per il titolo"), Z(15, 16, "releg", "Zona retrocessione")],
   CRO: (n) => [Z(1, 1, "cl", "Titolo · Champions"), Z(2, 2, "el", "Coppe europee"), Z(n - 1, n - 1, "playout", "Spareggio"), Z(n, n, "releg", "Retrocessione")],
