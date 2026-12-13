@@ -258,6 +258,16 @@ select public.ta_call_sync('{"mode":"publish"}'::jsonb);
 - Nomi dei paesi del continente aperto sul globo da zoom 1,5, senza sovrapposizioni (prima il paese scelto, poi chi gioca di più) e solo dentro il bordo.
 - Meno puntini: città con `scalerank ≤ 2` (circa 190), luci di giorno all'8%, 70 stelle più tenui.
 
+### v1.20 · Minuti dei gol da ESPN, tipi di competizione, Austria e Belgio
+- **Perché:** Open Matchday perde spesso un gol nei minuti (Serie A: 78 partite complete su 141; leghe minori quasi nessuna) e l'app scarta le partite incomplete. Nuova fonte: API pubblica del sito ESPN (`site.api.espn.com/.../soccer/<slug>/scoreboard?dates=yyyymm`, senza chiave, uso personale: da rivedere prima di vendere), un file per mese con ogni gol (minuto, squadra anche per autogol, rigore, marcatore).
+- `supabase/functions/ta-sync/espn.ts` (funzioni pure, test in `tests/espn.test.ts`): solo partite finite nei 90' (supplementari e rigori scartati), gol = risultato, recupero "45'+3'" = 48; abbinamento alle partite in archivio per data ±1 giorno, stesso risultato e nome simile (parole in comune o prefisso di 4+ lettere), mai in caso di parità.
+- Edge Function: passo `espn` dopo Open Matchday a ogni giro (ultimi due mesi; tutta la stagione con `scope:'all'` o `{mode:'espn', league}`); scrittura con `ta_set_goals` (non tocca minuti già completi con squadra e marcatore, es. Bundesliga). `ta_ingest`: minuti completi non più sostituiti da minuti incompleti (`ta_goal_complete`).
+- Copertura dopo la 1.20 (stagione 2026/27): 100% in Serie A, B, Premier, Championship, League One, Liga, Segunda, Ligue 1 e 2, Bundesliga 1 e 2, Eredivisie, Primeira, Champions, Austria; Danimarca 90%; Romania e Croazia senza (ESPN non le copre).
+- `ta_leagues.kind` (`league`/`cup`/`europe`) e `espn_slug`; il tipo arriva all'app in `ta_reference_snapshot`. App: `data/competitions.ts` (`compKind`, `isLeague`, nomi brevi; ripiego sul codice per i dati vecchi) al posto dei controlli `!== "CL"`.
+- Preparate e spente (`active = false`): Europa League, Conference League, Coppa Italia, FA Cup, Carabao Cup, Copa del Rey, Coupe de France, DFB-Pokal, KNVB Beker, Taça. Per accenderle servono: classifica e modello solo sui campionati (`isLeague`), pagina della coppa a turni, nomi delle squadre di serie minori.
+- Accesi Belgio (`B1`) e Austria (`AUT`, football-data "new", Open Matchday, ESPN): storico dal 2021/22; nomi doppi del Belgio uniti con `ta_merge_team` (migrazione `ta_belgio_nomi`).
+- Interfaccia: etichetta della competizione (grigio campionato, arancione coppa nazionale, blu coppa europea) e "Casa"/"Fuori" nelle ultime 10 e nei precedenti, con legenda; Minuti dei gol con filtro Tutte/In casa/In trasferta (solo colonne squadra), "N su M" partite e "Controlla le partite" (minuti tutti, alcuni o nessuno per ogni partita). Verifica: `tools/e2e/minuti.js`.
+
 ## Cosa manca (prossime fasi)
 
 - Scanner dei mercati, strategie e backtest, validazione cronologica.

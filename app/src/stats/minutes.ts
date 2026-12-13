@@ -96,3 +96,12 @@ export const median = (xs: number[]) => {
   const s = [...xs].sort((p, q) => p - q), k = s.length >> 1;
   return s.length % 2 ? s[k] : (s[k - 1] + s[k]) / 2;
 };
+
+/** Stato dei minuti di una partita giocata: tutti, solo alcuni (quanti su quanti gol) o nessuno. */
+export function minuteStatus(m: Match): { kind: "ok" | "part" | "none"; have: number; goals: number } {
+  const goals = (m.fh ?? 0) + (m.fa ?? 0);
+  if (goalTimes(m)) return { kind: "ok", have: goals, goals };
+  if (m.gm === null || m.gm === undefined) return { kind: "none", have: 0, goals };
+  const have = m.gm === "" ? 0 : m.gm.split(",").length;
+  return { kind: have ? "part" : "none", have, goals };
+}

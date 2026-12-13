@@ -1,5 +1,7 @@
 export interface League {
   code: string; name: string; country: string; countryName: string; tier: number; sort: number;
+  /** campionato, coppa nazionale o coppa europea (assente nei dati pubblicati prima della 1.20) */
+  kind?: "league" | "cup" | "europe";
 }
 export interface Team { id: number; country: string; name: string; status: string; logo?: string | null }
 

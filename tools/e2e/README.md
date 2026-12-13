@@ -8,7 +8,7 @@ bash tools/e2e/run-all.sh <cartella-temporanea>
 ```
 
 Lo script:
-1. genera i dati di prova con `make_data.py` (5 campionati, 6 stagioni, squadre vere e risultati casuali; registro di prova di circa 90 trade, gli ultimi aperti);
+1. genera i dati di prova con `make_data.py` (5 campionati più qualche partita di Champions e Coppa Italia, 6 stagioni, squadre vere e risultati casuali; registro di prova di circa 90 trade, gli ultimi aperti);
 2. compila l'app (`app/dist`) e il file unico;
 3. lancia le verifiche e stampa per ognuna la riga `"errors"` (deve essere vuota; l'unica riga attesa in `run.js` è un `503` della chiamata non simulata all'elenco aggiornamenti).
 
@@ -32,6 +32,7 @@ Le schermate finiscono in `<cartella>/e2e/shots`: guardale (strumento Read) prim
 | `personalizza.js` | "Cosa vedere" (app servita da un piccolo server locale, così la memoria del browser è quella vera): nascondere una sezione con l'occhio barrato (area di tocco 44 px), "Annulla", riga in fondo con "Mostra" e "Personalizza", interruttori in Impostazioni, scelta per scheda ricordata al riavvio, "Mostra tutto", colonne della lista partite; telefono e computer senza scorrimento orizzontale. Stampa anche `"fails"` (deve essere vuoto) |
 | `mappa.js <dist>` | Globo dei campionati (pagina Partite): forme caricate a parte nel sito e incorporate nel file unico, filtri per continente (Asia da sbloccare), partite del giorno, stile scelto in Impostazioni, rotellina del mouse, il globo gira da solo e si ferma sul paese scelto, tocco sul nome e sul globo, secondo tocco che chiude, trascinamento e zoom, "Torna sull'Europa", link al campionato, sezione nascondibile; telefono e computer senza scorrimento orizzontale. Stampa `"fails"` (deve essere vuoto) |
 | `creator.js` | Area creatore con accesso simulato (il database risponde "sei il creatore"): numeri del mese, pareggio, pagamenti da recuperare, prove in scadenza, grafico, conti con contributi cambiati, canali, clienti con filtri, scheda, ricerca e pagine, mese chiuso; voce di menu solo dopo l'accesso. `DESKTOP=1` per il computer, `ADMIN=0` per un account non autorizzato (pagina riservata, nessuna voce di menu) |
+| `minuti.js` | Minuti dei gol e forma (1.20): etichette campionato/coppa/Champions e Casa/Fuori nelle ultime 10 con legenda, filtro Tutte/In casa/In trasferta (casa + trasferta = tutte, colonna del campionato invariata), "Controlla le partite"; computer, telefono e tema chiaro senza scorrimento orizzontale. Stampa `"fails"` (deve essere vuoto) |
 
 Note:
 - gli script vanno lanciati dalla cartella di lavoro (usano percorsi `e2e/...`); `run-all.sh` lo fa da solo e cancella i profili del browser prima di ogni script;

@@ -37,4 +37,5 @@ run e2e/mappa.js "$REPO/app/dist"   # globo dei campionati: rotazione, tocco, tr
 run e2e/creator.js                   # area creatore: numeri del mese, pareggio, da fare, grafico, conti, clienti (telefono)
 DESKTOP=1 run e2e/creator.js         # … e computer
 ADMIN=0 run e2e/creator.js           # account che non è il creatore: pagina riservata, niente voce di menu
+run e2e/minuti.js                    # minuti dei gol: casa/trasferta, campionato/coppa/Champions, controllo partita per partita
 echo; [ $fail = 0 ] && echo "Tutte le verifiche sono terminate (controlla le righe \"errors\" qui sopra e le schermate in $W/e2e/shots)." || { echo "Almeno una verifica è fallita."; exit 1; }

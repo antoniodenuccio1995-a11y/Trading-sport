@@ -1,14 +1,22 @@
 // Minuti dei gol: in quali fasce di gioco arrivano i gol (stagione in corso, dove la fonte li ha).
-import { useMemo } from "preact/hooks";
+import { useMemo, useState } from "preact/hooks";
+import { dateShort } from "../../data/dates";
 import { getStore, teamName } from "../../data/store";
-import type { Match } from "../../data/types";
-import { BANDS, goalTimes, median, minuteAgg, minuteLeagues, type Goal, type MinuteAgg } from "../../stats/minutes";
+import { played, type Match } from "../../data/types";
+import { BANDS, goalTimes, median, minuteAgg, minuteLeagues, minuteStatus, type Goal, type MinuteAgg } from "../../stats/minutes";
 import { pct } from "../../stats/team";
-import { Card, PctTd } from "../components/common";
+import { Card, PctTd, Seg } from "../components/common";
+import { CompLegend, CompTag, VenueTag } from "../components/comp";
+import { href } from "../router";
 
-export interface MinCol { label: string; list: Match[] }
+/** Una colonna: con `team` le partite sono di quella squadra (si possono filtrare casa/trasferta). */
+export interface MinCol { label: string; list: Match[]; team?: number }
+type Venue = "all" | "h" | "a";
 
-export const MINUTES_NOTE = "Minuti della stagione in corso: completi per Bundesliga e 2. Bundesliga, parziali per Serie A, Premier League, Liga, Ligue 1 e Champions (contano solo le partite con tutti i minuti). Per una squadra: gol fatti e subiti.";
+export const MINUTES_NOTE = "Minuti della stagione in corso, da ESPN e Open Matchday: contano solo le partite con tutti i minuti (oggi mancano Romania e Croazia). Per una squadra: gol fatti e subiti, in tutte le competizioni.";
+
+const byVenue = (list: Match[], team: number | undefined, v: Venue) =>
+  team === undefined || v === "all" ? list : list.filter((m) => (v === "h" ? m.h === team : m.a === team));
 
 function useMinuteLeagues() {
   const s = getStore();
@@ -29,17 +37,27 @@ function Bars({ a }: { a: MinuteAgg }) {
   );
 }
 
-export function GoalMinutes({ cols, title = "Minuti dei gol", cid }: { cols: MinCol[]; title?: string; cid?: string }) {
+export function GoalMinutes({ cols: all, title = "Minuti dei gol", cid }: { cols: MinCol[]; title?: string; cid?: string }) {
   const lgs = useMinuteLeagues();
+  const [venue, setVenue] = useState<Venue>("all");
+  const hasTeam = all.some((c) => c.team !== undefined);
+  const cols = all.map((c) => ({ ...c, list: byVenue(c.list, c.team, venue) }));
   const aggs = cols.map((c) => minuteAgg(c.list, lgs));
-  if (aggs.every((a) => a.n === 0)) {
+  const tools = hasTeam && (
+    <div class="min-tools">
+      <Seg label="Partite della squadra" value={venue} onChange={setVenue} options={[["all", "Tutte"], ["h", "In casa"], ["a", "In trasferta"]]} />
+    </div>
+  );
+  if (aggs.every((a) => a.n === 0) && venue === "all") {
     return <Card title={title} cid={cid}><p class="muted">Minuti dei gol non disponibili per queste partite.</p><p class="note">{MINUTES_NOTE}</p></Card>;
   }
   const row = (label: string, f: (a: MinuteAgg) => number, invert = false) => (
     <tr><td class="l">{label}</td>{aggs.map((a, i) => <PctTd key={i} v={a.n ? pct(f(a), a.n) : null} n={a.n} invert={invert} />)}</tr>
   );
+  const playedN = cols.map((c) => c.list.filter(played).length);
   return (
     <Card flush title={title} cid={cid}>
+      {tools}
       <div class="tw"><table class="t">
         <thead><tr><th class="l">Nelle partite di…</th>{cols.map((c) => <th key={c.label}>{c.label}</th>)}</tr></thead>
         <tbody>
@@ -50,11 +68,44 @@ export function GoalMinutes({ cols, title = "Minuti dei gol", cid }: { cols: Min
           {row("Gol nel recupero", (a) => a.stoppage)}
           {row("Finite 0-0", (a) => a.noGoal, true)}
           <tr><td class="l">Minuto del primo gol (mediana)</td>{aggs.map((a, i) => { const md = median(a.first); return <td key={i}>{md === null ? "—" : `${Math.round(md)}'`}</td>; })}</tr>
-          <tr class="ref"><td class="l">Partite con i minuti</td>{aggs.map((a, i) => <td key={i} class="muted">{a.n}</td>)}</tr>
+          <tr class="ref"><td class="l">Partite con tutti i minuti</td>{aggs.map((a, i) => <td key={i} class="muted" title={`${a.n} partite con tutti i minuti su ${playedN[i]} giocate`}>{a.n} <span class="hide-s">su {playedN[i]}</span></td>)}</tr>
         </tbody>
       </table></div>
-      <p class="note" style="padding:0 14px 12px">{MINUTES_NOTE}</p>
+      {hasTeam && <MinuteCheck cols={cols.filter((c) => c.team !== undefined)} />}
+      <p class="note" style="padding:0 14px 12px">{MINUTES_NOTE}{venue !== "all" && hasTeam ? ` Filtro ${venue === "h" ? "in casa" : "in trasferta"}: vale per le squadre, non per il campionato.` : ""}</p>
     </Card>
+  );
+}
+
+/** Controllo partita per partita: quali partite contano e perché le altre no. */
+function MinuteCheck({ cols }: { cols: MinCol[] }) {
+  const lists = cols.map((c) => ({ ...c, rows: c.list.filter(played).slice().reverse() }));
+  const tot = lists.reduce((s, c) => s + c.rows.length, 0);
+  if (!tot) return null;
+  const ok = lists.reduce((s, c) => s + c.rows.filter((m) => minuteStatus(m).kind === "ok").length, 0);
+  return (
+    <details class="min-check">
+      <summary>Controlla le partite ({ok} su {tot} con tutti i minuti)</summary>
+      {lists.map((c) => (
+        <div key={c.label}>
+          {lists.length > 1 && <h3>{c.label}</h3>}
+          <div class="tw"><table class="t"><tbody>{c.rows.map((m) => {
+            const st = minuteStatus(m), home = m.h === c.team;
+            const opp = home ? m.a : m.h;
+            return (
+              <tr key={m.id}>
+                <td class="l"><span class="lm-date">{dateShort(m.d)}<CompTag code={m.lg} /></span></td>
+                <td class="l"><VenueTag home={home} /></td>
+                <td class="l fixture">{teamName(opp)}</td>
+                <td><a href={href(["partita", m.id])}><b>{m.fh}–{m.fa}</b></a></td>
+                <td class={`l st ${st.kind}`}>{st.kind === "ok" ? "✓ tutti" : st.kind === "part" ? `${st.have} su ${st.goals}` : "nessuno"}</td>
+              </tr>
+            );
+          })}</tbody></table></div>
+          <CompLegend codes={c.rows.map((m) => m.lg)} />
+        </div>
+      ))}
+    </details>
   );
 }
 

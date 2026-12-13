@@ -1095,3 +1095,28 @@ a.mrow:hover { color: inherit; }
 .globe-locked .lock { color: #e6f200; filter: drop-shadow(0 0 4px rgba(238, 255, 0, .9)); }
 :root[data-theme="diurna"] .globe-locked .lock, :root[data-theme="classica"] .globe-locked .lock { color: #b88a00; filter: none; }
 @media (prefers-reduced-motion: reduce) { .lmap-countries.explode button { animation: none; } }
+
+/* 1.20 · tipo di competizione e casa/trasferta */
+.comp, .venue { display: inline-block; font-size: 10.5px; font-weight: 700; line-height: 1.5; padding: 0 6px; border-radius: 4px; white-space: nowrap; letter-spacing: .02em; border: 1px solid transparent; vertical-align: middle; }
+.comp.league { color: var(--muted); border-color: var(--line); }
+.comp.cup { color: #e9822a; background: rgba(233, 130, 42, .13); border-color: rgba(233, 130, 42, .55); }
+.comp.europe { color: #4f8cff; background: rgba(79, 140, 255, .14); border-color: rgba(79, 140, 255, .55); }
+.venue.h { color: var(--text); background: var(--accent-weak); }
+.venue.a { color: var(--muted); border-color: var(--line); }
+.lm-date { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+.lm-date .comp { font-size: 10px; }
+.comp-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 0; padding: 6px 14px 0; font-size: 12px; color: var(--muted); }
+.comp-dot { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; border: 1px solid var(--line); }
+.comp-dot.cup { background: #e9822a; border-color: #e9822a; }
+.comp-dot.europe { background: #4f8cff; border-color: #4f8cff; }
+.min-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 14px 0; }
+.min-check { padding: 0 14px 10px; }
+.min-check summary { cursor: pointer; font-weight: 600; color: var(--accent); padding: 6px 0; }
+.min-check h3 { font-size: 13px; margin: 10px 0 4px; }
+.min-check td.st { white-space: nowrap; font-size: 12px; }
+.min-check .st.ok { color: var(--pos); }
+.min-check .st.part { color: #e9822a; }
+.min-check .st.none { color: var(--muted); }
+.min-check .fixture { min-width: 0; }
+@media (max-width: 560px) { .min-check .hide-s { display: none; } }
+@media (max-width: 560px) { .lm-ht { display: none; } .venue { padding: 0 4px; } .t.lm td { padding-left: 5px; padding-right: 5px; } }

@@ -2,6 +2,7 @@
 // della categoria (Serie A sopra, Serie B sotto…). Così promozioni e retrocessioni si vedono.
 import type { Store } from "../data/store";
 import { finalRank } from "./timeline";
+import { isLeague } from "../data/competitions";
 
 export interface Band { lg: string; name: string; tier: number; from: number; to: number; size: number }
 export interface PyrCell { season: string; lg: string | null; tier: number | null; rank: number | null; size: number | null; y: number | null; pts?: number; p?: number; move: "up" | "down" | null }
@@ -16,7 +17,7 @@ export function pyramid(s: Pick<Store, "leagues" | "seasons" | "byLeagueSeason" 
   }
   const out: Pyramid[] = [];
   for (const [country, list] of byCountry) {
-    const leagues = s.leagues.filter((l) => l.country === country && l.code !== "CL").sort((a, b) => a.tier - b.tier);
+    const leagues = s.leagues.filter((l) => l.country === country && isLeague(l.code)).sort((a, b) => a.tier - b.tier);
     if (!leagues.length) continue;
     // ogni categoria occupa una fascia alta quanto il suo massimo numero di squadre
     let off = 0;
