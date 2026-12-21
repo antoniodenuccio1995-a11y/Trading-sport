@@ -4,6 +4,7 @@ import { byWeekday, chaseFlags, todayStatus } from "../src/data/control";
 import { evaluateGoals } from "../src/data/goals";
 import { mergeSnaps, type Trade } from "../src/data/personal";
 import { guessMarket, selectionWon, tradesCsv } from "../src/data/trades";
+import { seasonFor } from "../src/data/store";
 import type { Match } from "../src/data/types";
 import { goalTimes } from "../src/stats/minutes";
 import { zones } from "../src/stats/zones";
@@ -100,5 +101,15 @@ describe("ESPN", () => {
     const d = (home: string, away: string) => [{ id: 1, date: "2026-10-18", fh: 1, fa: 1, home: [home], away: [away] }];
     expect(matchGames([g], d("Newcastle United", "Fulham"))).toEqual([]);
     expect(matchGames([g], d("Man United", "Everton"))).toHaveLength(1);
+  });
+});
+
+describe("stagione mostrata", () => {
+  const g = (fh: number | null) => [{ fh } as Match];
+  it("d'estate resta quella finita finché la nuova non ha una partita giocata", () => {
+    const seasons = ["2025/26", "2026/27"];
+    expect(seasonFor({ seasons, byLeagueSeason: new Map([["I1|2025/26", g(1)], ["I1|2026/27", g(null)]]) }, "I1")).toBe("2025/26");
+    expect(seasonFor({ seasons, byLeagueSeason: new Map([["I1|2025/26", g(1)], ["I1|2026/27", g(0)]]) }, "I1")).toBe("2026/27");
+    expect(seasonFor({ seasons, byLeagueSeason: new Map([["B1|2026/27", g(null)]]) }, "B1")).toBe("2026/27");
   });
 });

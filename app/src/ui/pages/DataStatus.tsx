@@ -1,4 +1,4 @@
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useMemo, useState } from "preact/hooks";
 import { APP_VERSION, SUPABASE_KEY, SUPABASE_URL } from "../../config";
 import { leagueName, refreshStore } from "../../data/store";
 import { played } from "../../data/types";
@@ -15,10 +15,16 @@ export function DataStatus() {
       .then((r) => (r.ok ? r.json() : [])).then(setRuns).catch(() => setRuns([]));
   }, []);
   const review = [...s.teams.values()].filter((t) => t.status !== "ok");
-  const perLeague = s.leagues.map((l) => {
-    const ms = s.matches.filter((m) => m.lg === l.code);
-    return { l, seasons: new Set(ms.map((m) => m.s)).size, played: ms.filter(played).length, upcoming: ms.filter((m) => !played(m)).length, ht: ms.filter((m) => played(m) && m.hh !== null).length };
-  });
+  const perLeague = useMemo(() => {
+    const by = new Map(s.leagues.map((l) => [l.code, { l, set: new Set<string>(), played: 0, upcoming: 0, ht: 0 }]));
+    for (const m of s.matches) {
+      const x = by.get(m.lg);
+      if (!x) continue;
+      x.set.add(m.s);
+      if (played(m)) { x.played++; if (m.hh !== null) x.ht++; } else x.upcoming++;
+    }
+    return [...by.values()].map(({ set, ...x }) => ({ ...x, seasons: set.size }));
+  }, [s.matches, s.leagues]);
   return (
     <>
       <div class="page-head"><h1>Stato dei dati</h1><span class="spacer" /><button class="btn" type="button" disabled={s.syncing} onClick={() => refreshStore()}>{s.syncing ? "Controllo…" : "Controlla aggiornamenti"}</button></div>

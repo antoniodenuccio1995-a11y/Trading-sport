@@ -104,6 +104,12 @@ async function fromNetwork() {
   // niente di nuovo rispetto a quello che è già in memoria: non si ricostruisce nulla
   if (old && old.generatedAt === man.generatedAt && store.generatedAt === man.generatedAt) { emit({ syncing: false, error: null }); return; }
   const need = [man.ref.path, ...man.seasons.map((s) => s.path)];
+  // il server ha controllato ma i file sono gli stessi: cambia solo l'ora dell'aggiornamento
+  if (old && store.status === "ready" && old.generatedAt === store.generatedAt && [old.ref.path, ...old.seasons.map((s) => s.path)].join() === need.join()) {
+    await idbSet("manifest", man);
+    emit({ syncing: false, error: null, source: "network", generatedAt: man.generatedAt });
+    return;
+  }
   const docs = await Promise.all(need.map(async (p) => (await idbGet(p)) ?? fetchJson(p).then(async (doc) => { await idbSet(p, doc); return doc; })));
   const [ref, ...snaps] = docs as [RefSnapshot, ...SeasonSnapshot[]];
   const t1 = performance.now();
@@ -146,10 +152,13 @@ export function watchFreshness(every = 30 * 60000) {
 // --- utilità di lettura ---
 export const teamName = (id: number) => store.teams.get(id)?.name ?? `#${id}`;
 export const leagueName = (code: string) => store.leagueByCode.get(code)?.name ?? code;
-export const currentSeasonOf = (lg: string) => {
-  const s = store.seasons.filter((x) => store.byLeagueSeason.has(`${lg}|${x}`));
-  return s[s.length - 1] ?? store.seasons[store.seasons.length - 1];
-};
+/** Stagione da mostrare: l'ultima già cominciata (d'estate il calendario nuovo non svuota la classifica). */
+export function seasonFor(st: Pick<Store, "seasons" | "byLeagueSeason">, lg: string): string {
+  const all = st.seasons.filter((x) => st.byLeagueSeason.has(`${lg}|${x}`));
+  const begun = all.filter((x) => st.byLeagueSeason.get(`${lg}|${x}`)!.some((m) => m.fh !== null));
+  return begun[begun.length - 1] ?? all[all.length - 1] ?? st.seasons[st.seasons.length - 1];
+}
+export const currentSeasonOf = (lg: string) => seasonFor(store, lg);
 export const matchById = (id: number) => store.byId.get(id);
 
 /**
