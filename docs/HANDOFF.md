@@ -1,6 +1,6 @@
 # Passaggio di consegne · Trading Analytics
 
-Aggiornato al 13 dicembre 2026, versione **1.20**. Da leggere all'inizio di una nuova sessione, insieme a [`CLAUDE.md`](../CLAUDE.md).
+Aggiornato al 21 dicembre 2026, versione **1.21**. Da leggere all'inizio di una nuova sessione, insieme a [`CLAUDE.md`](../CLAUDE.md).
 
 ## Come ripartire (messaggio da incollare in una nuova sessione)
 
@@ -43,6 +43,7 @@ Aggiornato al 13 dicembre 2026, versione **1.20**. Da leggere all'inizio di una 
 | 1.18 | Globo più "wow": luci e ombre col Sole vero, riflesso sul mare, bagliore sui paesi, luci delle città di notte, alone più luminoso; due stili nuovi (Punti, Contorni); prima si sceglie il continente e i suoi paesi si aprono con un'esplosione di luce; lucchetti al neon giallo sul globo per i continenti da sbloccare |
 | 1.19 | Globo come una palla vera: vista in prospettiva (avvicinandosi il bordo resta curvo, non più una lente piatta), inerzia quando lo giri col dito, paesi accesi con contorno luminoso e riempimento leggero, nomi delle nazioni sul globo da vicino, meno puntini luminosi (solo le città più grandi, più tenui di giorno, meno stelle) |
 | 1.20 | Minuti dei gol da ESPN (quasi tutti i campionati al 100%), Austria e Belgio, etichette campionato/coppa/Champions e Casa/Fuori, filtro casa/trasferta e controllo partita per partita nei minuti; coppe preparate nel database |
+| 1.21 | Controllo generale: corretti obiettivi, registro, testi sulle quote (lo scarto dal mercato non è più chiamato value), grafica, dati e sicurezza; uscita dall'account con cancellazione dei dati dal dispositivo |
 
 ## Decisioni già prese dal proprietario
 - **Come parla l'app** (dicembre 2026): sportivo o professionale, pochi commenti, prima il numero ("La probabilità dell'Over 2,5 è del 58%"), niente frasi come "entra tutta", linguaggio anche per i più giovani. Regole e parole in [`docs/TONO.md`](TONO.md): ogni testo nuovo le segue.
@@ -67,6 +68,12 @@ Aggiornato al 13 dicembre 2026, versione **1.20**. Da leggere all'inizio di una 
 - **Innovatore settimanale:** attività programmata di Claude Code ogni lunedì alle 7:38 (ora italiana), sessione nuova, notifica sul telefono. Gira nell'ambiente **"Ricerche innovatore Trading-sport"**: niente chiavi né connettori, solo il repository in lettura e una ventina di siti aperti (API del calcio, Betfair per sviluppatori, fbref, understat, Club Elo, GitHub, programmi di trading…); il resto arriva dalla ricerca web. Si cambia o si ferma chiedendolo in una sessione.
 - **Figma:** il proprietario deve ancora collegarlo (claude.ai → Personalizza → Connettori, poi una sessione nuova); l'host `mcp.figma.com` è già permesso nell'ambiente "Trading-sport".
 
+## Da fare subito con Supabase collegato (1.21)
+Nella sessione della 1.21 gli strumenti di Supabase non erano collegati. Da applicare, in quest'ordine:
+1. migrazione `supabase/migrations/20261221120000_ta_limiti.sql`;
+2. migrazione `supabase/migrations/20261221120100_ta_ingest_protezioni.sql`;
+3. Edge Function `ta-sync` con **tre** file: `index.ts`, `parse.ts`, `espn.ts` (`verify_jwt: false`); poi `{"mode":"league","league":"I1"}` e `{"mode":"publish"}` e controllo di `ta_sync_runs`.
+
 ## Prossimi passi consigliati (in ordine)
 0. **Dopo la 1.13:** **storico delle schedine** (salvate, esito a partite finite, attese del modello contro uscite); le prime tre idee dell'innovatore: **calcolatore di uscita** (quanto bancare per chiudere in pari o in verde: va dritto sul punto debole del proprietario), **orologio della quota** (come si muove la quota verso il calcio d'inizio), **filtri salvati** nella lista partite. Niente quote prese dai siti dei bookmaker (vietato dalle loro regole): medie delle fonti, quote scritte a mano, poi The Odds API (punto 2). Bonus multipla dei bookmaker: escluso finché non c'è un parere legale. Non usare il nome "Testa a testa" per i mercati (indicazione dell'agente commerciale).
 1. **Disciplina 7b** in ROADMAP: piano di uscita nel modulo del trade (obiettivo, stop, minuto massimo; "piano rispettato?" alla chiusura) e freno anti-revenge (pausa dopo una perdita, conferma oltre il limite). Va dritto sui punti deboli del proprietario.
@@ -78,7 +85,8 @@ Aggiornato al 13 dicembre 2026, versione **1.20**. Da leggere all'inizio di una 
 
 ## Problemi noti e limiti
 - **Classifica:** a parità di punti non usa gli scontri diretti; penalizzazioni in punti non gestite (es. Juventus 2022/23).
-- **Modello:** sul GG non fa meglio della media del campionato.
+- **Modello:** sul GG non fa meglio della media del campionato; nell'1X2 il mercato è più preciso del modello, quindi lo scarto non è un vantaggio (numeri in ARCHITETTURA, v1.21).
+- **Rinvii oltre 10 giorni** nei campionati dove le squadre si incontrano più volte: la partita prende un numero nuovo e un trade collegato perde il collegamento.
 - **Fonti gratuite:** risultati con 1–3 giorni di ritardo; Open Matchday è "uso non commerciale"; minuti dei gol da ESPN (1.20) completi quasi ovunque, tranne Romania e Croazia; ESPN è un'API pubblica non ufficiale: va bene per uso personale, da rivedere prima di vendere.
 - **Sincronizzazione:** a ogni giro football-data aggiorna circa 30 partite per campionato anche senza novità (valori diversi tra le due fonti, es. orari o statistiche): innocuo, ma fa ripubblicare la stagione. Da sistemare scegliendo una fonte prioritaria per ogni campo.
 - **Edge Function appena pubblicata:** se due `ta_call_sync` partono insieme, la prima può rispondere 401; basta ripeterla.
