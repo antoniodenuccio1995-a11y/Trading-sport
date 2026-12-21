@@ -2,6 +2,7 @@
 // (come la v0.3). I dati arrivano comunque da Supabase e restano in cache nel browser.
 import { readFileSync, writeFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
+import { withCsp } from "./csp.mjs";
 
 const dir = "dist-file";
 let html = readFileSync(join(dir, "index.html"), "utf8");
@@ -24,5 +25,6 @@ html = html
   .replace("</head>", () => `<style>${style}</style>\n</head>`)
   .replace("</body>", () => `<script type="module">${code}</script>\n</body>`);
 if (/src="\.\/assets|href="\.\/assets/.test(html)) throw new Error("riferimenti a file esterni rimasti");
+html = withCsp(html, { file: true });
 writeFileSync(join(dir, "TradingAnalytics.html"), html);
 console.log(`TradingAnalytics.html: ${(html.length / 1024).toFixed(0)} KB`);

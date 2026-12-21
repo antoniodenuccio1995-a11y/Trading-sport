@@ -1,12 +1,14 @@
 /// <reference types="vitest/config" />
 import { defineConfig } from "vite";
 import preact from "@preact/preset-vite";
+// @ts-expect-error script senza tipi, usato anche da scripts/single-file.mjs
+import { withCsp } from "./scripts/csp.mjs";
 
 // base relativa: funziona su GitHub Pages (/Trading-sport/) e in locale.
 // Modalità "file": un unico bundle (niente import dinamici) da incorporare in un solo HTML.
 export default defineConfig(({ mode }) => ({
   base: "./",
-  plugins: [preact()],
+  plugins: [preact(), ...(mode === "file" ? [] : [{ name: "csp", apply: "build" as const, transformIndexHtml: { order: "post" as const, handler: (html: string) => withCsp(html) } }])],
   build: {
     target: "es2022", sourcemap: false,
     // sito: caratteri come file a parte (in cache); file unico: tutto incorporato

@@ -49,7 +49,7 @@ Il sito: https://antoniodenuccio1995-a11y.github.io/Trading-sport/ (l'app instal
 ## Supabase (progetto `cqfxjvrpspvycocvxghv`, strumenti MCP Supabase)
 - Dal container **non** si raggiungono `*.supabase.co` né `*.github.io`: usa gli strumenti MCP (SQL, migrazioni, Edge Functions) e `gh api`.
 - Migrazioni: scrivi il file in `supabase/migrations/` e applicalo con `apply_migration` (stesso contenuto).
-- Edge Function `ta-sync`: si pubblica con `deploy_edge_function` passando **il contenuto completo** di `index.ts` e `parse.ts` (`verify_jwt: false`).
+- Edge Function `ta-sync`: si pubblica con `deploy_edge_function` passando **il contenuto completo** di `index.ts`, `parse.ts` ed `espn.ts` (`verify_jwt: false`).
 - Sincronizzazione manuale (il token è nel Vault, `ta_call_sync` lo legge da solo):
   `select public.ta_call_sync('{"mode":"refresh"}'::jsonb);` oppure `{"mode":"league","league":"D1"}` e poi `{"mode":"publish"}`; risposta in `select status_code, content from net._http_response where id = <numero restituito>;`.
 - Aggiornamenti automatici (pg_cron, UTC): un campionato al minuto alle 00:30, 06:30, 17:30; quote :50; pubblicazione :55; stemmi 04:20.

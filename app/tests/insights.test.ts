@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Match } from "../src/data/types";
-import { matchInsights, pp } from "../src/stats/insights";
+import { GAP_NOTE, matchInsights, pp } from "../src/stats/insights";
 import type { Forecast } from "../src/stats/poisson";
 
 const base = (o: Partial<Match>): Match => ({
@@ -18,19 +18,21 @@ describe("punti chiave", () => {
   it("senza modello avvisa che i dati non bastano", () => {
     expect(matchInsights(base({}), null, [], names)[0].tone).toBe("warn");
   });
-  it("modello sopra il mercato: back con quota minima; allineati: nessun segnale", () => {
+  it("stima lontana dal mercato: scarto e avviso, mai un invito; allineati: nessun segnale", () => {
     // mercato: 1 a 2,50 (≈38% senza margine), il modello dice 50%
     const pts = matchInsights(base({ oh: 2.5, od: 3.4, oa: 2.9 }), fc(), [], names);
     const v = pts.find((p) => p.text.startsWith("1 (Casa)"))!;
-    expect(v.tone).toBe("value");
-    expect(v.text).toContain("da quota 2,05"); // 1 + 0,5/(0,5·0,95)
+    expect(v.tone).toBe("info");
+    expect(v.text).toMatch(/Scarto \+1\d punti\.$/);
+    expect(pts.filter((p) => p.text === GAP_NOTE)).toHaveLength(1);
+    expect(pts.some((p) => /con value|in su|fino a quota/.test(p.text))).toBe(false);
     const same = matchInsights(base({ oh: 2, od: 4, oa: 4 }), fc(), [], names);
     expect(same.some((p) => p.text.includes("allineati"))).toBe(true);
   });
-  it("mercato sopra il modello sull'Over 2,5: suggerisce il lay sotto una soglia", () => {
+  it("mercato sopra la stima sull'Over 2,5: scarto negativo", () => {
     const pts = matchInsights(base({ oo: 1.5, ou: 2.6 }), fc({ o25: 0.5 }), [], names);
     const v = pts.find((p) => p.text.startsWith("Over 2,5"))!;
-    expect(v.text).toContain("Lay con value fino a quota 1,95"); // 1 + 0,5·0,95/0,5
+    expect(v.text).toMatch(/Scarto −1\d punti\.$/);
   });
   it("senza quote invita a inserirle; campione piccolo segnalato", () => {
     const pts = matchInsights(base({}), fc({ sample: { league: 100, home: 3, away: 9 } }), [], names);

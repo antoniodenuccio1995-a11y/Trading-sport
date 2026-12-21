@@ -92,6 +92,13 @@ function save(next: SchedinaLeg[]) {
   subs.forEach((f) => f());
 }
 
+// la schedina cambiata in un'altra finestra si vede anche qui (e non viene cancellata dal salvataggio successivo)
+if (typeof window !== "undefined") window.addEventListener("storage", (e) => {
+  if (e.key !== KEY) return;
+  try { legs = clean(JSON.parse(e.newValue ?? "[]")); } catch { legs = []; }
+  subs.forEach((f) => f());
+});
+
 export const getLegs = () => legs;
 export function onLegs(fn: () => void) { subs.add(fn); return () => { subs.delete(fn); }; }
 export const legFor = (matchId: number) => legs.find((l) => l.matchId === matchId) ?? null;

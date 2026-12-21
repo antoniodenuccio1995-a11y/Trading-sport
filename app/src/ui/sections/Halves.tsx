@@ -125,7 +125,7 @@ function HalfModel({ model }: { model: Halves }) {
       </div>
       <p style="margin:10px 0 0"><b>{lean}</b></p>
       <p class="note">Gol attesi: 1° tempo {comma(model.h1.lh.toFixed(2))}–{comma(model.h1.la.toFixed(2))}, 2° tempo {comma(model.h2.lh.toFixed(2))}–{comma(model.h2.la.toFixed(2))}.
-        Segna nel 1° tempo: casa {fmtPct(model.h1.home * 100)}, ospite {fmtPct(model.h1.away * 100)}. Base: {nPartite(model.sample.home)} in casa, {model.sample.away} fuori.</p>
+        Segna nel 1° tempo: casa {fmtPct(model.h1.home * 100)}, ospite {fmtPct(model.h1.away * 100)}. Base: {nPartite(model.sample.home)} in casa, {model.sample.away} fuori. «2° tempo con più gol» è la voce meno precisa: per quella conta di più la media del campionato.</p>
     </Card>
   );
 }

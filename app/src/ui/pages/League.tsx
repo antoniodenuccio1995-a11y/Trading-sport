@@ -4,7 +4,7 @@ import { currentSeasonOf, teamName } from "../../data/store";
 import { played, type Match } from "../../data/types";
 import { formTable, standings } from "../../stats/standings";
 import { avg, leagueAgg, pct, teamAgg, teamMatches, type Agg, type Venue } from "../../stats/team";
-import { Card, Form, Pager, PctTd, Seg, Tabs, TeamLink, fmtNum, fmtPct, usePaged, useSort, useStore, usePref } from "../components/common";
+import { Card, Form, Pager, PctTd, Seg, Tabs, TeamLink, fmtNum, fmtOdd, fmtPct, usePaged, useSort, useStore, usePref } from "../components/common";
 import { href, type Route } from "../router";
 import { PALETTE } from "../components/charts";
 import { SeasonRankChart } from "../sections/RankCharts";
@@ -93,8 +93,8 @@ function GoalStats({ list, season }: { list: Match[]; season: string }) {
         <tbody>{sorted.map(({ t, g }) => (
           <tr key={t}><td class="team"><TeamLink id={t} season={season} /></td><td>{g.n}</td>
             <td>{fmtNum(avg(g.gf, g.n))}</td><td>{fmtNum(avg(g.ga, g.n))}</td><td>{fmtNum(avg(g.gf + g.ga, g.n))}</td>
-            <PctTd v={pct(g.o15, g.n)} /><PctTd v={pct(g.o25, g.n)} /><PctTd v={pct(g.o35, g.n)} /><PctTd v={pct(g.btts, g.n)} />
-            <PctTd v={pct(g.cs, g.n)} /><PctTd v={pct(g.fts, g.n)} invert /><PctTd v={pct(g.ht05, g.htN)} n={g.htN} /><td>{fmtNum(avg(g.coF + g.coA, g.coN), 1)}</td></tr>))}
+            <PctTd v={pct(g.o15, g.n)} n={g.n} /><PctTd v={pct(g.o25, g.n)} n={g.n} /><PctTd v={pct(g.o35, g.n)} n={g.n} /><PctTd v={pct(g.btts, g.n)} n={g.n} />
+            <PctTd v={pct(g.cs, g.n)} n={g.n} /><PctTd v={pct(g.fts, g.n)} n={g.n} invert /><PctTd v={pct(g.ht05, g.htN)} n={g.htN} /><td>{fmtNum(avg(g.coF + g.coA, g.coN), 1)}</td></tr>))}
         </tbody></table></div>
     </Card>
   );
@@ -125,7 +125,7 @@ export function Results({ list, upcoming, title, tour, size: size0 = 50, more, c
         <tbody>{pg.slice.map((m) => (
           <tr key={m.id}><td class="l">{dateShort(m.d)}</td><td class="l muted hide-m">{kickoffTime(m.ko)}</td>
             <td style="font-weight:600"><TeamLink id={m.h} season={m.s} /></td>
-            <td class="c"><a href={href(["partita", m.id])}><b>{played(m) ? `${m.fh}–${m.fa}` : m.oh ? `${m.oh.toFixed(2)} ${m.od?.toFixed(2)} ${m.oa?.toFixed(2)}` : "analisi"}</b></a></td>
+            <td class="c"><a href={href(["partita", m.id])}><b>{played(m) ? `${m.fh}–${m.fa}` : m.oh ? [m.oh, m.od, m.oa].map(fmtOdd).join(" ") : "analisi"}</b></a></td>
             <td class="l" style="font-weight:600"><TeamLink id={m.a} season={m.s} /></td>{!upcoming && <td class="muted hide-m">{m.hh !== null ? `${m.hh}–${m.ha}` : "—"}</td>}</tr>))}
         </tbody></table></div>
       {list.length > 20 && <Pager page={pg.page} pages={pg.pages} total={list.length} size={size} onPage={pg.setPage} onSize={setSize} label="partite" />}
@@ -172,8 +172,8 @@ function LeagueHalves({ list, season }: { list: Match[]; season: string }) {
         <tbody>
           {sorted.map(({ t, g }) => (
             <tr key={t}><td class="team"><TeamLink id={t} season={season} /></td><td>{g.n}</td>
-              <PctTd v={pct(g.g1, g.n)} /><PctTd v={pct(g.g2, g.n)} /><td>{fmtPct(val(g, "share"))}</td>
-              <PctTd v={pct(g.s1, g.n)} /><PctTd v={pct(g.c1, g.n)} /><PctTd v={pct(g.s2, g.n)} /><PctTd v={pct(g.c2, g.n)} /><PctTd v={pct(g.more2, g.n)} /></tr>))}
+              <PctTd v={pct(g.g1, g.n)} n={g.n} /><PctTd v={pct(g.g2, g.n)} n={g.n} /><td>{fmtPct(val(g, "share"))}</td>
+              <PctTd v={pct(g.s1, g.n)} n={g.n} /><PctTd v={pct(g.c1, g.n)} n={g.n} /><PctTd v={pct(g.s2, g.n)} n={g.n} /><PctTd v={pct(g.c2, g.n)} n={g.n} /><PctTd v={pct(g.more2, g.n)} n={g.n} /></tr>))}
           <tr class="hl"><td class="team">Media campionato</td><td title="Partite con il risultato all'intervallo">{venue === "all" ? L.n / 2 : L.n}</td><td>{fmtPct(pct(L.g1, L.n))}</td><td>{fmtPct(pct(L.g2, L.n))}</td><td>{fmtPct(pct(L.f1 + L.a1, L.f1 + L.a1 + L.f2 + L.a2))}</td>
             <td>{fmtPct(pct(L.s1, L.n))}</td><td>{fmtPct(pct(L.c1, L.n))}</td><td>{fmtPct(pct(L.s2, L.n))}</td><td>{fmtPct(pct(L.c2, L.n))}</td><td>{fmtPct(pct(L.more2, L.n))}</td></tr>
         </tbody>

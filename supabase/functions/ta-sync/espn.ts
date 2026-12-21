@@ -23,6 +23,12 @@ export function espnMinute(s: string | undefined): number | null {
   return v >= 1 && v <= 135 ? v : null;
 }
 
+/** Ordine dei gol: prima il minuto base, poi il recupero ("45'+3'" viene prima di "47'"). */
+export const goalOrder = (s: string): number => {
+  const m = /^(\d{1,3})\D*(\d{1,2})?/.exec(s.trim());
+  return m ? Number(m[1]) * 100 + Number(m[2] ?? 0) : 0;
+};
+
 /**
  * Partite finite nei tempi regolamentari con tutti i gol leggibili.
  * Scartate: supplementari o rigori (i minuti oltre il 90' non si distinguono dal recupero),
@@ -42,7 +48,7 @@ export function espnGames(json: unknown): EspnGame[] {
     const hid = String(obj(H.team).id ?? H.id), aid = String(obj(A.team).id ?? A.id);
     const goals = arr(c.details).filter((d) => d.scoringPlay === true && d.shootout !== true);
     if (goals.length !== fh + fa) continue;
-    const toks: { min: number; side: "h" | "a" | null; by: string }[] = [];
+    const toks: { min: number; ord: number; side: "h" | "a" | null; by: string }[] = [];
     let bad = false;
     for (const g of goals) {
       const min = espnMinute(obj(g.clock).displayValue as string | undefined);
@@ -50,11 +56,12 @@ export function espnGames(json: unknown): EspnGame[] {
       const tid = String(obj(g.team).id ?? "");
       const side = tid === hid ? "h" : tid === aid ? "a" : null;
       const who = String(obj(obj(arr(g.athletesInvolved)[0])).displayName ?? "").replace(/[|,]/g, " ").trim();
-      toks.push({ min, side, by: who + (g.ownGoal === true ? " (aut.)" : g.penaltyKick === true ? " (rig.)" : "") });
+      toks.push({ min, ord: goalOrder(String(obj(g.clock).displayValue)), side, by: who + (g.ownGoal === true ? " (aut.)" : g.penaltyKick === true ? " (rig.)" : "") });
     }
     if (bad) continue;
-    // ESPN dà i dettagli in ordine di tempo; per sicurezza si riordina (stabile) sul minuto
-    toks.sort((x, y) => x.min - y.min);
+    // ESPN dà i dettagli in ordine di tempo; per sicurezza si riordina (stabile) sul minuto,
+    // con il recupero dopo il minuto base: 45'+3' viene prima del 47'
+    toks.sort((x, y) => x.ord - y.ord);
     const nh = toks.filter((t) => t.side === "h").length, na = toks.filter((t) => t.side === "a").length;
     const sided = nh === fh && na === fa;
     const date = String(e.date ?? "").slice(0, 10);
@@ -72,6 +79,9 @@ const STOP = new Set(["fc", "cf", "ac", "afc", "sc", "ssc", "us", "as", "cd", "u
 export const nameTokens = (s: string) =>
   s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(/\s+/).filter((t) => t && !STOP.has(t));
 
+/** Parole comuni a tante squadre: da sole non bastano a riconoscerne una ("Manchester United" non è "Newcastle United"). */
+const GENERIC = new Set(["united", "city", "town", "real", "sporting", "racing", "deportivo", "atletico", "athletic", "rovers", "wanderers", "albion", "union", "dynamo", "dinamo", "fortuna", "borussia", "eintracht", "county"]);
+
 /** Somiglianza tra due nomi: parole in comune o una che inizia con l'altra (almeno 4 lettere). */
 export function nameScore(a: string, names: string[]): number {
   const A = nameTokens(a);
@@ -80,7 +90,7 @@ export function nameScore(a: string, names: string[]): number {
     const B = nameTokens(n);
     let s = 0;
     for (const x of A) for (const y of B) {
-      if (x === y) s += 2;
+      if (x === y) s += GENERIC.has(x) ? 0.5 : 2;
       else if (x.length >= 4 && y.length >= 4 && (x.startsWith(y) || y.startsWith(x))) s += 1;
     }
     best = Math.max(best, s);
@@ -100,8 +110,9 @@ export function matchGames(games: EspnGame[], db: DbGame[]): { id: number; g: Es
   const out: { id: number; g: EspnGame }[] = [], used = new Set<number>();
   for (const g of games) {
     const cands = db.filter((d) => d.fh === g.fh && d.fa === g.fa && dayDiff(d.date, g.date) <= 1)
-      .map((d) => ({ d, s: nameScore(g.home, d.home) + nameScore(g.away, d.away) }))
-      .filter((x) => x.s > 0)
+      .map((d) => ({ d, h: nameScore(g.home, d.home), a: nameScore(g.away, d.away) }))
+      .filter((x) => (x.h > 0 && x.a > 0) || x.h >= 1 || x.a >= 1)
+      .map((x) => ({ d: x.d, s: x.h + x.a }))
       .sort((x, y) => y.s - x.s);
     if (!cands.length || (cands[1] && cands[1].s === cands[0].s) || used.has(cands[0].d.id)) continue;
     used.add(cands[0].d.id);

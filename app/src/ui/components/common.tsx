@@ -12,16 +12,22 @@ export function useStore() {
   return getStore();
 }
 
-/** Valore memorizzato nel browser (preferenze dell'utente). */
+const prefSubs = new Map<string, Set<(v: unknown) => void>>();
+/** Valore memorizzato nel browser (preferenze dell'utente), uguale in tutti i punti della pagina che lo usano. */
 export function usePref<T>(key: string, initial: T): [T, (v: T) => void] {
-  const read = () => { try { const v = localStorage.getItem(`ta.${key}`); return v === null ? initial : (JSON.parse(v) as T); } catch { return initial; } };
+  const read = () => { try { const v = localStorage.getItem(`ta.${key}`); return v === null ? initial : ((JSON.parse(v) as T | null) ?? initial); } catch { return initial; } };
   const [v, setV] = useState<T>(read);
-  return [v, (nv: T) => { setV(nv); try { localStorage.setItem(`ta.${key}`, JSON.stringify(nv)); } catch { /* memoria non disponibile */ } }];
+  useEffect(() => {
+    const l = prefSubs.get(key) ?? prefSubs.set(key, new Set()).get(key)!, on = (x: unknown) => setV(() => x as T);
+    l.add(on);
+    return () => { l.delete(on); };
+  }, [key]);
+  return [v, (nv: T) => { setV(() => nv); prefSubs.get(key)?.forEach((f) => f(nv)); try { localStorage.setItem(`ta.${key}`, JSON.stringify(nv)); } catch { /* memoria non disponibile */ } }];
 }
 
 export const fmtPct = (v: number | null) => (v === null ? "—" : `${Math.round(v)}%`);
-export const fmtNum = (v: number | null, d = 2) => (v === null || !Number.isFinite(v) ? "—" : v.toFixed(d));
-export const fmtOdd = (v: number | null | undefined) => (v ? v.toFixed(2) : "—");
+export const fmtNum = (v: number | null, d = 2) => (v === null || !Number.isFinite(v) ? "—" : v.toFixed(d).replace(".", ","));
+export const fmtOdd = (v: number | null | undefined) => (v ? v.toFixed(2).replace(".", ",") : "—");
 
 /** Classe colore "mappa di calore" per una percentuale (alto = verde). */
 export function heat(v: number | null, invert = false): string {
@@ -31,7 +37,7 @@ export function heat(v: number | null, invert = false): string {
 }
 
 export function PctTd({ v, invert, n }: { v: number | null; invert?: boolean; n?: number }) {
-  return <td class={`num ${heat(v, invert)}`} title={n !== undefined ? `${n} partite` : undefined}>{fmtPct(v)}</td>;
+  return <td class={`num ${n !== undefined && n < 5 ? "" : heat(v, invert)}`} title={n !== undefined ? `${n} partite` : undefined}>{fmtPct(v)}</td>;
 }
 
 export function Form({ list, n = 5 }: { list: ("V" | "N" | "P")[]; n?: number }) {
@@ -89,9 +95,11 @@ export function useSort<K extends string>(initial: K, desc = true): [K, boolean,
   return [key, d, (k: K) => { if (k === key) setD(!d); else { setKey(k); setD(true); } }];
 }
 
-/** "2,5" o "2.5" → 2.5; testo vuoto o non numerico → null. */
-export function parseDecimal(s: string): number | null {
-  const t = s.trim().replace(/\s/g, "").replace(",", ".");
+/** "2,5" o "2.5" → 2.5; "1.250,50" → 1250.5; testo vuoto o non numerico → null. money: anche "1.000" vale mille. */
+export function parseDecimal(s: string, money = false): number | null {
+  let t = s.trim().replace(/\s/g, "");
+  if (/^-?\d{1,3}(\.\d{3})+,\d*$/.test(t) || (money && /^-?\d{1,3}(\.\d{3})+$/.test(t))) t = t.replace(/\./g, "");
+  t = t.replace(",", ".");
   if (t === "" || t === "." || t === "-") return null;
   const n = Number(t);
   return Number.isFinite(n) ? n : null;
@@ -102,7 +110,7 @@ const showDecimal = (n: number | null | undefined) => (n === null || n === undef
  * Campo per numeri con la virgola (quote, importi, percentuali). Lascia il testo com'è mentre si scrive
  * ("1," a metà resta "1,") e passa il numero; accetta virgola o punto. Tastiera numerica con il separatore sul telefono.
  */
-export function DecimalInput({ value, onValue, ...rest }: { value: number | null | undefined; onValue: (n: number | null) => void }
+export function DecimalInput({ value, onValue, money, ...rest }: { value: number | null | undefined; onValue: (n: number | null) => void; money?: boolean }
   & Omit<JSX.InputHTMLAttributes<HTMLInputElement>, "value" | "onInput" | "type" | "inputMode">) {
   const [text, setText] = useState(() => showDecimal(value));
   const [typing, setTyping] = useState(false);
@@ -110,7 +118,7 @@ export function DecimalInput({ value, onValue, ...rest }: { value: number | null
   // (es. "1" di "1,85": una quota 1 non vale, ma il campo non deve svuotarsi). Fuori dal campo: se il valore
   // cambia da fuori (es. lato back → lay, modulo riempito da una partita) si mostra il nuovo valore;
   // finché il testo scritto corrisponde al valore, resta com'è (anche "1," a metà)
-  const p = parseDecimal(text);
+  const p = parseDecimal(text, money);
   const shown = typing || p === value || (p === null && !value) ? text : showDecimal(value);
   return (
     <input {...rest} type="text" inputMode="decimal" autoComplete="off" value={shown}
@@ -119,7 +127,7 @@ export function DecimalInput({ value, onValue, ...rest }: { value: number | null
       onInput={(e) => {
         const v = (e.target as HTMLInputElement).value.replace(/[^0-9.,\-\s]/g, "");
         setText(v);
-        onValue(parseDecimal(v));
+        onValue(parseDecimal(v, money));
       }} />
   );
 }

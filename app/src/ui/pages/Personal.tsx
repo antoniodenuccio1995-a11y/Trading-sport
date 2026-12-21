@@ -1,5 +1,7 @@
 import { useEffect, useState } from "preact/hooks";
-import { extractPersonal, loadPersonal, supa, uploadPersonal, type Trade, type UserRow } from "../../data/personal";
+import { clearLocalPersonal, extractPersonal, loadPersonal, supa, uploadPersonal, type Trade, type UserRow } from "../../data/personal";
+import { forgetTrades } from "../../assistant/prefs";
+import { forgetAccountLayout } from "../../data/layout";
 import { Card } from "../components/common";
 import { ControlRoom } from "../sections/ControlRoom";
 import { Login, useSession } from "../components/session";
@@ -7,14 +9,41 @@ import { Login, useSession } from "../components/session";
 
 export function Personal() {
   const session = useSession();
+  const [leaving, setLeaving] = useState(false);
   if (session === undefined) return <Card><p class="empty">Controllo dell'accesso…</p></Card>;
   return (
     <>
       <div class="page-head"><h1>Area personale</h1><span class="sub">La tua control room: visibile solo a te.</span>
-        {session && <><span class="spacer" /><span class="muted">{session.user.email}</span><button class="btn" type="button" onClick={async () => (await supa()).auth.signOut()}>Esci</button></>}
+        {session && <><span class="spacer" /><span class="muted">{session.user.email}</span><button class="btn" type="button" aria-expanded={leaving} onClick={() => setLeaving(!leaving)}>Esci</button></>}
       </div>
+      {session && leaving && <SignOut onDone={() => setLeaving(false)} />}
       {session ? <Signed /> : <Login />}
     </>
+  );
+}
+
+/** Uscita dall'account su questo dispositivo, con la scelta di cancellare anche i dati rimasti nel browser. */
+function SignOut({ onDone }: { onDone: () => void }) {
+  const [err, setErr] = useState("");
+  const out = async (wipe: boolean) => {
+    try {
+      const { error } = await (await supa()).auth.signOut({ scope: "local" });
+      if (error) throw new Error(error.message);
+      forgetTrades(); forgetAccountLayout();
+      if (wipe) { clearLocalPersonal(); location.reload(); return; }
+      onDone();
+    } catch (e) { setErr(`Uscita non riuscita: ${(e as Error).message}`); }
+  };
+  return (
+    <Card title="Uscire dall'account?">
+      <p class="muted" style="margin-top:0">I trade restano nel tuo account. In questo browser restano le quote scritte nelle partite, la schedina e i filtri del registro: su un dispositivo condiviso conviene cancellarli. Le quote salvate senza accesso e la schedina non si recuperano.</p>
+      <div class="row">
+        <button class="btn primary" type="button" onClick={() => out(false)}>Esci</button>
+        <button class="btn" type="button" onClick={() => out(true)}>Esci e cancella i dati da qui</button>
+        <button class="btn" type="button" onClick={onDone}>Annulla</button>
+      </div>
+      {err && <p class="form-err" role="alert">{err}</p>}
+    </Card>
   );
 }
 

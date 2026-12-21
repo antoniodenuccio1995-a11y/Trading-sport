@@ -473,6 +473,9 @@ function Globe({ geo, list, sel, cont, today, locked, onPick, onCont, api }: Glo
 
     const tick = (now: number) => {
       raf = 0;
+      // al massimo 30 disegni al secondo quando il globo gira da solo: meno batteria, stessa resa
+      const busy = !!target || !!spin || pointers.size > 0 || now - lastUser < 300;
+      if (!busy && now - last < 30) { if (visible && !document.hidden) raf = requestAnimationFrame(tick); return; }
       const dt = Math.min(64, now - last); last = now;
       if (target) {
         const k = 1 - Math.pow(0.0035, (dt / 1000) * 1.6);
@@ -489,6 +492,8 @@ function Globe({ geo, list, sel, cont, today, locked, onPick, onCont, api }: Glo
       }
       v.lon = ((v.lon + 540) % 360) - 180;
       draw(now);
+      // con "riduci movimento" e niente in corso il globo sta fermo: non serve ridisegnarlo
+      if (reduced() && !target && !spin && pointers.size === 0) return;
       if (visible && !document.hidden) raf = requestAnimationFrame(tick);
     };
     const wake = () => { if (!raf && visible && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(tick); } };

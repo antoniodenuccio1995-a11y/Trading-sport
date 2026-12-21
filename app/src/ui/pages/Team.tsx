@@ -123,7 +123,7 @@ function TrendRow({ s, lg, g }: { s: string; lg?: string; g: Agg }) {
   return (
     <tr><td class="l">{s}</td><td class="l">{lg ? leagueName(lg) : "—"}</td><td>{g.n}</td><td>{fmtNum(avg(g.pts, g.n))}</td>
       <td>{fmtNum(avg(g.gf, g.n))}</td><td>{fmtNum(avg(g.ga, g.n))}</td>
-      <PctTd v={pct(g.o25, g.n)} /><PctTd v={pct(g.btts, g.n)} /><PctTd v={pct(g.cs, g.n)} /><PctTd v={pct(g.ht05, g.htN)} /></tr>
+      <PctTd v={pct(g.o25, g.n)} n={g.n} /><PctTd v={pct(g.btts, g.n)} n={g.n} /><PctTd v={pct(g.cs, g.n)} n={g.n} /><PctTd v={pct(g.ht05, g.htN)} n={g.htN} /></tr>
   );
 }
 

@@ -3,6 +3,9 @@
 import { tradePL } from "./personal";
 import { risk, type Trade, type TradeSettings } from "./trades";
 
+/** Importi ai centesimi: le somme con la virgola lasciano resti minuscoli che spostano i confronti con i limiti. */
+const cents = (v: number) => Math.round(v * 100) / 100 + 0;
+
 export interface Tally { n: number; closed: number; won: number; pl: number; risk: number }
 const tally = (list: Trade[]): Tally => {
   const c = list.filter((t) => tradePL(t) !== null);
@@ -30,7 +33,8 @@ export function chaseFlags(list: Trade[], timeOf: TimeOf = insertedAt): Map<numb
     day.sort((a, b) => timeOf(a) - timeOf(b) || a.id - b.id);
     day.forEach((t, i) => {
       const prev = day[i - 1], pp = prev ? tradePL(prev) : null;
-      const afterLoss = pp !== null && pp < 0;
+      // stesso orario = partite contemporanee: l'esito del primo non era ancora noto
+      const afterLoss = pp !== null && pp < 0 && timeOf(t) > timeOf(prev);
       out.set(t.id, { afterLoss, up: afterLoss && risk(t) > risk(prev) * 1.2 });
     });
   }
@@ -38,7 +42,7 @@ export function chaseFlags(list: Trade[], timeOf: TimeOf = insertedAt): Map<numb
 }
 
 export function dailyRows(list: Trade[], set: TradeSettings, timeOf: TimeOf = insertedAt): DayRow[] {
-  const flags = chaseFlags(list, timeOf), limit = (set.cap * set.dl) / 100;
+  const flags = chaseFlags(list, timeOf), limit = cents((set.cap * set.dl) / 100);
   const byDay = new Map<string, Trade[]>();
   for (const t of list) (byDay.get(t.d) ?? byDay.set(t.d, []).get(t.d)!).push(t);
   let cum = 0;
@@ -47,7 +51,7 @@ export function dailyRows(list: Trade[], set: TradeSettings, timeOf: TimeOf = in
     cum += x.pl;
     const lost = l.filter((t) => (tradePL(t) ?? 0) < 0).length;
     return {
-      d, ...x, lost, cum, overLimit: limit > 0 && x.pl <= -limit,
+      d, ...x, lost, cum, overLimit: limit > 0 && cents(x.pl) <= -limit,
       afterLoss: l.filter((t) => flags.get(t.id)?.afterLoss).length, afterLossUp: l.filter((t) => flags.get(t.id)?.up).length,
     };
   });
@@ -92,12 +96,12 @@ export interface Today { pl: number; n: number; open: number; limit: number; lef
 /** Situazione di oggi rispetto al limite di perdita giornaliero. */
 export function todayStatus(list: Trade[], set: TradeSettings, today: string, timeOf: TimeOf = insertedAt): Today {
   const l = list.filter((t) => t.d === today).sort((a, b) => timeOf(a) - timeOf(b) || a.id - b.id);
-  const pl = l.reduce((s, t) => s + (tradePL(t) ?? 0), 0), limit = (set.cap * set.dl) / 100;
+  const pl = cents(l.reduce((s, t) => s + (tradePL(t) ?? 0), 0)), limit = cents((set.cap * set.dl) / 100);
   const closed = l.filter((t) => tradePL(t) !== null), last = closed[closed.length - 1];
   const loss = Math.max(0, -pl);
   const flags = chaseFlags(l, timeOf);
   return {
-    pl, n: l.length, open: l.length - closed.length, limit, left: Math.max(0, limit - loss),
+    pl, n: l.length, open: l.length - closed.length, limit, left: Math.max(0, cents(limit - loss)),
     light: limit > 0 && loss >= limit ? "stop" : limit > 0 && loss >= limit * 0.7 ? "warn" : "ok",
     lastLoss: !!last && tradePL(last)! < 0, afterLossToday: l.filter((t) => flags.get(t.id)?.afterLoss).length,
   };
@@ -106,7 +110,7 @@ export function todayStatus(list: Trade[], set: TradeSettings, today: string, ti
 /** Risultato per giorno della settimana (lunedì = 0). */
 export function byWeekday(list: Trade[]): Tally[] {
   const out = Array.from({ length: 7 }, () => [] as Trade[]);
-  for (const t of list) out[(new Date(`${t.d}T12:00:00Z`).getUTCDay() + 6) % 7].push(t);
+  for (const t of list) if (/^\d{4}-\d{2}-\d{2}$/.test(t.d)) out[(new Date(`${t.d}T12:00:00Z`).getUTCDay() + 6) % 7].push(t);
   return out.map(tally);
 }
 

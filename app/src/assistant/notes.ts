@@ -55,7 +55,7 @@ export function homeNotes(day: Match[], dayLabel: string, leagueOf: (lg: string)
   }
   if (best) {
     const lab = best.k === "home" ? `1 (${name(best.m.h)})` : best.k === "draw" ? "X" : `2 (${name(best.m.a)})`;
-    out.push({ tone: "value", text: `Lo scarto più ampio tra stima e mercato: ${name(best.m.h)}–${name(best.m.a)}, ${lab}. Stima ${P(best.model)}, mercato ${P(best.market)}.` });
+    out.push({ tone: "info", text: `Lo scarto più ampio tra stima e mercato: ${name(best.m.h)}–${name(best.m.a)}, ${lab}. Stima ${P(best.model)}, mercato ${P(best.market)}. In casi così ha avuto ragione il mercato.` });
   }
   // la più ricca di gol sulla carta (almeno 5 partite per squadra)
   let goals: { m: Match; o25: number } | null = null;
@@ -166,8 +166,8 @@ export function matchNotes(tab: string, m: Match, c: MatchCtx): Note[] {
   else if (!done) {
     if (c.fc) body.push({ tone: "info", text: `Probabilità 1X2: 1 ${P(c.fc.home)}, X ${P(c.fc.draw)}, 2 ${P(c.fc.away)}. Gol attesi ${D(c.fc.lh)}–${D(c.fc.la)}.` });
     const ins = c.insights ?? [];
-    const v = ins.find((x) => x.tone === "value"), w = ins.find((x) => x.tone === "warn");
-    if (v) body.push({ tone: "value", text: v.text });
+    const v = ins.find((x) => x.text.includes("Scarto ")), w = ins.find((x) => x.tone === "warn");
+    if (v) body.push({ tone: "info", text: v.text });
     if (w) body.push({ tone: "warn", text: w.text });
     if (!c.fc && !w) body.push({ tone: "warn", text: "Pochi dati per una stima: servono più partite delle due squadre." });
   }
