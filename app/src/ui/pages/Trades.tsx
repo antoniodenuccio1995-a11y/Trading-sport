@@ -10,6 +10,7 @@ import {
 } from "../../data/trades";
 import { played } from "../../data/types";
 import { todayStatus } from "../../data/control";
+import { IcoEdit, IcoTrash } from "../components/icons";
 import { TeamBadge } from "../components/badge";
 import { Legend, PALETTE, useChartWidth } from "../components/charts";
 import { Card, DecimalInput, Pager, Seg, fmtOdd, usePaged, usePref } from "../components/common";
@@ -134,7 +135,7 @@ function Register() {
         <span>{td.n} trade{td.open ? ` · ${td.open} aperti` : ""}</span>
         <span class="ts-limit">{td.light === "stop" ? "Limite di perdita raggiunto: fermati per oggi" : `Puoi perdere ancora ${td.left.toFixed(2).replace(".", ",")} € (limite ${set.dl}%)`}</span>
         <span class="spacer" />
-        <button type="button" class="link-btn" title="Cambia il saldo di partenza" onClick={() => setShowSet(true)}>Saldo {capNow.toFixed(2).replace(".", ",")} € · stake {((capNow * set.pct) / 100).toFixed(2).replace(".", ",")} € ✎</button>
+        <button type="button" class="link-btn" title="Cambia il saldo di partenza" onClick={() => setShowSet(true)}>Saldo {capNow.toFixed(2).replace(".", ",")} € · stake {((capNow * set.pct) / 100).toFixed(2).replace(".", ",")} € <IcoEdit size={15} /></button>
       </div>
       {td.lastLoss && td.light !== "stop" && <p class="pause"><b>Ultimo trade di oggi in perdita.</b> Pausa di 30 minuti. Poi: partendo da zero, faresti questo trade con questo stake?</p>}
       {showSet && <BalanceForm value={set} onCancel={() => setShowSet(false)} onSave={async (v) => { try { await saveSettings(v); setSet(v); setShowSet(false); } catch (e) { setErr((e as Error).message); } }} />}
@@ -205,7 +206,7 @@ function Register() {
               <tr key={t.id} class={`${t.sim ? "sim" : ""} ${p === null ? "open" : p >= 0 ? "won" : "lost"}`}>
                 <td class="l d-only">{t.d.split("-").reverse().join("/")}</td>
                 <td class="l c-match">{m ? <a class="team-link" href={href(["partita", m.id])}><TeamBadge id={m.h} size={16} /><TeamBadge id={m.a} size={16} /><span>{teamName(m.h)} – {teamName(m.a)}</span></a> : t.m}
-                  <div class="muted" style="font-size:11px"><span class="m-only-i">{t.d.split("-").reverse().join("/")} · </span>{m ? leagueName(m.lg) : t.lg}{t.sim ? " · simulato" : ""}{t.st ? ` · ${t.st}` : ""}{t.n ? ` · ${t.n}` : ""}</div>
+                  <div class="muted" style="font-size:12px"><span class="m-only-i">{t.d.split("-").reverse().join("/")} · </span>{m ? leagueName(m.lg) : t.lg}{t.sim ? " · simulato" : ""}{t.st ? ` · ${t.st}` : ""}{t.n ? ` · ${t.n}` : ""}</div>
                   <div class="m-only m-meta">{marketLabel(t.mkey, t.mk)} · <span class={`pill ${t.side === "lay" ? "lay" : "back"}`}>{t.side}</span> {fmtOdd(t.q)} · {Number(t.s).toFixed(2).replace(".", ",")} €{c !== null ? ` · CLV ${c >= 0 ? "+" : ""}${pc(c)}` : ""}</div></td>
                 <td class="l d-only">{marketLabel(t.mkey, t.mk)}</td>
                 <td class="l d-only"><span class={`pill ${t.side === "lay" ? "lay" : "back"}`}>{t.side}</span></td>
@@ -223,7 +224,7 @@ function Register() {
                 <td class={`c-pl ${p === null ? "muted" : p >= 0 ? "pos" : "neg"}`}>{p === null && t.res === "exit"
                   ? <button type="button" class="mini-btn" onClick={() => setEdit(t)}>scrivi importo</button>
                   : <b>{p === null ? "aperto" : eur(p)}</b>}</td>
-                <td class="nowrap c-act"><button class="mini-btn" type="button" onClick={() => setEdit(t)} aria-label="Modifica">✎</button> <button class="mini-btn" type="button" onClick={() => remove(t)} aria-label="Elimina">🗑</button></td>
+                <td class="nowrap c-act"><button class="mini-btn" type="button" onClick={() => setEdit(t)} aria-label="Modifica"><IcoEdit size={16} /></button> <button class="mini-btn" type="button" onClick={() => remove(t)} aria-label="Elimina"><IcoTrash size={16} /></button></td>
               </tr>
             );
           })}</tbody>
@@ -379,6 +380,10 @@ function PLChart({ list, mode }: { list: Trade[]; mode: Curve }) {
             {x.pts.length > 1 ? <polyline points={line(x.pts)} class="line" /> : <circle cx={X(x.pts[0][0])} cy={Y(x.pts[0][1])} r={3.5} class="dot" />}
           </g>
         ))}
+        {/* punti invisibili: danno data e valore al tocco (al massimo circa 300 per serie) */}
+        {series.map((x) => x.pts.filter((_, k) => k % Math.ceil(x.pts.length / 300) === 0 || k === x.pts.length - 1).map(([i, v]) => (
+          <circle key={`${x.name}${i}`} cx={X(i)} cy={Y(v)} r={5} class="hit"><title>{`${x.name === "Totale" ? "" : `${x.name} · `}${closed[i].d.split("-").reverse().join("/")} · ${eur(v)}`}</title></circle>
+        )))}
         <text x={X(0)} y={H - 6} class="tick">{closed[0].d.split("-").reverse().join("/")}</text>
         <text x={X(closed.length - 1)} y={H - 6} text-anchor="end" class="tick">{closed[closed.length - 1].d.split("-").reverse().join("/")}</text>
       </svg>

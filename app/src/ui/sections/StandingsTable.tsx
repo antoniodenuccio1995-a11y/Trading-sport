@@ -11,7 +11,7 @@ export function StandingsTable({ rows, lg, season, highlight = [], showZones = t
   const size = rows.length, zs = showZones ? zones(lg, size) : [];
   return (
     <>
-      <div class="tw"><table class="t">
+      <div class="tw"><table class="t stand">
         <thead><tr><th>#</th><th class="l">Squadra</th><th>G</th><th>V</th><th>N</th><th>P</th><th>GF</th><th>GS</th><th>DR</th><th>Pt</th>{ppg && <th>Pt/G</th>}<th class="l">Forma</th></tr></thead>
         <tbody>{rows.map((r) => {
           const z = showZones ? zoneOf(lg, size, r.pos) : undefined;

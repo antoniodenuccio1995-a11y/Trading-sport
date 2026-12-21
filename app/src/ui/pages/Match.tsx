@@ -150,7 +150,7 @@ function Stats({ m, all }: { m: M; all: M[] }) {
           <p class="note">Il lato più acceso è il migliore (per gol subiti, sconfitte e tiri contro vince il valore più basso). Tutti i numeri anche in «Tabella».</p>
         </Card>
         <Card title="Scala degli Over" tour="ladder" cid="partita.scala">
-          <CompareLegend home={H} away={A} />
+          <CompareLegend home={H} away={A} ladder />
           <OverLadder home={home} away={away} league={rH} names={[H, A]} />
           <p class="note">Partite oltre la soglia (Over 2,5 = almeno 3 gol). La linea è la media del campionato.</p>
         </Card>
@@ -221,9 +221,9 @@ function FormTab({ m }: { m: M }) {
       </div>
       {meetings.length > 0 && <H2HCard m={m} meetings={meetings} />}
       <Card title={`Precedenti (${meetings.length})`} flush tour="meetings" cid="partita.precedenti">
-        {meetings.length ? <div class="tw"><table class="t"><tbody>{meetings.map((x) => (
+        {meetings.length ? <div class="tw"><table class="t lm"><tbody>{meetings.map((x) => (
           <tr key={x.id}><td class="l">{dateShort(x.d)}</td><td class="l"><CompTag code={x.lg} /></td><td style="font-weight:600">{teamName(x.h)}</td>
-            <td class="c"><a href={href(["partita", x.id])}><b>{x.fh}–{x.fa}</b></a></td><td class="l" style="font-weight:600">{teamName(x.a)}</td><td class="muted">{x.hh !== null ? `1T ${x.hh}–${x.ha}` : ""}</td></tr>))}
+            <td class="c"><a href={href(["partita", x.id])}><b>{x.fh}–{x.fa}</b></a></td><td class="l" style="font-weight:600">{teamName(x.a)}</td><td class="muted lm-ht">{x.hh !== null ? `1T ${x.hh}–${x.ha}` : ""}</td></tr>))}
         </tbody></table></div> : <p class="empty">Nessun precedente nell'archivio (dal 2021/22).</p>}
       </Card>
     </>

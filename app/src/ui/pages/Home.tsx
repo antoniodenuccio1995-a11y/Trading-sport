@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "preact/hooks";
 import { dayLong, dayToIso, isoToDay, relativeDay, todayDay } from "../../data/dates";
 import { MatchGroups } from "../components/MatchList";
 import { Card, useStore, usePref } from "../components/common";
@@ -21,6 +22,13 @@ export function Home({ route }: { route: Route }) {
     return day + dir;
   };
 
+  // sul telefono i giorni scorrono su una riga: quello scelto resta in vista
+  const daysBox = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const box = daysBox.current, on = box?.querySelector<HTMLElement>("a.on");
+    if (box && on && box.scrollWidth > box.clientWidth) box.scrollLeft = on.offsetLeft - box.offsetLeft - (box.clientWidth - on.offsetWidth) / 2;
+  }, [day]);
+
   return (
     <>
       <div class="page-head">
@@ -29,10 +37,10 @@ export function Home({ route }: { route: Route }) {
       </div>
       <InstallBanner />
       <div class="datebar" role="navigation" aria-label="Scegli il giorno">
-        <a href={href([], { d: dayToIso(nextDay(-1)) })} aria-label="Giorno precedente con partite">‹</a>
-        {days.map((d) => <a key={d} class={d === day ? "on" : ""} href={href([], { d: d === today ? undefined : dayToIso(d) })}>{relativeDay(d, today)} <span class="muted" style={d === day ? "color:inherit;opacity:.8" : ""}>{s.byDay.get(d)?.length ?? 0}</span></a>)}
-        <a href={href([], { d: dayToIso(nextDay(1)) })} aria-label="Giorno successivo con partite">›</a>
-        <input class="input" style="width:auto" type="date" value={dayToIso(day)} aria-label="Data"
+        <a class="prev" href={href([], { d: dayToIso(nextDay(-1)) })} aria-label="Giorno precedente con partite">‹</a>
+        <div class="days" ref={daysBox}>{days.map((d) => <a key={d} class={d === day ? "on" : ""} href={href([], { d: d === today ? undefined : dayToIso(d) })}>{relativeDay(d, today)} <span class="muted" style={d === day ? "color:inherit;opacity:.8" : ""}>{s.byDay.get(d)?.length ?? 0}</span></a>)}</div>
+        <a class="next" href={href([], { d: dayToIso(nextDay(1)) })} aria-label="Giorno successivo con partite">›</a>
+        <input class="input" type="date" value={dayToIso(day)} aria-label="Data"
           onChange={(e) => { const v = (e.target as HTMLInputElement).value; if (v) go([], { d: v }); }} />
         <span class="spacer" />
         {fav.length > 0 && <label class="row" style="gap:6px"><input type="checkbox" checked={onlyFav} onChange={(e) => setOnlyFav((e.target as HTMLInputElement).checked)} /> Solo campionati preferiti</label>}

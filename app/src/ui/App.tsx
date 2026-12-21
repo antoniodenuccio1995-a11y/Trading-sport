@@ -18,6 +18,7 @@ import { Flag, TeamBadge } from "./components/badge";
 import { Stadium } from "./components/Stadium";
 import { IcoBall, IcoBook, IcoFolder, IcoGrowth, IcoMenu, IcoRefresh, IcoSlip, IcoSliders, IcoUser } from "./components/icons";
 import { InstallButton } from "./components/Install";
+import { ChartTips } from "./components/charts";
 import { UpdateNotice } from "./components/UpdateNotice";
 import { go, href, useRoute } from "./router";
 import { fulvioCmd, getPrefs, onPrefs, resetTours, setFulvioOn } from "../assistant/prefs";
@@ -74,6 +75,20 @@ export function App() {
     return () => mq.removeEventListener?.("change", apply);
   }, [theme]);
   useEffect(() => setMenu(false), [route]);
+  // telefono: il menu chiuso non riceve il fuoco da tastiera; aperto si chiude toccando fuori o con Esc
+  const [narrow, setNarrow] = useState(() => typeof matchMedia === "function" && matchMedia("(max-width: 900px)").matches);
+  useEffect(() => {
+    if (typeof matchMedia !== "function") return;
+    const mq = matchMedia("(max-width: 900px)"), on = () => setNarrow(mq.matches);
+    mq.addEventListener?.("change", on);
+    return () => mq.removeEventListener?.("change", on);
+  }, []);
+  useEffect(() => {
+    if (!menu) return;
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { setMenu(false); document.querySelector<HTMLElement>(".menu-btn")?.focus(); } };
+    addEventListener("keydown", esc);
+    return () => removeEventListener("keydown", esc);
+  }, [menu]);
 
   const page = route.path[0] ?? "";
   const countries = useMemo(() => {
@@ -100,7 +115,8 @@ export function App() {
   return (
     <div class="layout">
       <Stadium />
-      <aside class={`side${menu ? " open" : ""}`} aria-label="Menu">
+      {menu && narrow && <div class="side-back" aria-hidden="true" onClick={() => setMenu(false)} />}
+      <aside class={`side${menu ? " open" : ""}`} aria-label="Menu" inert={narrow && !menu}>
         <div class="brand"><span class="brand-mark" aria-hidden="true"><b>TA</b></span><span>Trading Analytics<small>Statistiche, probabilità e quote</small></span></div>
         <nav class="nav">
           <a class={page === "" ? "active" : ""} href="#/"><span class="ico"><IcoBall /></span>Partite</a>
@@ -151,6 +167,7 @@ export function App() {
         </header>
         <main class="content">{body}{s.status === "ready" && <PageHidden route={route} />}</main>
       </div>
+      <ChartTips />
       <UpdateNotice />
       {Fulvio && <Fulvio />}
     </div>

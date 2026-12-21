@@ -1,5 +1,5 @@
 import type { ComponentChildren, JSX } from "preact";
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { getStore, leagueName, subscribe, teamName } from "../../data/store";
 import { href } from "../router";
 import { TeamBadge } from "./badge";
@@ -52,7 +52,13 @@ export function Seg<T extends string>({ value, options, onChange, label }: { val
 }
 
 export function Tabs({ tabs, active, link }: { tabs: [string, string][]; active: string; link: (k: string) => string }) {
-  return <nav class="tabs" role="tablist">{tabs.map(([k, t]) => <a key={k} role="tab" aria-selected={k === active} class={k === active ? "on" : ""} href={link(k)}>{t}</a>)}</nav>;
+  // sul telefono le schede scorrono: quella aperta resta sempre in vista
+  const box = useRef<HTMLElement>(null);
+  useEffect(() => {
+    const nav = box.current, on = nav?.querySelector<HTMLElement>("a.on");
+    if (nav && on) nav.scrollLeft = on.offsetLeft - nav.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2;
+  }, [active]);
+  return <nav ref={box} class="tabs" role="tablist">{tabs.map(([k, t]) => <a key={k} role="tab" aria-selected={k === active} class={k === active ? "on" : ""} href={link(k)}>{t}</a>)}</nav>;
 }
 
 /**
@@ -63,9 +69,10 @@ export function Card({ title, children, flush, right, id, tour, cid }: { title?:
   const hidden = useHiddenFlag(cid);
   if (hidden) return null;
   const hide = cid ? <HideButton cid={cid} /> : null;
+  const side = right ? <span class="card-right">{right}</span> : null;
   return (
     <section class={`card${flush ? " flush" : ""}`} id={id} data-tour={tour} data-cid={cid}>
-      {title && (flush ? <div class="card-h">{title}<span class="spacer" />{right}{hide}</div> : <div class="row" style="margin-bottom:10px"><h2 style="margin:0">{title}</h2><span class="spacer" />{right}{hide}</div>)}
+      {title && (flush ? <div class="card-h"><span class="card-t">{title}</span>{side}{hide}</div> : <div class="row card-top"><h2 class="card-t">{title}</h2>{side}{hide}</div>)}
       {children}
     </section>
   );

@@ -112,17 +112,17 @@ export function MarketCompare({ m, fc }: { m: Match; fc: Forecast }) {
                 if (vd) diffs.push(vd.diff);
                 return (
                   <tr key={r.key}>
-                    <td class="l">{r.label}</td>
-                    <td><b>{r.p === null ? "—" : fmtPct(r.p * 100)}</b></td>
-                    <td>{r.p ? fmtOdd(1 / r.p) : "—"}</td>
-                    <td><input key={`b${ver}`} class="q" inputMode="decimal" aria-label={`Quota back ${r.label}`} defaultValue={b ? String(b) : ""} placeholder="—" onInput={(e) => setQ(r.key, "b", (e.target as HTMLInputElement).value)} /></td>
-                    <td><input key={`l${ver}`} class="q" inputMode="decimal" aria-label={`Quota lay ${r.label}`} defaultValue={l ? String(l) : ""} placeholder="—" disabled={ex === "book"} onInput={(e) => setQ(r.key, "l", (e.target as HTMLInputElement).value)} /></td>
-                    <td>{mk === null ? "—" : fmtPct(mk * 100)}</td>
-                    <td class={vd ? (vd.v === "linea" ? "" : vd.diff > 0 ? "pos" : "neg") : ""}>{vd ? `${signed(vd.diff * 100)} pt` : "—"}</td>
-                    <td class="l">{vd ? <Reading v={vd.v} p={r.p!} c={c} /> : r.p !== null ? <span class="muted" title="Quota minima back / massima lay per avere value">back da {fmtOdd(minBack(r.p, c))} · lay fino a {fmtOdd(maxLay(r.p, c))}</span> : <span class="muted">dati 1° tempo assenti</span>}</td>
-                    <td class={b && r.p !== null ? (evBack(r.p, b, c) >= 0 ? "pos" : "neg") : ""}>{b && r.p !== null ? ev(evBack(r.p, b, c)) : "—"}</td>
-                    <td class={l && r.p !== null ? (evLay(r.p, l, c) >= 0 ? "pos" : "neg") : ""}>{l && r.p !== null && ex !== "book" ? ev(evLay(r.p, l, c)) : "—"}</td>
-                    <td><button type="button" class="mini-btn add" title="Registra questo trade" onClick={() => startTrade(r.key, r.p)}>＋ Trade</button></td>
+                    <td class="l m-name">{r.label}</td>
+                    <td class="m-v" data-l="stima"><b>{r.p === null ? "—" : fmtPct(r.p * 100)}</b></td>
+                    <td class="m-v" data-l="equa">{r.p ? fmtOdd(1 / r.p) : "—"}</td>
+                    <td class="m-q" data-l="Back"><input key={`b${ver}`} class="q" inputMode="decimal" aria-label={`Quota back ${r.label}`} defaultValue={b ? String(b) : ""} placeholder="—" onInput={(e) => setQ(r.key, "b", (e.target as HTMLInputElement).value)} /></td>
+                    <td class="m-q" data-l="Lay"><input key={`l${ver}`} class="q" inputMode="decimal" aria-label={`Quota lay ${r.label}`} defaultValue={l ? String(l) : ""} placeholder="—" disabled={ex === "book"} onInput={(e) => setQ(r.key, "l", (e.target as HTMLInputElement).value)} /></td>
+                    <td class={`m-x${mk === null ? " nil" : ""}`} data-l="mercato">{mk === null ? "—" : fmtPct(mk * 100)}</td>
+                    <td class={`m-x ${vd ? (vd.v === "linea" ? "" : vd.diff > 0 ? "pos" : "neg") : "nil"}`} data-l="scarto">{vd ? `${signed(vd.diff * 100)} pt` : "—"}</td>
+                    <td class="l m-read">{vd ? <Reading v={vd.v} p={r.p!} c={c} /> : r.p !== null ? <span class="muted" title="Quota minima back / massima lay per avere value">back da {fmtOdd(minBack(r.p, c))} · lay fino a {fmtOdd(maxLay(r.p, c))}</span> : <span class="muted">dati 1° tempo assenti</span>}</td>
+                    <td class={`m-x ${b && r.p !== null ? (evBack(r.p, b, c) >= 0 ? "pos" : "neg") : "nil"}`} data-l="value back">{b && r.p !== null ? ev(evBack(r.p, b, c)) : "—"}</td>
+                    <td class={`m-x ${l && r.p !== null && ex !== "book" ? (evLay(r.p, l, c) >= 0 ? "pos" : "neg") : "nil"}`} data-l="value lay">{l && r.p !== null && ex !== "book" ? ev(evLay(r.p, l, c)) : "—"}</td>
+                    <td class="m-add"><button type="button" class="mini-btn add" title="Registra questo trade" onClick={() => startTrade(r.key, r.p)}>＋ Trade</button></td>
                   </tr>
                 );
               }),

@@ -58,7 +58,7 @@ export function GoalMinutes({ cols: all, title = "Minuti dei gol", cid }: { cols
   return (
     <Card flush title={title} cid={cid}>
       {tools}
-      <div class="tw"><table class="t">
+      <div class="tw"><table class="t mint">
         <thead><tr><th class="l">Nelle partite di…</th>{cols.map((c) => <th key={c.label}>{c.label}</th>)}</tr></thead>
         <tbody>
           <tr><td class="l">Distribuzione dei gol <span class="muted">(1° | 2° tempo)</span></td>{aggs.map((a, i) => <td key={i}>{a.n ? <Bars a={a} /> : "—"}</td>)}</tr>

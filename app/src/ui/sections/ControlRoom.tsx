@@ -151,9 +151,11 @@ function DisTile({ t, label }: { t: Tally; label: string }) {
 /** Barre del risultato di ogni giorno di trading (verde in attivo, rosso in perdita). */
 function DailyChart({ days }: { days: DayRow[] }) {
   const [box, W] = useChartWidth(1200);
-  const H = 180, m = { l: 54, r: 8, t: 10, b: 22 }, iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const H = 190, m = { l: 54, r: 8, t: 20, b: 36 }, iw = W - m.l - m.r, ih = H - m.t - m.b;
   const hi = Math.max(0, ...days.map((d) => d.pl)), lo = Math.min(0, ...days.map((d) => d.pl)), span = hi - lo || 1;
   const Y = (v: number) => m.t + ((hi - v) / span) * ih, bw = iw / days.length;
+  const w = Math.min(56, Math.max(1.5, bw * 0.7)), cx = (i: number) => m.l + i * bw + bw / 2; // pochi giorni: barre non larghissime
+  const dayMonth = (d: string) => dmy(d).slice(0, 5);
   return (
     <div ref={box} class="chart-box">
       <svg class="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Risultato per giorno, ${days.length} giorni`}>
@@ -161,15 +163,18 @@ function DailyChart({ days }: { days: DayRow[] }) {
         <line x1={m.l} x2={W - m.r} y1={Y(0)} y2={Y(0)} class="axis" />
         {days.map((d, i) => (
           <a key={d.d} href={href(["registro"], { giorno: d.d })}>
-            <rect x={m.l + i * bw + bw * 0.15} width={Math.max(1.5, bw * 0.7)} y={Math.min(Y(d.pl), Y(0))} height={Math.max(1, Math.abs(Y(d.pl) - Y(0)))} rx={Math.min(3, bw * 0.2)} class={`day-bar ${d.pl >= 0 ? "up" : "down"}${d.overLimit ? " over" : ""}`}>
+            <rect x={cx(i) - w / 2} width={w} y={Math.min(Y(d.pl), Y(0))} height={Math.max(1, Math.abs(Y(d.pl) - Y(0)))} rx={1} class={`day-bar ${d.pl >= 0 ? "up" : "down"}${d.overLimit ? " over" : ""}`}>
               <title>{`${dmy(d.d)}: ${eur(d.pl)} · ${d.n} trade${d.overLimit ? " · oltre il limite" : ""}`}</title>
             </rect>
+            {bw >= 60 && <text x={cx(i)} y={d.pl >= 0 ? Y(d.pl) - 5 : Y(d.pl) + 13} text-anchor="middle" class="val">{eur(d.pl)}</text>}
           </a>
         ))}
-        <text x={m.l} y={H - 5} class="tick">{dmy(days[0].d)}</text>
-        <text x={W - m.r} y={H - 5} text-anchor="end" class="tick">{dmy(days[days.length - 1].d)}</text>
+        {bw >= 40 ? days.map((d, i) => <text key={d.d} x={cx(i)} y={H - 5} text-anchor="middle" class="tick">{dayMonth(d.d)}</text>) : <>
+          <text x={m.l} y={H - 5} class="tick">{dmy(days[0].d)}</text>
+          <text x={W - m.r} y={H - 5} text-anchor="end" class="tick">{dmy(days[days.length - 1].d)}</text>
+        </>}
       </svg>
-      <p class="note" style="margin:4px 0 0">Tocca una barra per vedere i trade di quel giorno. Bordo scuro = giorno oltre il limite di perdita.</p>
+      <p class="note" style="margin:4px 0 0">Tocca una barra per vedere i trade di quel giorno. Bordo evidenziato = giorno oltre il limite di perdita.</p>
     </div>
   );
 }

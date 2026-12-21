@@ -32,7 +32,7 @@ export function Schedina() {
         {legs.length ? (
           <ul class="legs">{order.map((i) => <LegRow key={legs[i].id} l={legs[i]} p={r.ps[i]} check={r.a.legs[i]} stats={r.stats[i]} weak={r.a.weak === i} />)}</ul>
         ) : (
-          <p class="empty">Schedina vuota. Apri una partita e tocca <b>+</b> su una giocata, oppure aggiungila a mano. <a href="#/">Vai alle partite</a></p>
+          <p class="empty">Schedina vuota. Apri una partita e tocca <b>+</b> su una giocata, oppure aggiungila a mano.<br /><a class="btn" href="#/">Vai alle partite</a></p>
         )}
         {legs.length < MAX_EVENTS ? <ManualAdd /> : <p class="note">Massimo {MAX_EVENTS} partite, come sui bookmaker.</p>}
       </Card>

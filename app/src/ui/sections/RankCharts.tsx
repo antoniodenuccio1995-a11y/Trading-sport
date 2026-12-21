@@ -48,10 +48,16 @@ export function HistoryRankChart({ teams }: { teams: number[] }) {
 function PyramidChart({ p, colorOf }: { p: Pyramid; colorOf: (team: number) => string }) {
   const [box, W] = useChartWidth();
   const narrow = W < 480;
-  const H = Math.max(220, Math.min(420, 120 + p.max * 5.2)), m = { l: 92, r: narrow ? 24 : 40, t: 12, b: 26 };
+  const H = Math.max(220, Math.min(420, 120 + p.max * 5.2)), m = { l: 92, r: narrow ? 24 : 40, t: 26, b: 28 };
+  const pad = 14; // i primi e gli ultimi punti non toccano i bordi, così le loro etichette si leggono
   const iw = W - m.l - m.r, ih = H - m.t - m.b;
-  const X = (i: number) => m.l + (p.seasons.length <= 1 ? iw / 2 : (iw * i) / (p.seasons.length - 1));
+  const X = (i: number) => m.l + (p.seasons.length <= 1 ? iw / 2 : pad + ((iw - 2 * pad) * i) / (p.seasons.length - 1));
   const Y = (y: number) => m.t + ((y - 1) / Math.max(1, p.max - 1)) * ih;
+  // etichetta sopra il punto; se poco più in alto c'è un'altra squadra va sotto, così i numeri non si scontrano
+  const below = (team: number, i: number) => {
+    const y = p.teams.find((t) => t.team === team)!.cells[i].y!;
+    return Y(y) + 18 < m.t + ih && p.teams.some((t) => { const o = t.cells[i].y; return t.team !== team && o !== null && o < y && Y(y) - Y(o) < 30; });
+  };
   return (
     <div>
       <Legend items={p.teams.map((t) => ({ name: teamName(t.team), color: colorOf(t.team) }))} />
@@ -91,7 +97,7 @@ function PyramidChart({ p, colorOf }: { p: Pyramid; colorOf: (team: number) => s
               {t.cells.map((c, i) => c.y !== null && (
                 <g key={i}>
                   <circle cx={X(i)} cy={Y(c.y)} r={4} class="dot"><title>{`${teamName(t.team)} · ${c.season} · ${leagueName(c.lg!)} ${c.rank}° · ${c.pts} punti in ${c.p} gare`}</title></circle>
-                  <text x={X(i)} y={Y(c.y) - 8} text-anchor="middle" class="pt-label">{c.move === "up" ? "↑ " : c.move === "down" ? "↓ " : ""}{c.rank}°</text>
+                  <text x={X(i)} y={below(t.team, i) ? Y(c.y) + 17 : Y(c.y) - 8} text-anchor="middle" class="pt-label">{c.move === "up" ? "↑ " : c.move === "down" ? "↓ " : ""}{c.rank}°</text>
                 </g>
               ))}
             </g>
