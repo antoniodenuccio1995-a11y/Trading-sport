@@ -193,15 +193,27 @@ export async function loadTrades(): Promise<{ trades: Trade[]; settings: TradeSe
 }
 /** Il trade è stato cambiato o eliminato su un altro dispositivo dopo che l'hai aperto qui. */
 export class TradeConflict extends Error {}
+/** Versioni scritte da questo dispositivo: ritrovarle sul server non è un conflitto (rete lenta, risposta persa). */
+const mine = new Map<number, Set<number>>();
+const queue = new Map<number, Promise<unknown>>();
+/** I salvataggi dello stesso trade vanno uno alla volta, nell'ordine in cui sono stati chiesti. */
+export function saveTrade(t: Trade): Promise<Trade> {
+  const run = (queue.get(t.id) ?? Promise.resolve()).catch(() => {}).then(() => writeTrade(t));
+  queue.set(t.id, run);
+  return run;
+}
+/** Messaggio comprensibile quando manca la rete. */
+export const netError = (msg: string) => (/failed to fetch|networkerror|load failed/i.test(msg) ? "rete assente o troppo lenta, riprova." : /[.!?]$/.test(msg) ? msg : `${msg}.`);
 /** t = versione da salvare: `upd` è quello letto, così una copia vecchia non cancella una modifica fatta altrove. */
-export async function saveTrade(t: Trade) {
+async function writeTrade(t: Trade): Promise<Trade> {
   const sb = await supa(), user = await uid();
   const cur = await sb.from("ta_user_data").select("key,value").eq("kind", "trade").eq("key", String(t.id));
   if (cur.error) throw new Error(cur.error.message);
   const old = (cur.data ?? []).find((r) => r.key === String(t.id))?.value as Trade | undefined;
-  if (old && old.upd !== t.upd) throw new TradeConflict("Questo trade è stato modificato da un altro dispositivo. Non l'ho sovrascritto: annulla e riaprilo per vedere la versione aggiornata.");
+  if (old && old.upd !== t.upd && !mine.get(t.id)?.has(old.upd ?? 0)) throw new TradeConflict("Questo trade è stato modificato da un altro dispositivo. Non l'ho sovrascritto: ora vedi la versione aggiornata nell'elenco.");
   if (!old && t.upd) throw new TradeConflict("Questo trade è stato eliminato da un altro dispositivo: non l'ho ricreato.");
-  const v = { ...t, upd: Date.now() };
+  const v = { ...t, upd: Math.max(Date.now(), (old?.upd ?? 0) + 1) };
+  (mine.get(t.id) ?? mine.set(t.id, new Set()).get(t.id)!).add(v.upd);
   const { error } = await sb.from("ta_user_data").upsert({ user_id: user, kind: "trade", key: String(t.id), value: v, updated_at: new Date().toISOString() }, { onConflict: "user_id,kind,key" });
   if (error) throw new Error(error.message);
   return v;

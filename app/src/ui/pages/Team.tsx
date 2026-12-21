@@ -12,6 +12,7 @@ import { HistoryRankChart, SeasonRankChart } from "../sections/RankCharts";
 import { StatTable } from "../sections/StatTable";
 import { Signals } from "../sections/Compare";
 import { TeamBadge } from "../components/badge";
+import { SectionJump } from "../components/SectionJump";
 import { href, type Route } from "../router";
 import { Results } from "./League";
 import { isLeague } from "../../data/competitions";
@@ -73,6 +74,7 @@ export function Team({ route }: { route: Route }) {
         <div class="tile"><b>{fmtPct(pct(tot.o25, tot.n))}</b><span>Over 2,5</span></div>
         <div class="tile"><b>{fmtPct(pct(tot.btts, tot.n))}</b><span>Entrambe segnano</span></div>
       </div>
+      <SectionJump page="squadra" />
       <div data-tour="profile"><TeamOverview team={id} list={dom} league={s.byLeagueSeason.get(`${domestic}|${season}`) ?? []} /></div>
       <Card title="Segnali" cid="squadra.segnali" right={<span class="muted">{leagueName(domestic ?? "")} · {season}</span>}>
         <Signals name={team.name} list={teamMatches(dom, id, "all")} team={id} agg={tot} color="h" />

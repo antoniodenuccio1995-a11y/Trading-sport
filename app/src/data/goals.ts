@@ -20,7 +20,7 @@ const money = (v: number) => `${v < 0 ? "−" : ""}${Math.abs(v).toFixed(2).repl
 const pc = (v: number) => `${v < 0 ? "−" : ""}${Math.abs(v).toFixed(1).replace(".", ",")}%`;
 const cents = (v: number) => Math.round(v * 100) / 100 + 0;
 const clamp = (x: number) => Math.max(0, Math.min(1, x));
-const toEur = (g: GoalAmt, base: number) => (g.unit === "eur" ? g.v : (g.v / 100) * base);
+const toEur = (g: GoalAmt, base: number) => (g.unit === "eur" ? g.v : cents((g.v / 100) * base));
 const amt = (g: GoalAmt, base: number) => (g.unit === "eur" ? money(g.v) : `${String(g.v).replace(".", ",")}% (${money(toEur(g, base))})`);
 
 export function evaluateGoals(all: Trade[], set: TradeSettings, goals: Goals, today: string, timeOf: TimeOf = insertedAt): GoalRow[] {

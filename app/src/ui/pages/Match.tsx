@@ -10,6 +10,8 @@ import { h2hSummary } from "../../stats/h2h";
 import { Card, Form, Pager, Seg, Tabs, TeamLink, fmtOdd, fmtPct, heat, usePaged, usePref, useStore } from "../components/common";
 import { CompareBars, CompareLegend, OverLadder, Signals } from "../sections/Compare";
 import { PeriodSeg, periodLabel, periodSeasons, type Period } from "../components/period";
+import { ScoreMap } from "../sections/ScoreMap";
+import { SectionJump } from "../components/SectionJump";
 import { href, type Route } from "../router";
 import { MatchHalves } from "../sections/Halves";
 import { MarketCompare } from "../sections/Market";
@@ -66,6 +68,7 @@ function Analysis({ m, tab }: { m: M; tab: string }) {
         )}
       </Card>
       <Tabs tabs={TABS} active={tab} link={(k) => href(["partita", m.id], { tab: k })} />
+      {(tab === "panoramica" || tab === "statistiche") && <SectionJump page="partita" tab={tab} />}
       {tab === "panoramica" && <Overview m={m} fc={fc} />}
       {tab === "statistiche" && <Stats m={m} all={all} />}
       {tab === "tempi" && <><div data-tour="halves"><MatchHalves m={m} leagueAll={all} model={fc?.halves ?? null} /></div><div data-tour="minutes"><MatchMinutes m={m} /></div></>}
@@ -100,6 +103,8 @@ function Overview({ m, fc }: { m: M; fc: Forecast | null }) {
             </>
           ) : <p class="empty">Pochi dati per una stima: servono almeno 30 partite del campionato negli ultimi 12 mesi e partite delle due squadre.</p>}
         </Card>
+        <div>
+        {fc && <ScoreMap m={m} fc={fc} />}
         <Card title="Quote dalle fonti" cid="partita.quote">
           <dl class="kv">
             <dt>Media bookmaker 1 · X · 2</dt><dd>{fmtOdd(m.oh)} · {fmtOdd(m.od)} · {fmtOdd(m.oa)}</dd>
@@ -112,6 +117,7 @@ function Overview({ m, fc }: { m: M; fc: Forecast | null }) {
           </dl>
           <p class="note">Fonte football-data.co.uk, aggiornata più volte a settimana. Le quote live le scrivi tu qui sotto.</p>
         </Card>
+        </div>
       </div>
       {fc ? <Card title="Tutti i mercati" tour="allmarkets" cid="partita.tuttimercati"><AllMarkets m={m} fc={fc} /></Card> : null}
       {fc ? <div data-tour="market"><MarketCompare m={m} fc={fc} /></div> : null}

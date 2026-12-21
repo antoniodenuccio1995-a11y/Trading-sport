@@ -29,6 +29,7 @@ export const SECTIONS: SectionDef[] = [
   d("partita", "panoramica", "partita.profili", "Profilo delle squadre"),
   d("partita", "panoramica", "partita.movimenti", "Movimenti di quota"),
   d("partita", "panoramica", "partita.poisson", "Probabilità stimate"),
+  d("partita", "panoramica", "partita.risultati", "Mappa dei risultati esatti"),
   d("partita", "panoramica", "partita.quote", "Quote dalle fonti"),
   d("partita", "panoramica", "partita.tuttimercati", "Tutti i mercati (doppia chance, multigol, tempi…)"),
   d("partita", "panoramica", "partita.mercato", "Confronta con il mercato"),

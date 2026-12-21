@@ -38,4 +38,6 @@ run e2e/creator.js                   # area creatore: numeri del mese, pareggio,
 DESKTOP=1 run e2e/creator.js         # … e computer
 ADMIN=0 run e2e/creator.js           # account che non è il creatore: pagina riservata, niente voce di menu
 run e2e/minuti.js                    # minuti dei gol: casa/trasferta, campionato/coppa/Champions, controllo partita per partita
+run e2e/uso.js                       # barra in basso, "Vai a", Annulla dopo un esito (telefono)
+DESKTOP=1 run e2e/uso.js             # … e computer
 echo; [ $fail = 0 ] && echo "Tutte le verifiche sono terminate (controlla le righe \"errors\" qui sopra e le schermate in $W/e2e/shots)." || { echo "Almeno una verifica è fallita."; exit 1; }

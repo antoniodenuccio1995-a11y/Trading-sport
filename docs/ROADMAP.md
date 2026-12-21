@@ -33,7 +33,7 @@ Aggiornata al 21 dicembre 2026 (versione 1.21). Ordine = priorità proposta; si 
 | 1.18 | Globo più "wow": luci e ombre col Sole vero, riflesso sul mare, bagliore sui paesi, luci delle città di notte, alone più luminoso; due stili nuovi (Punti, Contorni); prima si sceglie il continente e i suoi paesi si aprono con un'esplosione di luce; lucchetti al neon giallo sul globo per i continenti da sbloccare |
 | 1.19 | Globo come una palla vera: vista in prospettiva (avvicinandosi il bordo resta curvo, non più una lente piatta), inerzia quando lo giri col dito, paesi accesi con contorno luminoso e riempimento leggero, nomi delle nazioni sul globo da vicino, meno puntini luminosi (solo le città più grandi, più tenui di giorno, meno stelle) |
 | 1.20 | Minuti dei gol completi da ESPN (Serie A da 78 a 141 partite su 141, quasi tutti i campionati al 100%), Austria e Belgio, etichette campionato / coppa nazionale / coppa europea e casa/trasferta nella forma, filtro casa/trasferta e controllo partita per partita nei minuti dei gol; coppe nazionali ed europee preparate nel database |
-| 1.21 | Controllo generale: corretti obiettivi, registro, testi sulle quote (lo scarto dal mercato non è più chiamato value), grafica, dati e sicurezza; uscita dall'account con cancellazione dei dati dal dispositivo |
+| 1.21 | Controllo generale: corretti obiettivi, registro, testi sulle quote (lo scarto dal mercato non è più chiamato value), dati e sicurezza; grafica rivista; barra in basso sul telefono, "Vai a…", "Annulla" dopo un esito; mappa dei risultati esatti e calendario mensile; uscita dall'account con cancellazione dei dati dal dispositivo |
 
 ## Prossimi passi
 

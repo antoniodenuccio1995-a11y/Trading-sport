@@ -6,7 +6,7 @@ import { getStore, leagueName, teamName } from "../../data/store";
 import {
   DEFAULT_SETTINGS, MARKETS, NO_FILTER, NO_STRATEGY, PERIODS, activeFilters, archiveClosing, clv, deleteTrade, enrich, filterTrades, loadTrades,
   RES_LABEL, currentBalance, fullOutcomes, marketLabel, marketOf, maxDrawdown, risk, saveSettings, saveTrade, strategyOf, suggestedResult, summarize, tradesCsv,
-  TradeConflict, type Trade, type TradeFilter, type TradeSettings,
+  TradeConflict, type Trade, type TradeFilter, type TradeSettings, netError,
 } from "../../data/trades";
 import { played } from "../../data/types";
 import { todayStatus } from "../../data/control";
@@ -68,10 +68,15 @@ function Register() {
   }, [qs]);
   /** Salva o lancia l'errore; se il trade è cambiato altrove ricarica l'elenco. */
   const store1 = async (t: Trade) => {
-    try { const v = await saveTrade(t); setTrades((l) => [...(l ?? []).filter((x) => x.id !== v.id), v]); setErr(""); }
+    try { const v = await saveTrade(t); setTrades((l) => [...(l ?? []).filter((x) => x.id !== v.id), v]); setErr(""); return v; }
     catch (e) { if (e instanceof TradeConflict) reload(); throw e; }
   };
-  const persist = (t: Trade) => store1(t).catch((e) => setErr(`Non salvato: ${(e as Error).message}`));
+  const persist = (t: Trade) => store1(t).catch((e) => setErr(`Non salvato: ${netError((e as Error).message)}`));
+  // esito cambiato con un tocco: per qualche secondo si può tornare indietro
+  const [undo, setUndo] = useState<{ now: Trade; before: Trade } | null>(null);
+  useEffect(() => { if (!undo) return; const h = setTimeout(() => setUndo(null), 10000); return () => clearTimeout(h); }, [undo]);
+  const quick = async (before: Trade, p: Partial<Trade>) => { const now = await persist({ ...before, ...p }); if (now) setUndo({ now, before }); };
+  const goBack = () => { if (!undo) return; const { now, before } = undo; setUndo(null); persist({ ...now, res: before.res, cl: before.cl ?? null, exitpl: before.exitpl ?? null }); };
   // tornando sull'app si rileggono i trade registrati da un altro dispositivo (non mentre si scrive)
   useOnReturn(() => { if (!edit) loadTrades().then((r) => { setTrades(r.trades.map(enrich)); setSet(r.settings); }).catch(() => {}); });
   const remove = async (t: Trade) => {
@@ -155,7 +160,7 @@ function Register() {
               <div class="snap" key={t.id}>
                 <b>{t.m}</b><span class="muted">{marketLabel(t.mkey, t.mk)} · {t.side} {fmtOdd(t.q)} · finale {m.fh}–{m.fa}{m.hh !== null ? ` (1T ${m.hh}–${m.ha})` : ""}</span>
                 <span class="spacer" />
-                <button type="button" class={`btn ${r === "won" ? "primary" : ""}`} onClick={() => persist({ ...t, res: r, cl: t.cl ?? archiveClosing(t) })}>Chiudi come {r === "won" ? "vinto" : "perso"} ({eur(tradePL({ ...t, res: r })!)})</button>
+                <button type="button" class={`btn ${r === "won" ? "primary" : ""}`} onClick={() => quick(t, { res: r, cl: t.cl ?? archiveClosing(t) })}>Chiudi come {r === "won" ? "vinto" : "perso"} ({eur(tradePL({ ...t, res: r })!)})</button>
                 <button type="button" class="btn" onClick={() => setEdit({ ...t, res: "exit", exitpl: null, cl: t.cl ?? archiveClosing(t) })}>Parziale…</button>
               </div>
             );
@@ -222,7 +227,7 @@ function Register() {
                   <select class="input slim" value={t.res} aria-label="Esito" onChange={(e) => {
                     const v = (e.target as HTMLSelectElement).value;
                     if (v === "exit") { (e.target as HTMLSelectElement).value = t.res; setEdit({ ...t, res: "exit", exitpl: t.res === "exit" ? t.exitpl : null }); }
-                    else persist({ ...t, res: v });
+                    else quick(t, { res: v });
                   }}>
                     {Object.entries(RES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
                   </select>
@@ -247,6 +252,7 @@ function Register() {
         <p class="section-hint">Tocca una riga per vedere solo quei trade nell'elenco.</p>
         <Breakdown list={tot} f={f} onPick={pick} />
       </>}
+      {undo && <div class="hide-toast" role="status"><span><b>{undo.now.m}</b>: {(RES[undo.now.res] ?? undo.now.res).toLowerCase()}{tradePL(undo.now) !== null ? ` (${eur(tradePL(undo.now)!)})` : ""}</span><button type="button" class="btn" onClick={goBack}>Annulla</button></div>}
     </>
   );
 }
@@ -317,7 +323,7 @@ export function TradeForm({ value, onSave, onCancel, isNew, strategies = [], pri
       <div class="row" style="margin-top:12px">
         <button class="btn primary" type="button" disabled={busy || !t.m || !/^\d{4}-\d{2}-\d{2}$/.test(t.d) || !(t.q > 1) || !(t.s > 0)} onClick={async () => {
           setBusy(true); setErr("");
-          try { await onSave({ ...t, mk: t.mk || marketLabel(t.mkey) }); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+          try { await onSave({ ...t, mk: t.mk || marketLabel(t.mkey) }); } catch (e) { setErr(netError((e as Error).message)); } finally { setBusy(false); }
         }}>Salva</button>
         <button class="btn" type="button" onClick={onCancel}>Annulla</button>
         {pl !== null && <span class={pl >= 0 ? "pos" : "neg"}>Risultato: {eur(pl)}</span>}
@@ -336,7 +342,7 @@ function Partial({ t, onChange }: { t: Trade; onChange: (v: number | null) => vo
   const [txt, setTxt] = useState(cur === null ? "" : String(Math.abs(cur)).replace(".", ","));
   const full = fullOutcomes(t);
   const apply = (sg: 1 | -1, s: string) => {
-    const n = parseDecimal(s, true);
+    const n = parseDecimal(s.replace(/[^0-9.,]/g, ""), true); // "3,20 €" e "€ 3,20" valgono 3,20
     onChange(n === null ? null : Math.round(sg * n * 100) / 100);
   };
   const ref = useRef<HTMLInputElement>(null);
@@ -351,12 +357,13 @@ function Partial({ t, onChange }: { t: Trade; onChange: (v: number | null) => vo
           <input ref={ref} class="input" inputMode="decimal" placeholder="importo, es. 3,20" value={txt}
             onInput={(e) => { 
               // il segno scritto a mano vale quanto il pulsante: "-3,20" è una perdita
-              const raw = (e.target as HTMLInputElement).value, neg = /^\s*[-−–]/.test(raw), v = raw.replace(/^\s*[-−–+]\s*/, ""), sg = neg ? -1 : sign;
+              const raw = (e.target as HTMLInputElement).value, neg = /^[\s€]*[-−–]/.test(raw), v = raw.replace(/^[\s€]*[-−–+]\s*/, ""), sg = neg ? -1 : sign;
               if (neg) setSign(-1);
               setTxt(v); apply(sg, v); }} />
           <span class="eur">€</span>
         </label>
       </div>
+      {txt.trim() !== "" && cur === null && <small class="neg" role="alert">Importo non leggibile: scrivi solo il numero, es. 3,20. </small>}
       <small class="muted">Netto, già tolta la commissione. Per confronto: vincita piena {eur(full.win)}, perdita piena {eur(full.loss)}.</small>
     </div>
   );

@@ -23,7 +23,7 @@ const RULES: Record<string, (size: number) => Zone[]> = {
   DNK: () => [Z(1, 6, "split", "Gruppo per il titolo"), Z(11, 12, "releg", "Zona retrocessione")],
   ROU: () => [Z(1, 6, "split", "Playoff per il titolo"), Z(15, 16, "releg", "Zona retrocessione")],
   // Belgio 2026/27: 18 squadre senza playoff; Austria: dopo 22 giornate la classifica si divide in due gruppi da sei
-  B1: (n) => [Z(n - 1, n, "releg", "Retrocessione")],
+  B1: (n) => (n === 18 ? [Z(n - 1, n, "releg", "Retrocessione")] : []), // a 16 squadre c'erano i playout: nessuna zona
   AUT: (n) => [Z(1, 6, "split", "Gruppo per il titolo"), Z(n, n, "releg", "Zona retrocessione")],
   CRO: (n) => [Z(1, 1, "cl", "Titolo · Champions"), Z(2, 2, "el", "Coppe europee"), Z(n - 1, n - 1, "playout", "Spareggio"), Z(n, n, "releg", "Retrocessione")],
   CL: () => [Z(1, 8, "cl", "Ottavi diretti"), Z(9, 24, "playoff", "Spareggi"), Z(25, 36, "releg", "Eliminate")],

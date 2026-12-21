@@ -32,6 +32,8 @@ function insets() {
   const cs = getComputedStyle(p);
   const r = { t: parseFloat(cs.paddingTop) || 0, r: parseFloat(cs.paddingRight) || 0, b: parseFloat(cs.paddingBottom) || 0, l: parseFloat(cs.paddingLeft) || 0 };
   p.remove();
+  // la barra in basso del telefono comprende già il margine di sicurezza
+  r.b = Math.max(r.b, document.querySelector<HTMLElement>(".bnav")?.offsetHeight ?? 0);
   return r;
 }
 

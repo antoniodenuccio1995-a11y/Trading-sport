@@ -2,6 +2,7 @@
 --  1. due aggiornamenti della stessa lega non lavorano insieme (niente doppioni);
 --  2. un calendario con meno della metà delle partite attese viene rifiutato, invece di cancellare quello buono;
 --  3. la data di un rinvio arrivata da Open Matchday non viene riportata indietro dal file vecchio delle quote;
+--     (nei campionati con più incontri uguali non nasce una seconda copia della partita);
 --  4. una partita finita non viene più riscritta dal file delle partite da giocare.
 create or replace function public.ta_ingest(
   p_league text, p_season text, p_source text, p_kind text, p_rows jsonb, p_replace boolean default false)
@@ -41,6 +42,13 @@ begin
        where league = p_league and season = p_season and home_id = v_h and away_id = v_a
          and abs(match_date - x.match_date) <= 10 and not (id = any(touched))
        order by abs(match_date - x.match_date) limit 1;
+      -- rinvio lontano: il file delle quote ha ancora la data vecchia, il calendario di Open Matchday quella nuova
+      if v_id is null and not v_fin and p_source like 'fd%' then
+        select min(id) into v_id from public.ta_matches
+         where league = p_league and season = p_season and home_id = v_h and away_id = v_a
+           and status = 'scheduled' and src_fixture like '%om%' and not (id = any(touched))
+        having count(*) = 1;
+      end if;
     else
       select id into v_id from public.ta_matches
        where league = p_league and season = p_season and home_id = v_h and away_id = v_a

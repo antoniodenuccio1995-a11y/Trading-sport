@@ -5,6 +5,9 @@ import { evaluateGoals } from "../src/data/goals";
 import { mergeSnaps, type Trade } from "../src/data/personal";
 import { guessMarket, selectionWon, tradesCsv } from "../src/data/trades";
 import { seasonFor } from "../src/data/store";
+import { matrix, probabilities } from "../src/stats/poisson";
+import { scoreGrid } from "../src/ui/sections/ScoreMap";
+import { monthGrid } from "../src/ui/sections/MonthCalendar";
 import type { Match } from "../src/data/types";
 import { goalTimes } from "../src/stats/minutes";
 import { zones } from "../src/stats/zones";
@@ -111,5 +114,35 @@ describe("stagione mostrata", () => {
     expect(seasonFor({ seasons, byLeagueSeason: new Map([["I1|2025/26", g(1)], ["I1|2026/27", g(null)]]) }, "I1")).toBe("2025/26");
     expect(seasonFor({ seasons, byLeagueSeason: new Map([["I1|2025/26", g(1)], ["I1|2026/27", g(0)]]) }, "I1")).toBe("2026/27");
     expect(seasonFor({ seasons, byLeagueSeason: new Map([["B1|2026/27", g(null)]]) }, "B1")).toBe("2026/27");
+  });
+});
+
+describe("nuovi grafici", () => {
+  it("la mappa dei risultati somma a 1 e torna con 1, X, 2 e GG del modello", () => {
+    for (const [h, a] of [[1.4, 1.1], [2.6, 0.7], [0.6, 2.1]]) {
+      const g = scoreGrid(h, a), pr = probabilities(h, a);
+      expect(g.flat().reduce((x, y) => x + y, 0)).toBeCloseTo(1, 9);
+      expect(g[2][1]).toBeCloseTo(matrix(h, a)[2][1], 12);
+      expect(g.slice(1).flatMap((r) => r.slice(1)).reduce((x, y) => x + y, 0)).toBeCloseTo(pr.btts, 9);
+    }
+  });
+  it("calendario: dicembre 2026 parte di martedì, febbraio bisestile, 5 o 6 settimane", () => {
+    const d = monthGrid("2026-12");
+    expect(d[0]).toEqual([null, "2026-12-01", "2026-12-02", "2026-12-03", "2026-12-04", "2026-12-05", "2026-12-06"]);
+    expect(monthGrid("2028-02").flat().filter(Boolean)).toHaveLength(29);
+    expect(monthGrid("2026-11")).toHaveLength(6);
+    expect(monthGrid("2027-02")).toHaveLength(4);
+  });
+});
+
+describe("seconda revisione", () => {
+  it("obiettivo in % raggiunto al centesimo", () => {
+    const t = { id: 1, d: "2026-12-10", lg: "", m: "x", mk: "", side: "back", q: 2, s: 5, comm: 0, res: "exit", exitpl: 3.33 } as Trade;
+    const [g] = evaluateGoals([t], { cap: 33.33, pct: 2, dl: 10 } as never, { month: { v: 10, unit: "pct" } }, "2026-12-15");
+    expect(g.progress).toBe(1);
+  });
+  it("Belgio: a 16 squadre nessuna zona, a 18 le ultime due", () => {
+    expect(zones("B1", 16)).toEqual([]);
+    expect(zones("B1", 18)).toMatchObject([{ from: 17, to: 18 }]);
   });
 });

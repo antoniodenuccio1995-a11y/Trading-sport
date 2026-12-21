@@ -124,7 +124,7 @@ export function mergeSnaps(a: QuoteSnap[], b: QuoteSnap[]): QuoteSnap[] {
 export function clearLocalPersonal() {
   try {
     for (const k of Object.keys(localStorage))
-      if (k.startsWith("ta.quotes.") || k.startsWith("ta.trades.") || k === "ta.schedina" || k === "ta.schedinaStake" || k === "ta.creator" || k === "ta.fulvio.disc") localStorage.removeItem(k);
+      if (k.startsWith("ta.quotes.") || k.startsWith("ta.trades.") || k === "ta.schedina" || k === "ta.schedinaStake" || k.startsWith("ta.creator") || k.startsWith("ta.control.") || k.startsWith("ta.mkt.") || k === "ta.fulvio.disc") localStorage.removeItem(k);
   } catch { /* memoria non disponibile */ }
 }
 

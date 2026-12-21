@@ -4,6 +4,7 @@ import { byWeekday, capital, dailyRows, discipline, periods, todayStatus, type D
 import { dayToIso, todayDay } from "../../data/dates";
 import { getStore } from "../../data/store";
 import { DEFAULT_SETTINGS, enrich, loadTrades, saveGoals, saveSettings, type Goals, type Trade, type TradeSettings } from "../../data/trades";
+import { MonthCalendar } from "./MonthCalendar";
 import { GoalsCard } from "./Goals";
 import { BalanceForm } from "../components/BalanceForm";
 import { useOnReturn } from "../components/session";
@@ -97,6 +98,8 @@ function Room({ list, set, onSettings, goals, onGoals }: {
           </div>
         </> : <p class="muted">Nessun trade chiuso in questo periodo.</p>}
       </Card>
+
+      <MonthCalendar days={days} today={today} />
 
       <DaysTable days={[...shown].reverse()} />
 
