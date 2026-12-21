@@ -4,7 +4,7 @@ import { currentSeasonOf, teamName } from "../../data/store";
 import { played, type Match } from "../../data/types";
 import { formTable, standings } from "../../stats/standings";
 import { avg, leagueAgg, pct, teamAgg, teamMatches, type Agg, type Venue } from "../../stats/team";
-import { Card, Form, Pager, PctTd, Seg, Tabs, TeamLink, fmtNum, fmtPct, usePaged, useSort, useStore, usePref } from "../components/common";
+import { Card, Form, Pager, PctTd, Seg, Tabs, TeamLink, fmtNum, fmtOdd, fmtPct, usePaged, useSort, useStore, usePref } from "../components/common";
 import { href, type Route } from "../router";
 import { PALETTE } from "../components/charts";
 import { SeasonRankChart } from "../sections/RankCharts";
@@ -44,7 +44,7 @@ export function League({ route }: { route: Route }) {
       <div class="tiles">
         <div class="tile"><b>{g.n}</b><span>partite giocate di {list.length}</span></div>
         <div class="tile"><b>{fmtNum(avg(g.hg + g.ag, g.n))}</b><span>gol a partita</span></div>
-        <div class="tile"><b style="font-size:17px">{fmtPct(pct(g.hw, g.n))} · {fmtPct(pct(g.dr, g.n))} · {fmtPct(pct(g.aw, g.n))}</b><span>esiti 1 · X · 2</span></div>
+        <div class="tile"><b style="font-size:20px;line-height:1.47">{fmtPct(pct(g.hw, g.n))} · {fmtPct(pct(g.dr, g.n))} · {fmtPct(pct(g.aw, g.n))}</b><span>esiti 1 · X · 2</span></div>
         <div class="tile"><b>{fmtPct(pct(g.o25, g.n))}</b><span>Over 2,5</span></div>
         <div class="tile"><b>{fmtPct(pct(g.btts, g.n))}</b><span>Entrambe segnano</span></div>
         <div class="tile"><b>{fmtPct(pct(g.ht05, g.htN))}</b><span>Over 0,5 primo tempo{g.htN < g.n ? ` (${g.htN} gare)` : ""}</span></div>
@@ -93,8 +93,8 @@ function GoalStats({ list, season }: { list: Match[]; season: string }) {
         <tbody>{sorted.map(({ t, g }) => (
           <tr key={t}><td class="team"><TeamLink id={t} season={season} /></td><td>{g.n}</td>
             <td>{fmtNum(avg(g.gf, g.n))}</td><td>{fmtNum(avg(g.ga, g.n))}</td><td>{fmtNum(avg(g.gf + g.ga, g.n))}</td>
-            <PctTd v={pct(g.o15, g.n)} /><PctTd v={pct(g.o25, g.n)} /><PctTd v={pct(g.o35, g.n)} /><PctTd v={pct(g.btts, g.n)} />
-            <PctTd v={pct(g.cs, g.n)} /><PctTd v={pct(g.fts, g.n)} invert /><PctTd v={pct(g.ht05, g.htN)} n={g.htN} /><td>{fmtNum(avg(g.coF + g.coA, g.coN), 1)}</td></tr>))}
+            <PctTd v={pct(g.o15, g.n)} n={g.n} /><PctTd v={pct(g.o25, g.n)} n={g.n} /><PctTd v={pct(g.o35, g.n)} n={g.n} /><PctTd v={pct(g.btts, g.n)} n={g.n} />
+            <PctTd v={pct(g.cs, g.n)} n={g.n} /><PctTd v={pct(g.fts, g.n)} n={g.n} invert /><PctTd v={pct(g.ht05, g.htN)} n={g.htN} /><td>{fmtNum(avg(g.coF + g.coA, g.coN), 1)}</td></tr>))}
         </tbody></table></div>
     </Card>
   );
@@ -120,13 +120,13 @@ export function Results({ list, upcoming, title, tour, size: size0 = 50, more, c
   if (!list.length) return <Card title={title} flush={!!title} tour={tour} cid={cid}><p class="empty">{upcoming ? "Nessuna partita in programma." : "Nessun risultato."}</p>{more}</Card>;
   return (
     <Card flush title={title} tour={tour} cid={cid}>
-      <div class="tw"><table class="t">
-        <thead><tr><th class="l">Data</th><th class="l">Ora</th><th class="l" style="text-align:right">Casa</th><th class="c">{upcoming ? "Quote 1X2" : "Ris."}</th><th class="l">Ospite</th>{!upcoming && <th>1T</th>}</tr></thead>
+      <div class="tw"><table class="t res-t">
+        <thead><tr><th class="l">Data</th><th class="l hide-m">Ora</th><th class="l" style="text-align:right">Casa</th><th class="c">{upcoming ? "Quote 1X2" : "Ris."}</th><th class="l">Ospite</th>{!upcoming && <th class="hide-m">1T</th>}</tr></thead>
         <tbody>{pg.slice.map((m) => (
-          <tr key={m.id}><td class="l">{dateShort(m.d)}</td><td class="l muted">{kickoffTime(m.ko)}</td>
+          <tr key={m.id}><td class="l">{dateShort(m.d)}</td><td class="l muted hide-m">{kickoffTime(m.ko)}</td>
             <td style="font-weight:600"><TeamLink id={m.h} season={m.s} /></td>
-            <td class="c"><a href={href(["partita", m.id])}><b>{played(m) ? `${m.fh}–${m.fa}` : m.oh ? `${m.oh.toFixed(2)} ${m.od?.toFixed(2)} ${m.oa?.toFixed(2)}` : "analisi"}</b></a></td>
-            <td class="l" style="font-weight:600"><TeamLink id={m.a} season={m.s} /></td>{!upcoming && <td class="muted">{m.hh !== null ? `${m.hh}–${m.ha}` : "—"}</td>}</tr>))}
+            <td class="c"><a href={href(["partita", m.id])}><b>{played(m) ? `${m.fh}–${m.fa}` : m.oh ? [m.oh, m.od, m.oa].map(fmtOdd).join(" ") : "analisi"}</b></a></td>
+            <td class="l" style="font-weight:600"><TeamLink id={m.a} season={m.s} /></td>{!upcoming && <td class="muted hide-m">{m.hh !== null ? `${m.hh}–${m.ha}` : "—"}</td>}</tr>))}
         </tbody></table></div>
       {list.length > 20 && <Pager page={pg.page} pages={pg.pages} total={list.length} size={size} onPage={pg.setPage} onSize={setSize} label="partite" />}
       {more}
@@ -144,7 +144,7 @@ function Trend({ code, list, season }: { code: string; list: Match[]; season: st
       <p class="muted" style="margin-top:0">Tocca le squadre da confrontare (massimo 6).</p>
       <div class="chips">{table.map((r) => {
         const i = sel.indexOf(r.team);
-        return <button type="button" key={r.team} class={`chip${i >= 0 ? " on" : ""}`} style={i >= 0 ? `color:${PALETTE[i % PALETTE.length]}` : ""} aria-pressed={i >= 0} onClick={() => toggle(r.team)}>
+        return <button type="button" key={r.team} class={`chip${i >= 0 ? " on" : ""}`} aria-pressed={i >= 0} onClick={() => toggle(r.team)}>
           {i >= 0 && <i style={`background:${PALETTE[i % PALETTE.length]}`} />}{r.pos}. {teamName(r.team)}</button>;
       })}</div>
       {sel.length ? <SeasonRankChart key={sel.join(",")} lg={code} season={season} teams={sel} /> : <p class="muted">Nessuna squadra selezionata.</p>}
@@ -172,8 +172,8 @@ function LeagueHalves({ list, season }: { list: Match[]; season: string }) {
         <tbody>
           {sorted.map(({ t, g }) => (
             <tr key={t}><td class="team"><TeamLink id={t} season={season} /></td><td>{g.n}</td>
-              <PctTd v={pct(g.g1, g.n)} /><PctTd v={pct(g.g2, g.n)} /><td>{fmtPct(val(g, "share"))}</td>
-              <PctTd v={pct(g.s1, g.n)} /><PctTd v={pct(g.c1, g.n)} /><PctTd v={pct(g.s2, g.n)} /><PctTd v={pct(g.c2, g.n)} /><PctTd v={pct(g.more2, g.n)} /></tr>))}
+              <PctTd v={pct(g.g1, g.n)} n={g.n} /><PctTd v={pct(g.g2, g.n)} n={g.n} /><td>{fmtPct(val(g, "share"))}</td>
+              <PctTd v={pct(g.s1, g.n)} n={g.n} /><PctTd v={pct(g.c1, g.n)} n={g.n} /><PctTd v={pct(g.s2, g.n)} n={g.n} /><PctTd v={pct(g.c2, g.n)} n={g.n} /><PctTd v={pct(g.more2, g.n)} n={g.n} /></tr>))}
           <tr class="hl"><td class="team">Media campionato</td><td title="Partite con il risultato all'intervallo">{venue === "all" ? L.n / 2 : L.n}</td><td>{fmtPct(pct(L.g1, L.n))}</td><td>{fmtPct(pct(L.g2, L.n))}</td><td>{fmtPct(pct(L.f1 + L.a1, L.f1 + L.a1 + L.f2 + L.a2))}</td>
             <td>{fmtPct(pct(L.s1, L.n))}</td><td>{fmtPct(pct(L.c1, L.n))}</td><td>{fmtPct(pct(L.s2, L.n))}</td><td>{fmtPct(pct(L.c2, L.n))}</td><td>{fmtPct(pct(L.more2, L.n))}</td></tr>
         </tbody>

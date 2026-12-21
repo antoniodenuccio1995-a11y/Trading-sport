@@ -1,0 +1,38 @@
+import { useEffect, useState } from "preact/hooks";
+import { SECTIONS, useLayout, type PageKey } from "../../data/layout";
+
+/** Nomi corti per i pulsanti (gli altri usano il nome della sezione). */
+const SHORT: Record<string, string> = {
+  "partita.punti": "Punti chiave", "partita.profili": "Profilo", "partita.movimenti": "Movimenti quota", "partita.poisson": "Probabilità",
+  "partita.risultati": "Risultati esatti", "partita.quote": "Quote", "partita.tuttimercati": "Tutti i mercati", "partita.mercato": "Confronta le tue quote",
+  "partita.confronto": "Confronto", "partita.scala": "Over", "partita.sede": "Casa / trasferta", "partita.storico": "Storico", "partita.periodo": "Tutte le partite",
+  "squadra.profilo": "Profilo", "squadra.prossime": "Prossime", "squadra.esatti": "Risultati esatti", "squadra.posizione": "Posizione",
+  "squadra.storico": "Storico", "squadra.risultati": "Risultati", "squadra.categoria": "Categorie", "squadra.stagioni": "Stagioni",
+};
+const find = (cid: string) => document.querySelector<HTMLElement>(".content [data-cid='" + cid + "']");
+
+/** Indice delle pagine lunghe: un tocco porta alla sezione. Mostra solo le sezioni presenti (non quelle nascoste). */
+export function SectionJump({ page, tab }: { page: PageKey; tab?: string }) {
+  useLayout();
+  const [have, setHave] = useState("");
+  useEffect(() => {
+    // si legge dalla pagina già disegnata: alcune sezioni compaiono solo se ci sono i dati
+    const t = requestAnimationFrame(() => {
+      const list = SECTIONS.filter((s) => s.page === page && (!tab || s.tab === tab)).map((s) => ({ cid: s.cid, y: find(s.cid)?.getBoundingClientRect().top }));
+      setHave(list.filter((x) => x.y !== undefined).sort((a, b) => a.y! - b.y!).map((x) => x.cid).join());
+    });
+    return () => cancelAnimationFrame(t);
+  });
+  const list = have ? have.split(",") : [];
+  if (list.length < 3) return null;
+  const jump = (cid: string) => {
+    const el = find(cid), calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el?.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+  };
+  return (
+    <nav class="jump" aria-label="Vai a una sezione">
+      <span class="jump-l">Vai a</span>
+      {list.map((cid) => <button key={cid} type="button" class="chip" onClick={() => jump(cid)}>{SHORT[cid] ?? SECTIONS.find((s) => s.cid === cid)!.label}</button>)}
+    </nav>
+  );
+}

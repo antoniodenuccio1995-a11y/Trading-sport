@@ -2,10 +2,13 @@ import { useEffect, useState } from "preact/hooks";
 
 export interface Route { path: string[]; q: URLSearchParams }
 
+/** Un indirizzo rovinato (es. "%" da solo) resta com'è invece di bloccare la pagina. */
+const decode = (x: string) => { try { return decodeURIComponent(x); } catch { return x; } };
+
 export function parseHash(hash = location.hash): Route {
   const raw = hash.replace(/^#\/?/, "");
   const [p, qs = ""] = raw.split("?");
-  return { path: p.split("/").filter(Boolean).map(decodeURIComponent), q: new URLSearchParams(qs) };
+  return { path: p.split("/").filter(Boolean).map(decode), q: new URLSearchParams(qs) };
 }
 
 export function useRoute(): Route {

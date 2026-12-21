@@ -12,7 +12,7 @@ const RULES: Record<string, (size: number) => Zone[]> = {
   SP1: (n) => [Z(1, 4, "cl", "Champions League"), Z(5, 5, "el", "Europa League"), Z(6, 6, "conf", "Conference League"), Z(n - 2, n, "releg", "Retrocessione")],
   D1: (n) => [Z(1, 4, "cl", "Champions League"), Z(5, 5, "el", "Europa League"), Z(6, 6, "conf", "Conference League"), Z(n - 2, n - 2, "playout", "Spareggio salvezza"), Z(n - 1, n, "releg", "Retrocessione")],
   F1: (n) => [Z(1, 3, "cl", "Champions League"), Z(4, 4, "cl", "Preliminari Champions"), Z(5, 5, "el", "Europa League"), Z(6, 6, "conf", "Conference League"), Z(n - 2, n - 2, "playout", "Spareggio salvezza"), Z(n - 1, n, "releg", "Retrocessione")],
-  N1: (n) => [Z(1, 2, "cl", "Champions League"), Z(3, 3, "cl", "Preliminari Champions"), Z(4, 4, "el", "Europa League"), Z(5, 8, "conf", "Playoff Conference"), Z(n - 2, n - 1, "playout", "Playoff salvezza"), Z(n, n, "releg", "Retrocessione")],
+  N1: (n) => [Z(1, 2, "cl", "Champions League"), Z(3, 3, "cl", "Preliminari Champions"), Z(4, 4, "el", "Europa League"), Z(5, 8, "conf", "Playoff Conference"), Z(n - 2, n - 2, "playout", "Playoff salvezza"), Z(n - 1, n, "releg", "Retrocessione")],
   P1: (n) => [Z(1, 2, "cl", "Champions League"), Z(3, 3, "el", "Europa League"), Z(4, 4, "conf", "Conference League"), Z(n - 2, n - 2, "playout", "Spareggio salvezza"), Z(n - 1, n, "releg", "Retrocessione")],
   I2: (n) => [Z(1, 2, "promo", "Promozione"), Z(3, 8, "playoff", "Playoff promozione"), Z(n - 4, n - 3, "playout", "Playout"), Z(n - 2, n, "releg", "Retrocessione")],
   E1: (n) => [Z(1, 2, "promo", "Promozione"), Z(3, 6, "playoff", "Playoff promozione"), Z(n - 2, n, "releg", "Retrocessione")],
@@ -22,6 +22,9 @@ const RULES: Record<string, (size: number) => Zone[]> = {
   F2: (n) => [Z(1, 2, "promo", "Promozione"), Z(3, 5, "playoff", "Playoff promozione"), Z(n - 2, n - 2, "playout", "Spareggio salvezza"), Z(n - 1, n, "releg", "Retrocessione")],
   DNK: () => [Z(1, 6, "split", "Gruppo per il titolo"), Z(11, 12, "releg", "Zona retrocessione")],
   ROU: () => [Z(1, 6, "split", "Playoff per il titolo"), Z(15, 16, "releg", "Zona retrocessione")],
+  // Belgio 2026/27: 18 squadre senza playoff; Austria: dopo 22 giornate la classifica si divide in due gruppi da sei
+  B1: (n) => (n === 18 ? [Z(n - 1, n, "releg", "Retrocessione")] : []), // a 16 squadre c'erano i playout: nessuna zona
+  AUT: (n) => [Z(1, 6, "split", "Gruppo per il titolo"), Z(n, n, "releg", "Zona retrocessione")],
   CRO: (n) => [Z(1, 1, "cl", "Titolo · Champions"), Z(2, 2, "el", "Coppe europee"), Z(n - 1, n - 1, "playout", "Spareggio"), Z(n, n, "releg", "Retrocessione")],
   CL: () => [Z(1, 8, "cl", "Ottavi diretti"), Z(9, 24, "playoff", "Spareggi"), Z(25, 36, "releg", "Eliminate")],
 };

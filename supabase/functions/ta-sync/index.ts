@@ -41,6 +41,14 @@ async function fetchCsv(url: string) {
   return parseCsv(decode(await res.arrayBuffer()));
 }
 
+/** Righe utili di un file; se il file ha righe ma nessuna si legge, il formato è cambiato: errore, non silenzio. */
+function parsed(csv: Record<string, string>[], read: (r: Record<string, string>) => MatchRow | undefined, what: string): MatchRow[] {
+  const rows = csv.map(read).filter((r): r is MatchRow => !!r);
+  const full = csv.filter((r) => Object.values(r).some((v) => v)).length;
+  if (full && !rows.length) throw new Error(`${what}: ${full} righe ma nessuna leggibile, forse il formato è cambiato`);
+  return rows;
+}
+
 async function ingest(league: string, season: string, source: string, kind: "results" | "fixtures", rows: MatchRow[], replace = false) {
   if (!rows.length && !replace) return { rows: 0 };
   const { data, error } = await db.rpc("ta_ingest", {
@@ -68,13 +76,14 @@ async function syncLeague(lg: League, scope: "current" | "all") {
       await step(`fd ${s}`, s, "fd", "results", async () => {
         const csv = await fetchCsv(`${FD}/mmz4281/${seasonCode(s)}/${lg.fd_code}.csv`);
         if (!csv) return { missing: true };
-        return await ingest(lg.code, s, "fd", "results", csv.map(fdRow).filter((r): r is MatchRow => !!r && r.fthg !== undefined));
+        return await ingest(lg.code, s, "fd", "results", parsed(csv, fdRow, `football-data ${lg.fd_code}`).filter((r) => r.fthg !== undefined));
       });
     }
   } else if (lg.fd_kind === "extra" && lg.fd_code) {
     await step(`fd-extra`, null, "fd", "results", async () => {
       const csv = await fetchCsv(`${FD}/new/${lg.fd_code}.csv`);
       if (!csv) return { missing: true };
+      parsed(csv, fdRow, `football-data ${lg.fd_code}`);
       const res: Record<string, unknown> = {};
       for (const s of seasons) {
         const rows = csv.filter((r) => fdExtraSeason(r.Season) === s).map(fdRow).filter((r): r is MatchRow => !!r && r.fthg !== undefined);
@@ -91,13 +100,13 @@ async function syncLeague(lg: League, scope: "current" | "all") {
       if (!csv) return { missing: true };
       // file dei gol uno per uno (dove esiste): squadra che segna e marcatore
       const goals = goalsByMatch((await fetchCsv(`${OM}/${lg.om_folder}/goals_${code}.csv`).catch(() => null)) ?? []);
-      const rows = csv.map((r) => { const x = omRow(r); return x ? withGoalSides(x, goals.get(`${r.date}|${r.home}|${r.away}`)) : x; });
-      return await ingest(lg.code, cur, "om", "results", rows.filter((r): r is MatchRow => !!r && r.fthg !== undefined));
+      const rows = parsed(csv, (r) => { const x = omRow(r); return x ? withGoalSides(x, goals.get(`${r.date}|${r.home}|${r.away}`)) : x; }, `Open Matchday risultati ${lg.om_folder}`);
+      return await ingest(lg.code, cur, "om", "results", rows.filter((r) => r.fthg !== undefined));
     });
     await step(`om fixtures ${cur}`, cur, "om", "fixtures", async () => {
       const csv = await fetchCsv(`${OM}/${lg.om_folder}/fixtures_${code}.csv`);
       if (!csv) return { missing: true };
-      const rows = csv.map(omRow).filter((r): r is MatchRow => !!r);
+      const rows = parsed(csv, omRow, `Open Matchday calendario ${lg.om_folder}`);
       // un file vuoto o troncato non deve cancellare il calendario esistente
       return await ingest(lg.code, cur, "om", "fixtures", rows, rows.length > 0);
     });
@@ -188,6 +197,7 @@ async function publish(force = false) {
   const pub = (meta?.value ?? { seasons: {} }) as {
     seasons: Record<string, { path: string; n: number; updatedAt: string }>;
     ref?: { path: string };
+    stale?: { path: string; at: string }[];
   };
   const { data: state, error } = await db.rpc("ta_seasons_state");
   if (error) throw new Error(error.message);
@@ -220,9 +230,14 @@ async function publish(force = false) {
     seasons: Object.entries(pub.seasons).sort(([a], [b]) => a.localeCompare(b)).map(([season, v]) => ({ season, ...v })),
   };
   await upload("v1/manifest.json", JSON.stringify(manifest), "60");
+  // i file sostituiti restano un giorno: chi sta scaricando con l'indice di prima non trova un errore
+  const now = Date.now(), inUse = new Set([pub.ref!.path, ...Object.values(pub.seasons).map((x) => x.path)]);
+  const waiting = [...(pub.stale ?? []), ...stale.map((path) => ({ path, at: new Date(now).toISOString() }))].filter((x) => !inUse.has(x.path));
+  const old = waiting.filter((x) => now - Date.parse(x.at) > 86400000).map((x) => x.path);
+  pub.stale = waiting.filter((x) => !old.includes(x.path));
   await db.from("ta_meta").upsert({ key: "published", value: pub, updated_at: new Date().toISOString() });
-  if (stale.length) await db.storage.from(BUCKET).remove(stale);
-  return { changed, removed: stale.length, manifest: manifest.seasons.length };
+  if (old.length) await db.storage.from(BUCKET).remove(old);
+  return { changed, removed: old.length, manifest: manifest.seasons.length };
 }
 
 // --- loghi delle squadre (TheSportsDB, servizio gratuito: poche richieste al minuto) ---
@@ -262,7 +277,7 @@ function pickBadge(cands: TsdbTeam[], name: string, country: string): string | n
   let best: { s: number; url: string } | null = null;
   for (const t of cands) {
     const url = t.strBadge || t.strTeamBadge;
-    if (!url || (t.strSport && t.strSport !== "Soccer")) continue;
+    if (!url || !/^https:\/\/([a-z0-9-]+\.)?thesportsdb\.com\//.test(url) || (t.strSport && t.strSport !== "Soccer")) continue;
     const tn = norm(t.strTeam ?? "");
     if (/(women|femen|femin|ladies|u1[0-9]|u2[0-3]|reserves|youth)/.test(tn)) continue;
     let s = t.strCountry && want.includes(t.strCountry) ? 10 : 0;

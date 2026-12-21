@@ -98,7 +98,7 @@ const DATA = path.resolve('e2e/data'), FILE = 'file://' + path.resolve('e2e/Trad
     await dock().click(); await page.waitForSelector('.fpanel');
     await page.click('.fpanel button:has-text("Nascondi ")'); await page.waitForTimeout(300);
     o.hidden = (await dock().count()) === 0;
-    if (tag === 'mob') { await page.click('.menu-btn'); await page.waitForTimeout(300); }
+    if (tag === 'mob') { await page.click('.bnav button'); await page.waitForTimeout(300); }
     await page.click('.fulvio-menu button:has-text("Mostra ")'); await page.waitForSelector('.fulvio-dock');
     o.shownAgain = (await dock().count()) === 1;
     o.overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);

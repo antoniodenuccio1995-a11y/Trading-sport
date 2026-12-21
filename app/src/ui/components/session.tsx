@@ -1,6 +1,6 @@
 // Sessione Supabase condivisa e modulo di accesso.
 import type { Session } from "@supabase/supabase-js";
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { getSession, hasStoredSession, supa } from "../../data/personal";
 import { Card } from "./common";
 
@@ -10,10 +10,22 @@ export function useSession(): Session | null | undefined {
   useEffect(() => {
     let unsub = () => {};
     getSession().then(setSession).catch(() => setSession(null));
-    supa().then((sb) => { const { data } = sb.auth.onAuthStateChange((_e, s) => setSession(s)); unsub = () => data.subscription.unsubscribe(); });
-    return () => unsub();
+    let gone = false;
+    supa().then((sb) => { if (gone) return; const { data } = sb.auth.onAuthStateChange((_e, s) => setSession(s)); unsub = () => data.subscription.unsubscribe(); }).catch(() => {});
+    return () => { gone = true; unsub(); };
   }, []);
   return session;
+}
+
+/** Quando l'app torna in primo piano dopo almeno 20 secondi (telefono e PC aperti insieme). */
+export function useOnReturn(fn: () => void) {
+  const cb = useRef(fn); cb.current = fn;
+  useEffect(() => {
+    let left = 0;
+    const on = () => { if (document.visibilityState === "hidden") left = Date.now(); else if (left && Date.now() - left > 20000) { left = 0; cb.current(); } };
+    document.addEventListener("visibilitychange", on);
+    return () => document.removeEventListener("visibilitychange", on);
+  }, []);
 }
 
 export function Login({ title = "Accedi" }: { title?: string }) {
@@ -24,7 +36,7 @@ export function Login({ title = "Accedi" }: { title?: string }) {
       const auth = (await supa()).auth;
       const redirect = location.origin + location.pathname + "#/personale";
       if (kind === "in") { const { error } = await auth.signInWithPassword({ email, password: pw }); if (error) throw new Error(error.message === "Invalid login credentials" ? "Email o password non corretti." : error.message); }
-      else if (kind === "up") { const { error } = await auth.signUp({ email, password: pw, options: { emailRedirectTo: redirect } }); if (error) throw error; setMsg("Registrazione inviata: conferma dal link che ricevi per email, poi accedi."); }
+      else if (kind === "up") { const { error } = await auth.signUp({ email, password: pw, options: { emailRedirectTo: redirect } }); if (error) throw new Error(/already registered/i.test(error.message) ? "Esiste già un account con questa email: usa «Accedi»." : `Registrazione non riuscita: ${error.message}`); setMsg("Registrazione inviata: conferma dal link che ricevi per email, poi accedi."); }
     } catch (e) { setMsg((e as Error).message); } finally { setBusy(false); }
   };
   return (
@@ -36,7 +48,7 @@ export function Login({ title = "Accedi" }: { title?: string }) {
         <button class="btn" type="button" disabled={busy || !email || pw.length < 6} onClick={() => act("up")}>Registrati</button>
       </form>
       {msg && <p class="note" role="status">{msg}</p>}
-      <p class="note"><b>Hai già un account?</b> Usa email e password dell'altra app sullo stesso progetto Supabase. «Registrati» serve solo per un account nuovo.</p>
+      <p class="note"><b>Hai già un account?</b> Usa la stessa email e la stessa password. «Registrati» crea un account nuovo.</p>
       <p class="note">Le statistiche sono libere. L'accesso serve solo per i tuoi dati, leggibili solo dal tuo account.</p>
     </Card>
   );

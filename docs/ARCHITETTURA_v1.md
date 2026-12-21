@@ -268,6 +268,22 @@ select public.ta_call_sync('{"mode":"publish"}'::jsonb);
 - Accesi Belgio (`B1`) e Austria (`AUT`, football-data "new", Open Matchday, ESPN): storico dal 2021/22; nomi doppi del Belgio uniti con `ta_merge_team` (migrazione `ta_belgio_nomi`).
 - Interfaccia: etichetta della competizione (grigio campionato, arancione coppa nazionale, blu coppa europea) e "Casa"/"Fuori" nelle ultime 10 e nei precedenti, con legenda; Minuti dei gol con filtro Tutte/In casa/In trasferta (solo colonne squadra), "N su M" partite e "Controlla le partite" (minuti tutti, alcuni o nessuno per ogni partita). Verifica: `tools/e2e/minuti.js`.
 
+### v1.21 · Controllo generale
+Revisione completa (calcoli, modello, registro, dati, sicurezza, privacy, grafica, testi). Test: `tests/v121.test.ts`.
+- **Obiettivi e control room:** base = saldo alla data d'inizio del periodo; confronti ai centesimi; il limite raggiunto esattamente vale come limite; CLV sui soli trade con quota di chiusura; due trade alla stessa ora non sono "dopo una perdita".
+- **Registro:** lettura a pagine (oltre 1000 trade), avviso se lo stesso trade è stato cambiato su un altro dispositivo (`TradeConflict`), errori accanto a Salva senza perdere quanto scritto, mercati non gestiti mai collegati in automatico, CSV protetto dalle formule.
+- **Uscita dall'account:** solo da questo dispositivo, con scelta "Esci e cancella i dati da qui".
+- **Scarto fra stima e mercato:** non si chiama più "value". Verifica con due conti indipendenti su circa 12.300 partite passate (stagioni non usate per tarare il modello): nell'1X2 il modello è molto meglio della media del campionato ma peggio delle quote di mercato (log loss 1,006 contro 0,972). Dove lo scarto era di almeno 5 punti, il modello stimava 41%, il mercato 31%, è successo il 30%: puntando alla quota media il risultato era −9,8% (Over/Under −7,8%). Lo scarto si mostra in grigio con la nota `GAP_NOTE`. **Il modello non è cambiato.**
+- **Limiti noti del modello:** GG e "2° tempo con più gol" poco informativi; Serie B e Championship senza vantaggio dimostrato sulla media; squadre favorite un po' sottostimate; neopromosse in trasferta: Over sottostimato di circa 8 punti. Passare da 19 a 38 gare di memoria migliora 1X2 e gol: da fare solo con una taratura nuova.
+- **Zone classifica** 2026/27 aggiornate (Olanda, Belgio, Austria).
+- **Dati** (migrazione `ta_ingest_protezioni`): blocco per lega contro i doppioni, calendario con meno della metà delle partite rifiutato, rinvii di Open Matchday non riportati indietro, partite finite non riscritte dal file delle quote. `ta-sync`: errore se un file cambia formato; i file pubblicati sostituiti restano 24 ore. Provate su Postgres locale.
+- **App:** se i file non sono cambiati l'archivio non si ricostruisce; d'estate resta la stagione finita finché la nuova non ha una partita giocata (`seasonFor`); globo a 30 disegni al secondo, fermo con "riduci movimento".
+- **Sicurezza:** CSP con impronte (`scripts/csp.mjs`, anche nel file unico), stemmi solo da TheSportsDB, limite alle richieste di aggiornamento (migrazione `ta_limiti`), workflow con permessi minimi e azioni bloccate su una versione esatta, Vite aggiornato.
+- **Uso dal telefono:** barra in basso (`.bnav` in `App.tsx`: Partite, Trade, Schedina, Personale, Altro = menu), nascosta mentre si scrive; ricompare con 0,4 s di ritardo, altrimenti copre il tasto Salva sotto il dito. `SectionJump` ("Vai a…") in Squadra e in Partita (Panoramica, Statistiche), costruito dalle sezioni presenti nella pagina. "Annulla" per 10 secondi dopo un esito cambiato dall'elenco. Verifica: `tools/e2e/uso.js`.
+- **Grafici nuovi:** mappa dei risultati esatti (`ScoreMap.tsx`, stessa `matrix` del modello, 0…5+) e calendario mensile (`MonthCalendar.tsx`: risultato del giorno, limite superato, trade dopo una perdita). `ChartTips`: valori al tocco in tutti i grafici.
+- **Salvataggi del trade:** in coda per ogni trade; le versioni scritte da questo dispositivo non sono un conflitto (rete lenta, risposta persa).
+- **Da applicare su Supabase** (nella sessione del 21 dicembre 2026 non era collegato): le migrazioni `20261221120000_ta_limiti.sql` e `20261221120100_ta_ingest_protezioni.sql`, poi pubblicare `ta-sync` (`index.ts`, `parse.ts`, `espn.ts`). L'app funziona anche prima.
+
 ## Cosa manca (prossime fasi)
 
 - Scanner dei mercati, strategie e backtest, validazione cronologica.

@@ -152,3 +152,18 @@ export const IcoGrowth = (p: P) => (
     <path d="M15.5 8.5h4v4" />
   </Ico>
 );
+
+/** Matita: modifica. */
+export const IcoEdit = (p: P) => (
+  <Ico {...p}>
+    <path d="M4 20l1-4.2L16.2 4.6a1.6 1.6 0 0 1 2.3 0l.9.9a1.6 1.6 0 0 1 0 2.3L8.2 19z" />
+    <path d="M14.2 6.6l3.2 3.2" />
+  </Ico>
+);
+
+/** Cestino: elimina. */
+export const IcoTrash = (p: P) => (
+  <Ico {...p}>
+    <path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.9 12.5h9.2L17.5 7M10.2 10.5v5.5M13.8 10.5v5.5" />
+  </Ico>
+);

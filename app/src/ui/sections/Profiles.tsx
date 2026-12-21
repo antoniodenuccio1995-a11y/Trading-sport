@@ -63,8 +63,8 @@ export function TeamOverview({ team, list, league }: { team: number; list: Match
           : <p class="muted">Il profilo compare dopo 3 partite di campionato.</p>}
         <div class="donuts">
           <Donut label="Risultati" center={`${a.n}`} sub="partite" parts={[{ label: "Vinte", value: a.w, color: "var(--f-v)" }, { label: "Pareggiate", value: a.d, color: "var(--f-n)" }, { label: "Perse", value: a.l, color: "var(--f-p)" }]} />
-          <Donut label="Gol per tempo" center={`${h.f1 + h.a1 + h.f2 + h.a2}`} sub="gol" parts={[{ label: "1° tempo", value: h.f1 + h.a1, color: "var(--c2)" }, { label: "2° tempo", value: h.f2 + h.a2, color: "var(--c3)" }]} />
-          <Donut label="Over/Under 2,5" center={`${Math.round((100 * a.o25) / a.n)}%`} sub="Over" parts={[{ label: "Over 2,5", value: a.o25, color: "var(--c1)" }, { label: "Under 2,5", value: a.n - a.o25, color: "var(--c4)" }]} />
+          <Donut label="Gol per tempo" center={`${h.f1 + h.a1 + h.f2 + h.a2}`} sub="gol" parts={[{ label: "1° tempo", value: h.f1 + h.a1, color: "var(--c2)" }, { label: "2° tempo", value: h.f2 + h.a2, color: "var(--c-draw)" }]} />
+          <Donut label="Over/Under 2,5" center={`${Math.round((100 * a.o25) / a.n)}%`} sub="Over" parts={[{ label: "Over 2,5", value: a.o25, color: "var(--c1)" }, { label: "Under 2,5", value: a.n - a.o25, color: "var(--c-draw)" }]} />
         </div>
       </div>
       {p && <p class="note">{NOTE}</p>}
@@ -80,8 +80,8 @@ export function LeagueDonuts({ list }: { list: Match[] }) {
     <Card title="Il campionato in tre numeri" cid="lega.tre">
       <div class="donuts">
         <Donut label="Esiti" center={`${L.n}`} sub="partite" parts={[{ label: "1 · casa", value: L.hw, color: "var(--c1)" }, { label: "X · pareggio", value: L.dr, color: "var(--f-n)" }, { label: "2 · ospite", value: L.aw, color: "var(--c2)" }]} />
-        <Donut label="Gol per tempo" center={`${L.hg + L.ag}`} sub="gol" parts={[{ label: "1° tempo", value: H.f1 + H.a1, color: "var(--c2)" }, { label: "2° tempo", value: H.f2 + H.a2, color: "var(--c3)" }]} />
-        <Donut label="Over/Under 2,5" center={`${Math.round((100 * L.o25) / L.n)}%`} sub="Over" parts={[{ label: "Over 2,5", value: L.o25, color: "var(--c1)" }, { label: "Under 2,5", value: L.n - L.o25, color: "var(--c4)" }]} />
+        <Donut label="Gol per tempo" center={`${L.hg + L.ag}`} sub="gol" parts={[{ label: "1° tempo", value: H.f1 + H.a1, color: "var(--c2)" }, { label: "2° tempo", value: H.f2 + H.a2, color: "var(--c-draw)" }]} />
+        <Donut label="Over/Under 2,5" center={`${Math.round((100 * L.o25) / L.n)}%`} sub="Over" parts={[{ label: "Over 2,5", value: L.o25, color: "var(--c1)" }, { label: "Under 2,5", value: L.n - L.o25, color: "var(--c-draw)" }]} />
       </div>
     </Card>
   );

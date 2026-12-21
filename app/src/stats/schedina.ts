@@ -58,7 +58,7 @@ export function combine(legs: Leg[]): Combo {
   const n = legs.length;
   const ps = legs.map((l) => (valid(l.p, 0, 1) ? l.p! : null));
   const missingP = ps.filter((x) => x === null).length;
-  const oddsOk = legs.map((l) => (valid(l.odd, 1, 1e6) ? l.odd! : null));
+  const oddsOk = legs.map((l) => (valid(l.odd, 1.01, 1e6) ? l.odd! : null));
   const missingOdd = oddsOk.filter((x) => x === null).length;
   const p = n && !missingP ? ps.reduce((a, b) => a! * b!, 1)! : null;
   const odd = n && !missingOdd ? oddsOk.reduce((a, b) => a! * b!, 1)! : null;
@@ -106,7 +106,7 @@ export function readings(c: Combo): Reading[] {
   if (c.missingOdd) out.push({ tone: "info", text: `Inserisci ${c.missingOdd === 1 ? "la quota mancante" : `le ${c.missingOdd} quote mancanti`} del tuo bookmaker per vedere quota totale, vincita e value.` });
   else if (c.ev !== null) out.push(c.ev < 0
     ? { tone: "info", text: `Value ${signed(c.ev)}: le tue quote pagano meno di quanto stimano i dati.` }
-    : { tone: "value", text: `Value ${signed(c.ev)}: le tue quote pagano più di quanto stimano i dati. È una stima sul passato, non una certezza.` });
+    : { tone: "info", text: `Value ${signed(c.ev)}: le tue quote pagano più di quanto stimano i dati. Quando stima e mercato sono lontani, di solito ha ragione il mercato.` });
   if (c.dupes) out.push({ tone: "warn", text: "La stessa partita compare due volte: sui bookmaker non si può, usa una combo." });
   return out;
 }
@@ -159,7 +159,7 @@ export function legReadings(a: Analysis, legs: (Leg & { name: string })[], _stat
   const c = a.combo;
   if (a.weak === null || c.p === null) return [];
   const w = legs[a.weak], wo = a.legs[a.weak].without;
-  return [{ tone: "info", text: `Più a rischio: ${w.name}${w.p !== null ? ` (${pct(w.p)})` : ""}. Senza, la probabilità di vincita sale dal ${pct(c.p)} al ${pct(wo.p!)}.` }];
+  return [{ tone: "info", text: `Più a rischio: ${w.name}${w.p !== null ? ` (${pct(w.p)})` : ""}. Senza, la probabilità di vincita passa da ${pct(c.p)} a ${pct(wo.p!)}.` }];
 }
 
 /**

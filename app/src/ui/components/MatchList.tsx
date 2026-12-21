@@ -42,12 +42,12 @@ export function MatchRow({ m, cols = ALL }: { m: Match; cols?: ListCols }) {
         const odd = k === "home" ? m.oh : k === "draw" ? m.od : m.oa;
         const what = k === "home" ? "vittoria casa" : k === "draw" ? "pareggio" : "vittoria ospite";
         return (
-          <span key={k} class={`q opt x12${best ? " best" : ""}`} title={`${what}: probabilità stimata${odd ? `, quota media bookmaker ${odd.toFixed(2)}` : ""}`}>
-            <b>{fc ? fmtPct(fc[k] * 100) : "—"}</b>{odd ? <small>{odd.toFixed(2)}</small> : null}
+          <span key={k} class={`q opt x12${best ? " best" : ""}`} title={`${what}: probabilità stimata${odd ? `, quota media bookmaker ${odd.toFixed(2).replace(".", ",")}` : ""}`}>
+            <b>{fc ? fmtPct(fc[k] * 100) : "—"}</b>{odd ? <small>{odd.toFixed(2).replace(".", ",")}</small> : null}
           </span>
         );
       })}
-      {cols.o25 && <span class={`q o25 ${heat(cb.o25)}`} title={`Over 2,5 combinato (${cb.n} partite min.)`}>{fmtPct(cb.o25)}</span>}
+      {cols.o25 && <span class={`q o25 ${cb.n >= 5 ? heat(cb.o25) : ""}`} title={`Over 2,5 in stagione, casa in casa e ospite fuori (almeno ${cb.n} partite a testa${cb.n < 5 ? ": pochi dati" : ""})`}>{fmtPct(cb.o25)}</span>}
       {cols.gg && <span class={`q gg ${heat(cb.btts)}`} title="Entrambe segnano combinato">{fmtPct(cb.btts)}</span>}
     </a>
   );
@@ -73,7 +73,7 @@ export function MatchGroups({ matches, order }: { matches: Match[]; order: strin
     <>
       {keys.map((lg) => (
         <section key={lg} class={`card flush mgroup${cols.desk ? " mcols" : ""}`} style={cols.desk ? `--mt:${cols.desk};--mtp:${cols.phone}` : undefined}>
-          <div class="card-h"><Flag country={getStore().leagueByCode.get(lg)?.country ?? ""} size={14} /><a href={href(["lega", lg])}>{leagueName(lg)}</a><span class="spacer" /><span class="muted" style="font-weight:400;font-size:12px">{groups.get(lg)!.length} partite</span></div>
+          <div class="card-h"><Flag country={getStore().leagueByCode.get(lg)?.country ?? ""} size={14} /><a href={href(["lega", lg])}>{leagueName(lg)}</a><span class="spacer" /><span class="muted" style="font-weight:400;font-size:12px">{groups.get(lg)!.length} {groups.get(lg)!.length === 1 ? "partita" : "partite"}</span></div>
           <MatchHead cols={cols} />
           {groups.get(lg)!.map((m) => <MatchRow key={m.id} m={m} cols={cols} />)}
         </section>

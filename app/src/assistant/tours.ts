@@ -12,7 +12,7 @@ const ME = s("[data-tour=fulvio]", "Io sto qui", "Trascinami dove vuoi. Toccami 
 export const TOURS: Record<string, Tour> = {
   welcome: T("welcome", "Giro dell'app", [
     s(null, "Benvenuto in squadra", `Sono ${NAME}, il capitano. Pochi passaggi e conosci il campo.`),
-    s([".menu-btn", ".side .nav"], "Il menu", "Partite, Registro trade, Schedina, Area personale e campionati."),
+    s([".bnav", ".side .nav"], "Il menu", "Partite, Registro trade, Schedina, Area personale e campionati."),
     s(".search", "Cerca", "Due lettere di una squadra o di un campionato e ci sei."),
     s(".refresh", "Aggiorna", "Gli ultimi risultati, subito. In automatico arrivano tre volte al giorno."),
     s(".status-pill", "L'ora dei dati", "Quando sono stati pubblicati i dati che vedi."),

@@ -1,6 +1,6 @@
 # Roadmap · Trading Analytics
 
-Aggiornata al 13 dicembre 2026 (versione 1.20). Ordine = priorità proposta; si cambia in qualsiasi momento.
+Aggiornata al 21 dicembre 2026 (versione 1.21). Ordine = priorità proposta; si cambia in qualsiasi momento.
 
 ## Fatto
 
@@ -33,6 +33,7 @@ Aggiornata al 13 dicembre 2026 (versione 1.20). Ordine = priorità proposta; si 
 | 1.18 | Globo più "wow": luci e ombre col Sole vero, riflesso sul mare, bagliore sui paesi, luci delle città di notte, alone più luminoso; due stili nuovi (Punti, Contorni); prima si sceglie il continente e i suoi paesi si aprono con un'esplosione di luce; lucchetti al neon giallo sul globo per i continenti da sbloccare |
 | 1.19 | Globo come una palla vera: vista in prospettiva (avvicinandosi il bordo resta curvo, non più una lente piatta), inerzia quando lo giri col dito, paesi accesi con contorno luminoso e riempimento leggero, nomi delle nazioni sul globo da vicino, meno puntini luminosi (solo le città più grandi, più tenui di giorno, meno stelle) |
 | 1.20 | Minuti dei gol completi da ESPN (Serie A da 78 a 141 partite su 141, quasi tutti i campionati al 100%), Austria e Belgio, etichette campionato / coppa nazionale / coppa europea e casa/trasferta nella forma, filtro casa/trasferta e controllo partita per partita nei minuti dei gol; coppe nazionali ed europee preparate nel database |
+| 1.21 | Controllo generale: corretti obiettivi, registro, testi sulle quote (lo scarto dal mercato non è più chiamato value), dati e sicurezza; grafica rivista; barra in basso sul telefono, "Vai a…", "Annulla" dopo un esito; mappa dei risultati esatti e calendario mensile; uscita dall'account con cancellazione dei dati dal dispositivo |
 
 ## Prossimi passi
 
@@ -54,11 +55,13 @@ Oggi le quote arrivano da football-data (medie e chiusura, aggiornate a giorni a
 Punteggio e minuto nella lista partite e nella pagina della partita, avviso a ogni gol, e **probabilità in diretta** dal modello (es. "0-0 al 60': Over 2,5 al X%") da confrontare con la quota dell'exchange. Il server interroga la fonte negli orari delle partite e salva lo stato; l'app lo legge (la chiave della fonte resta sul server).
 - **Prova gratuita**: API-Football, piano gratuito (100 richieste al giorno): aggiornamento ogni 10–15 minuti sui campionati preferiti. Per la sola Germania anche OpenLigaDB (gratuito, aggiornato da volontari).
 - **Diretta vera**: API-Football Pro (circa 15–19 $/mese, prezzi da confermare sul sito ufficiale): aggiornamento ogni minuto su tutti i campionati, con gol, marcatori e cartellini. Effetti collaterali utili: risultati pronti a fine partita (oggi 1–3 giorni di ritardo) e chi ha segnato per tutti i campionati.
-- È lo stesso fornitore con licenza commerciale previsto per la vendita (`VENDERE.md`): per un prodotto venduto non costa in più.
+- Prima di vendere va chiesta per iscritto una licenza: l'abbonamento ad API-Football non dà in automatico il diritto di mostrare i dati in un prodotto venduto.
 - Da escludere: copiare i dati da siti come Diretta, Flashscore o Sofascore (vietato dalle loro condizioni e protetto come banca dati).
 - Lavoro stimato: 3–5 giorni per la diretta, 1–2 giorni in più per le probabilità in diretta. Cosa serve da te: registrazione su API-Football e chiave salvata in modo sicuro su Supabase.
 
 ### 2. Scanner delle occasioni
+> **Prima la pagella (3).** La verifica della 1.21 dice che uno scarto alto dal mercato di solito è un errore del modello: uno scanner costruito su quello, oggi, porterebbe fuori strada.
+
 Ogni giorno, le partite in cui modello e quote si discostano oltre una soglia scelta da te, ordinate per differenza. Usa le stesse regole dei "Punti chiave", su tutte le partite.
 
 ### 3. Pagella del modello

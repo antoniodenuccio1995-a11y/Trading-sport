@@ -11,15 +11,16 @@ const pct = (x: number) => `${Math.round(x * 100)}%`;
 const roi = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x * 100).toFixed(1).replace(".", ",")}%`;
 
 function MoveTable({ moves, from, to }: { moves: Move[]; from: string; to: string }) {
+  const strong = moves.some((x) => x.strong); // la colonna delle letture c'è solo se serve
   return (
-    <div class="tw"><table class="t">
-      <thead><tr><th class="l">Esito</th><th>{from}</th><th>{to}</th><th>Quota</th><th title="Variazione della probabilità senza margine">Probabilità</th><th class="l"></th></tr></thead>
+    <div class="tw"><table class="t moves">
+      <thead><tr><th class="l">Esito</th><th>{from}</th><th>{to}</th><th>Quota</th><th title="Variazione della probabilità senza margine">Prob<span class="hide-m">abilità</span><span class="m-only-i">.</span></th>{strong && <th class="l hide-m"></th>}</tr></thead>
       <tbody>{moves.map((x) => (
         <tr key={x.sel} class={x.strong ? "mv-strong" : ""}>
           <td class="l">{MOVE_LABEL[x.sel]}</td><td>{fmtOdd(x.early)}</td><td>{fmtOdd(x.close)}</td>
           <td class={x.dOdd < -0.005 ? "mv-down" : x.dOdd > 0.005 ? "mv-up" : "muted"}>{x.dOdd < -0.005 ? "▼" : x.dOdd > 0.005 ? "▲" : "="} {Math.abs(x.dOdd * 100).toFixed(0)}%</td>
           <td>{pts(x.dP)}</td>
-          <td class="l">{x.strong ? <span class="pill back">{x.dP > 0 ? "il mercato ci crede di più" : "il mercato ci crede di meno"}</span> : null}</td>
+          {strong && <td class="l hide-m">{x.strong ? <span class="pill back">{x.dP > 0 ? "il mercato ci crede di più" : "il mercato ci crede di meno"}</span> : null}</td>}
         </tr>
       ))}</tbody>
     </table></div>

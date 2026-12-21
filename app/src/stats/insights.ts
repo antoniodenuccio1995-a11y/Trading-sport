@@ -3,7 +3,6 @@
 import type { Match } from "../data/types";
 import { h2hSummary } from "./h2h";
 import { halfTeam } from "./halves";
-import { maxLay, minBack } from "./market";
 import { minuteAgg } from "./minutes";
 import { implied, type Forecast } from "./poisson";
 import { teamMatches } from "./team";
@@ -13,7 +12,6 @@ export interface Insight { tone: Tone; text: string }
 
 const P = (x: number) => `${Math.round(x * 100)}%`;
 const Q = (x: number) => x.toFixed(2).replace(".", ",");
-const COMM = 0.05; // commissione Betfair standard, per le soglie di quota
 
 /**
  * Percentuale con la preposizione giusta: pp("nel", 0.45) → "nel 45%", pp("nel", 0.8) → "nell'80%"
@@ -27,13 +25,18 @@ export function pp(prep: "il" | "nel" | "del" | "al", x: number): string {
   return vowel ? `${base}'${n}%` : `${prep} ${n}%`;
 }
 
+/**
+ * Avviso unico quando stima e mercato sono lontani. Verificato due volte sui risultati veri delle stagioni 2024/25 e 2025/26
+ * (circa 4.600 segnalazioni, quote di chiusura): gli esiti sono stati vicini al mercato e non alla stima, quindi uno scarto
+ * non è un vantaggio e l'app non lo chiama value (vedi docs/ARCHITETTURA_v1.md, v1.21).
+ */
+export const GAP_NOTE = "Scarto ampio non vuol dire value: nelle ultime due stagioni, in casi così, i risultati hanno dato ragione al mercato.";
+
 /** Confronto modello/mercato su una selezione: differenza di almeno 5 punti percentuali. */
 function compare(label: string, model: number, market: number, odd: number | null): Insight | null {
   const d = model - market;
   if (Math.abs(d) < 0.05) return null;
-  const head = `${label}: stima ${P(model)}, mercato ${P(market)}${odd ? ` (quota media ${Q(odd)})` : ""}.`;
-  if (d > 0) return { tone: "value", text: `${head} Back con value da quota ${Q(minBack(model, COMM))} in su.` };
-  return { tone: "value", text: `${head} Lay con value fino a quota ${Q(maxLay(model, COMM))}.` };
+  return { tone: "info", text: `${label}: stima ${P(model)}, mercato ${P(market)}${odd ? ` (quota media ${Q(odd)})` : ""}. Scarto ${d > 0 ? "+" : "−"}${Math.round(Math.abs(d) * 100)} punti.` };
 }
 
 const pointsLast = (list: Match[], team: number) =>
@@ -51,13 +54,14 @@ export function matchInsights(m: Match, fc: Forecast | null, league: Match[], na
   if (imp) {
     const c = [compare(`1 (${names.h})`, fc.home, imp.home, m.oh), compare("X (pareggio)", fc.draw, imp.draw, m.od), compare(`2 (${names.a})`, fc.away, imp.away, m.oa)].filter(Boolean) as Insight[];
     out.push(...c);
-    if (!c.length) out.push({ tone: "info", text: "1X2: stima e mercato allineati, scarti sotto i 5 punti. Nessun value." });
+    if (!c.length) out.push({ tone: "info", text: "1X2: stima e mercato allineati, scarti sotto i 5 punti." });
   }
   if (m.oo && m.ou) {
     const s = 1 / m.oo + 1 / m.ou, pOver = 1 / m.oo / s;
     const c = compare("Over 2,5", fc.o25, pOver, m.oo) ?? compare("Under 2,5", 1 - fc.o25, 1 - pOver, m.ou);
     if (c) out.push(c);
   }
+  if (out.some((x) => x.text.includes("Scarto "))) out.push({ tone: "warn", text: GAP_NOTE });
   if (!imp && !(m.oo && m.ou)) out.push({ tone: "info", text: "Quote non ancora disponibili. Per il confronto scrivi quelle di Betfair o Betflag qui sotto." });
 
   // 2) primo e secondo tempo

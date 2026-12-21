@@ -64,7 +64,7 @@ function Amount({ label, value, onChange }: { label: string; value?: GoalAmt; on
   return (
     <label>{label}
       <span class="row amt-row">
-        <DecimalInput class="input" placeholder="—" value={value?.v ?? null} onValue={(x) => onChange(x && x > 0 ? { v: x, unit } : undefined)} />
+        <DecimalInput class="input" placeholder="—" money={unit === "eur"} value={value?.v ?? null} onValue={(x) => onChange(x && x > 0 ? { v: x, unit } : undefined)} />
         <Seg<"pct" | "eur"> label="Unità" value={unit} onChange={(u) => { setUnit(u); if (value) onChange({ ...value, unit: u }); }} options={[["pct", "%"], ["eur", "€"]]} />
       </span>
     </label>
@@ -73,10 +73,10 @@ function Amount({ label, value, onChange }: { label: string; value?: GoalAmt; on
 
 function GoalsForm({ value, onSave, onCancel }: { value: Goals; onSave: (g: Goals) => Promise<void>; onCancel: () => void }) {
   const [g, setG] = useState<Goals>(value);
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(false), [err, setErr] = useState("");
   const set = (p: Partial<Goals>) => setG({ ...g, ...p });
   const num = (k: "balance" | "maxDD" | "winRate" | "roi" | "clv" | "maxTradesDay", label: string, ph = "—", allowZero = false) => (
-    <label>{label}<DecimalInput class="input" placeholder={ph} value={g[k] ?? null} onValue={(x) => set({ [k]: x === null || (!allowZero && x <= 0) ? undefined : x })} /></label>
+    <label>{label}<DecimalInput class="input" placeholder={ph} money={k === "balance"} value={g[k] ?? null} onValue={(x) => set({ [k]: x === null || (!allowZero && x <= 0) ? undefined : x })} /></label>
   );
   // un importo a 0 (solo unità scelta) non è un obiettivo
   const clean = (x: Goals): Goals => Object.fromEntries(Object.entries(x).filter(([, v]) => v !== undefined && v !== false && !(typeof v === "object" && !(v as GoalAmt).v))) as Goals;
@@ -107,9 +107,13 @@ function GoalsForm({ value, onSave, onCancel }: { value: Goals; onSave: (g: Goal
         <label class="check"><input type="checkbox" checked={!!g.noOverLimit} onChange={(e) => set({ noOverLimit: (e.target as HTMLInputElement).checked || undefined })} /> Mai oltre il limite di perdita giornaliero</label>
       </div>
       <div class="row" style="margin-top:12px">
-        <button type="button" class="btn primary" disabled={busy} onClick={async () => { setBusy(true); await onSave(clean(g)); setBusy(false); }}>Salva obiettivi</button>
+        <button type="button" class="btn primary" disabled={busy} onClick={async () => {
+          setBusy(true); setErr("");
+          try { await onSave(clean(g)); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+        }}>Salva obiettivi</button>
         <button type="button" class="btn" onClick={onCancel}>Annulla</button>
       </div>
+      {err && <p class="form-err" role="alert">Non salvato: {err}</p>}
     </div>
   );
 }

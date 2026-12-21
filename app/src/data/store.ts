@@ -102,8 +102,14 @@ async function fromNetwork() {
   const old = await idbGet<Manifest>("manifest");
   lastCheck = Date.now();
   // niente di nuovo rispetto a quello che è già in memoria: non si ricostruisce nulla
-  if (old && old.generatedAt === man.generatedAt && store.generatedAt === man.generatedAt) { emit({ syncing: false }); return; }
+  if (old && old.generatedAt === man.generatedAt && store.generatedAt === man.generatedAt) { emit({ syncing: false, error: null }); return; }
   const need = [man.ref.path, ...man.seasons.map((s) => s.path)];
+  // il server ha controllato ma i file sono gli stessi: cambia solo l'ora dell'aggiornamento
+  if (old && store.status === "ready" && old.generatedAt === store.generatedAt && [old.ref.path, ...old.seasons.map((s) => s.path)].join() === need.join()) {
+    await idbSet("manifest", man);
+    emit({ syncing: false, error: null, source: "network", generatedAt: man.generatedAt });
+    return;
+  }
   const docs = await Promise.all(need.map(async (p) => (await idbGet(p)) ?? fetchJson(p).then(async (doc) => { await idbSet(p, doc); return doc; })));
   const [ref, ...snaps] = docs as [RefSnapshot, ...SeasonSnapshot[]];
   const t1 = performance.now();
@@ -146,10 +152,13 @@ export function watchFreshness(every = 30 * 60000) {
 // --- utilità di lettura ---
 export const teamName = (id: number) => store.teams.get(id)?.name ?? `#${id}`;
 export const leagueName = (code: string) => store.leagueByCode.get(code)?.name ?? code;
-export const currentSeasonOf = (lg: string) => {
-  const s = store.seasons.filter((x) => store.byLeagueSeason.has(`${lg}|${x}`));
-  return s[s.length - 1] ?? store.seasons[store.seasons.length - 1];
-};
+/** Stagione da mostrare: l'ultima già cominciata (d'estate il calendario nuovo non svuota la classifica). */
+export function seasonFor(st: Pick<Store, "seasons" | "byLeagueSeason">, lg: string): string {
+  const all = st.seasons.filter((x) => st.byLeagueSeason.has(`${lg}|${x}`));
+  const begun = all.filter((x) => st.byLeagueSeason.get(`${lg}|${x}`)!.some((m) => m.fh !== null));
+  return begun[begun.length - 1] ?? all[all.length - 1] ?? st.seasons[st.seasons.length - 1];
+}
+export const currentSeasonOf = (lg: string) => seasonFor(store, lg);
 export const matchById = (id: number) => store.byId.get(id);
 
 /**
@@ -160,22 +169,24 @@ export async function requestServerRefresh(onStatus: (msg: string) => void): Pro
   const { SUPABASE_URL, SUPABASE_KEY } = await import("../config");
   const before = store.generatedAt;
   onStatus("Richiesta inviata: scarico i risultati da tutte le fonti…");
-  let started = true, wait = 0;
+  let started = true, wait = 0, online = true;
   try {
     const res = await fetch(`${SUPABASE_URL}/rest/v1/rpc/ta_request_refresh`, {
       method: "POST", headers: { apikey: SUPABASE_KEY, "content-type": "application/json" }, body: "{}",
     });
     const j = await res.json();
     started = !!j.ok; wait = j.wait_seconds ?? 0;
-  } catch { started = false; }
+  } catch { started = false; online = false; }
   if (!started && wait) onStatus(`Aggiornamento già fatto da poco: controllo se ci sono dati nuovi (prossimo tra ${Math.ceil(wait / 60)} min).`);
   for (let i = 0; i < (started ? 12 : 1); i++) {
     if (started) await new Promise((r) => setTimeout(r, 10000));
     try {
       const man = await fetchJson<Manifest>("v1/manifest.json", true);
+      online = true;
       if (man.generatedAt !== before) { await fromNetwork(); onStatus("Dati aggiornati."); return; }
-    } catch { /* riprova */ }
+    } catch { online = false; emit({ syncing: false }); /* riprova */ }
     if (started) onStatus(`Aggiornamento in corso… (${(i + 1) * 10} s)`);
   }
+  if (!online) { onStatus("Aggiornamento non riuscito: controlla la connessione e riprova."); return; }
   onStatus(started ? "Nessuna novità: i dati erano già aggiornati." : "Dati già aggiornati.");
 }

@@ -4,8 +4,10 @@ import { byWeekday, capital, dailyRows, discipline, periods, todayStatus, type D
 import { dayToIso, todayDay } from "../../data/dates";
 import { getStore } from "../../data/store";
 import { DEFAULT_SETTINGS, enrich, loadTrades, saveGoals, saveSettings, type Goals, type Trade, type TradeSettings } from "../../data/trades";
+import { MonthCalendar } from "./MonthCalendar";
 import { GoalsCard } from "./Goals";
 import { BalanceForm } from "../components/BalanceForm";
+import { useOnReturn } from "../components/session";
 import { useChartWidth } from "../components/charts";
 import { Card, Pager, Seg, usePaged, usePref } from "../components/common";
 import { href } from "../router";
@@ -26,14 +28,17 @@ export function ControlRoom() {
   const [set, setSet] = useState<TradeSettings>(DEFAULT_SETTINGS);
   const [goals, setGoals] = useState<Goals>({});
   const [err, setErr] = useState("");
-  useEffect(() => { loadTrades().then((r) => { setTrades(r.trades.map(enrich)); setSet(r.settings); setGoals(r.goals); }).catch((e) => setErr((e as Error).message)); }, []);
+  const load = () => loadTrades().then((r) => { setTrades(r.trades.map(enrich)); setSet(r.settings); setGoals(r.goals); setErr(""); });
+  useEffect(() => { load().catch((e) => setErr((e as Error).message)); }, []);
+  // tornando sull'app si rileggono i trade registrati da un altro dispositivo (se la rete manca restano quelli visti)
+  useOnReturn(() => { load().catch(() => {}); });
   useEffect(() => { if (trades) publishTrades(trades, set); }, [trades, set]);
   if (err) return <div class="banner err">{err}</div>;
   if (trades === null) return <Card title="Control room"><p class="muted">Caricamento del registro…</p></Card>;
   const real = trades.filter((t) => !t.sim);
   if (!real.length) return <Card title="Control room"><p class="muted" style="margin:0">Andamento e disciplina compaiono con i primi trade nel <a href="#/registro">registro</a>.</p></Card>;
-  const save = async (v: TradeSettings) => { try { await saveSettings(v); setSet(v); } catch (e) { setErr((e as Error).message); } };
-  const saveG = async (g: Goals) => { try { await saveGoals(g); setGoals(g); } catch (e) { setErr((e as Error).message); } };
+  const save = async (v: TradeSettings) => { await saveSettings(v); setSet(v); }; // se fallisce, il modulo resta aperto con l'errore
+  const saveG = async (g: Goals) => { await saveGoals(g); setGoals(g); };
   return <Room list={real} set={set} onSettings={save} goals={goals} onGoals={saveG} />;
 }
 
@@ -66,9 +71,9 @@ function Room({ list, set, onSettings, goals, onGoals }: {
         <div class={`light ${td.light}`} role="status"><i aria-hidden="true" /><div><b>{light[0]}</b><span>{light[1]}</span></div></div>
         <div class="tiles" style="margin-top:12px">
           <div class="tile"><b class={td.pl > 0 ? "pos" : td.pl < 0 ? "neg" : ""}>{eur(td.pl)}</b><span>risultato di oggi</span></div>
-          <div class="tile"><b>{td.n}</b><span>trade oggi{td.open ? ` (${td.open} aperti)` : ""}</span></div>
-          <div class="tile"><b>{money(td.left)}</b><span>perdita ancora possibile (limite {money(td.limit)}, {set.dl}%)</span></div>
-          <div class="tile"><b>{money((cap.now * set.pct) / 100)}</b><span>stake consigliato ({set.pct}% del saldo attuale)</span></div>
+          <div class="tile"><b>{td.n}</b><span>trade oggi{td.open ? ` (${td.open} ${td.open === 1 ? "aperto" : "aperti"})` : ""}</span></div>
+          <div class="tile"><b>{money(td.left)}</b><span>margine prima del limite di oggi (limite {money(td.limit)}, {set.dl}%)</span></div>
+          <div class="tile"><b>{money((cap.now * set.pct) / 100)}</b><span>stake secondo la tua regola ({set.pct}% del saldo attuale)</span></div>
           <button type="button" class="tile accent tile-btn" onClick={() => { setEditBal(true); setTimeout(() => document.getElementById("cr-balance")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50); }} title="Cambia il saldo di partenza">
             <b>{money(cap.now)}</b><span>saldo attuale · <u>modifica</u></span></button>
         </div>
@@ -94,12 +99,14 @@ function Room({ list, set, onSettings, goals, onGoals }: {
         </> : <p class="muted">Nessun trade chiuso in questo periodo.</p>}
       </Card>
 
+      <MonthCalendar days={days} today={today} />
+
       <DaysTable days={[...shown].reverse()} />
 
       <Card title="Disciplina" tour="discipline">
         <div class="tiles">
-          <DisTile t={dis.afterLoss} label="trade aperti subito dopo una perdita (stesso giorno)" />
-          <DisTile t={dis.afterLossUp} label="di questi con rischio più alto del trade precedente" />
+          <DisTile neutral t={dis.afterLoss} label="trade aperti subito dopo una perdita (stesso giorno)" />
+          <DisTile neutral t={dis.afterLossUp} label="di questi con rischio più alto del trade precedente" />
           <DisTile t={dis.others} label="tutti gli altri trade" />
           <div class="tile"><b class={dis.overLimitDays ? "neg" : "pos"}>{dis.overLimitDays}</b><span>giorni oltre il limite di perdita{dis.overLimitDays ? ` (${eur(dis.overLimitPL)} in totale)` : ""}</span></div>
           <div class="tile"><b>{dis.busyDays}</b><span>giorni con {dis.busyFrom} o più trade{dis.busyDays ? ` (${eur(dis.busyPL)}; gli altri giorni ${eur(dis.calmPL)})` : ""}</span></div>
@@ -141,9 +148,10 @@ function Room({ list, set, onSettings, goals, onGoals }: {
   );
 }
 
-function DisTile({ t, label }: { t: Tally; label: string }) {
+/** neutral: trade che la disciplina sconsiglia. Un risultato positivo non va premiato con il verde: si legge il rendimento. */
+function DisTile({ t, label, neutral }: { t: Tally; label: string; neutral?: boolean }) {
   return (
-    <div class="tile"><b class={t.closed ? (t.pl >= 0 ? "pos" : "neg") : ""}>{t.closed ? eur(t.pl) : "—"}</b>
+    <div class="tile"><b class={t.closed && !neutral ? (t.pl >= 0 ? "pos" : "neg") : ""}>{t.closed ? eur(t.pl) : "—"}</b>
       <span>{t.closed} {label}{t.closed ? ` · vinti ${pct(t.won, t.closed)}${t.risk ? ` · rendimento ${pc1((100 * t.pl) / t.risk)}` : ""}` : ""}</span></div>
   );
 }
@@ -151,9 +159,11 @@ function DisTile({ t, label }: { t: Tally; label: string }) {
 /** Barre del risultato di ogni giorno di trading (verde in attivo, rosso in perdita). */
 function DailyChart({ days }: { days: DayRow[] }) {
   const [box, W] = useChartWidth(1200);
-  const H = 180, m = { l: 54, r: 8, t: 10, b: 22 }, iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const H = 190, m = { l: 54, r: 8, t: 20, b: 36 }, iw = W - m.l - m.r, ih = H - m.t - m.b;
   const hi = Math.max(0, ...days.map((d) => d.pl)), lo = Math.min(0, ...days.map((d) => d.pl)), span = hi - lo || 1;
   const Y = (v: number) => m.t + ((hi - v) / span) * ih, bw = iw / days.length;
+  const w = Math.min(56, Math.max(1.5, bw * 0.7)), cx = (i: number) => m.l + i * bw + bw / 2; // pochi giorni: barre non larghissime
+  const dayMonth = (d: string) => dmy(d).slice(0, 5);
   return (
     <div ref={box} class="chart-box">
       <svg class="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`Risultato per giorno, ${days.length} giorni`}>
@@ -161,15 +171,18 @@ function DailyChart({ days }: { days: DayRow[] }) {
         <line x1={m.l} x2={W - m.r} y1={Y(0)} y2={Y(0)} class="axis" />
         {days.map((d, i) => (
           <a key={d.d} href={href(["registro"], { giorno: d.d })}>
-            <rect x={m.l + i * bw + bw * 0.15} width={Math.max(1.5, bw * 0.7)} y={Math.min(Y(d.pl), Y(0))} height={Math.max(1, Math.abs(Y(d.pl) - Y(0)))} rx={Math.min(3, bw * 0.2)} class={`day-bar ${d.pl >= 0 ? "up" : "down"}${d.overLimit ? " over" : ""}`}>
+            <rect x={cx(i) - w / 2} width={w} y={Math.min(Y(d.pl), Y(0))} height={Math.max(1, Math.abs(Y(d.pl) - Y(0)))} rx={1} class={`day-bar ${d.pl >= 0 ? "up" : "down"}${d.overLimit ? " over" : ""}`}>
               <title>{`${dmy(d.d)}: ${eur(d.pl)} · ${d.n} trade${d.overLimit ? " · oltre il limite" : ""}`}</title>
             </rect>
+            {bw >= 60 && <text x={cx(i)} y={d.pl >= 0 ? Y(d.pl) - 5 : Y(d.pl) + 13} text-anchor="middle" class="val">{eur(d.pl)}</text>}
           </a>
         ))}
-        <text x={m.l} y={H - 5} class="tick">{dmy(days[0].d)}</text>
-        <text x={W - m.r} y={H - 5} text-anchor="end" class="tick">{dmy(days[days.length - 1].d)}</text>
+        {bw >= 40 ? days.map((d, i) => <text key={d.d} x={cx(i)} y={H - 5} text-anchor="middle" class="tick">{dayMonth(d.d)}</text>) : <>
+          <text x={m.l} y={H - 5} class="tick">{dmy(days[0].d)}</text>
+          <text x={W - m.r} y={H - 5} text-anchor="end" class="tick">{dmy(days[days.length - 1].d)}</text>
+        </>}
       </svg>
-      <p class="note" style="margin:4px 0 0">Tocca una barra per vedere i trade di quel giorno. Bordo scuro = giorno oltre il limite di perdita.</p>
+      <p class="note" style="margin:4px 0 0">Tocca una barra per vedere i trade di quel giorno. Bordo evidenziato = giorno oltre il limite di perdita.</p>
     </div>
   );
 }

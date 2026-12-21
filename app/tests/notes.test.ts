@@ -34,7 +34,7 @@ describe("parere del capitano · partite del giorno", () => {
     const fcs = new Map([[a.id, fc({ home: impA.home + 0.12, draw: impA.draw - 0.06, away: impA.away - 0.06 })], [b.id, fc({ home: 0.36, draw: 0.31, away: 0.33 })]]);
     const notes = homeNotes([a, b], "oggi", () => [...L, a, b], (m) => fcs.get(m.id) ?? null, name);
     expect(notes[0].text).toBe("Oggi in campo 2 partite.");
-    expect(notes[1].text).toBe(`Lo scarto più ampio tra stima e mercato: Alfa–Beta, 1 (Alfa). Stima ${Math.round((impA.home + 0.12) * 100)}%, mercato ${Math.round(impA.home * 100)}%.`);
+    expect(notes[1].text).toBe(`Lo scarto più ampio tra stima e mercato: Alfa–Beta, 1 (Alfa). Stima ${Math.round((impA.home + 0.12) * 100)}%, mercato ${Math.round(impA.home * 100)}%. In casi così ha avuto ragione il mercato.`);
     expect(notes[2].text).toContain("Alfa–Beta, Over 2,5 nel 70%");
   });
   it("giorno senza partite", () => {

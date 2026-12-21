@@ -40,6 +40,8 @@ export function pyramid(s: Pick<Store, "leagues" | "seasons" | "byLeagueSeason" 
           return r ? { season, lg: b.lg, tier: b.tier, rank: r.rank, size, y: b.from - 1 + r.rank, pts: r.pts, p: r.p, move }
             : { season, lg: b.lg, tier: b.tier, rank: null, size, y: null, move };
         }
+        // stagione senza ancora partite in nessun campionato del paese: non si sa nulla, non è una retrocessione
+        if (!bands.some((b) => s.byLeagueSeason.get(`${b.lg}|${season}`)?.length)) return { season, lg: null, tier: null, rank: null, size: null, y: null, move: null };
         // fuori dalle categorie in archivio (categoria inferiore, o campionato non seguito)
         const move = prevTier !== null && prevTier !== 99 ? "down" : null;
         if (prevTier !== null) prevTier = 99;

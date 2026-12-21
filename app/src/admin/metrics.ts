@@ -135,8 +135,8 @@ export function planMix(data: CreatorData, d: string): PlanRow[] {
 }
 
 export interface ChannelRow { channel: Channel; joined: number; paying: number; conv: number | null }
-/** Iscritti per canale in un periodo e quanti di loro pagano (primo pagamento entro il giorno `to`). */
-export function channels(data: CreatorData, from: string, to: string): ChannelRow[] {
+/** Iscritti per canale in un periodo e quanti di loro pagano (primo pagamento entro il giorno `paidBy`). */
+export function channels(data: CreatorData, from: string, to: string, paidBy = to): ChannelRow[] {
   const byCust = new Map<string, Sub[]>();
   for (const s of data.subs) (byCust.get(s.customer) ?? byCust.set(s.customer, []).get(s.customer)!).push(s);
   const rows = new Map<Channel, ChannelRow>();
@@ -144,14 +144,14 @@ export function channels(data: CreatorData, from: string, to: string): ChannelRo
     if (c.joined < from || c.joined > to) continue;
     const r = rows.get(c.channel) ?? rows.set(c.channel, { channel: c.channel, joined: 0, paying: 0, conv: null }).get(c.channel)!;
     r.joined++;
-    if ((byCust.get(c.id) ?? []).some((s) => everPaid(s) && s.paidFrom! <= to)) r.paying++;
+    if ((byCust.get(c.id) ?? []).some((s) => everPaid(s) && s.paidFrom! <= paidBy)) r.paying++;
   }
   return [...rows.values()].map((r) => ({ ...r, conv: r.joined ? r.paying / r.joined : null })).sort((a, b) => b.paying - a.paying || b.joined - a.joined);
 }
 
 /** Da gratuito a pagante: iscritti da 14 a 103 giorni prima (90 giorni, almeno due settimane per provare). */
 export function freeToPaid(data: CreatorData, d: string): { joined: number; paying: number; rate: number | null } {
-  const rows = channels(data, addDays(d, -103), addDays(d, -14));
+  const rows = channels(data, addDays(d, -103), addDays(d, -14), d);
   const joined = rows.reduce((a, r) => a + r.joined, 0), paying = rows.reduce((a, r) => a + r.paying, 0);
   return { joined, paying, rate: joined ? paying / joined : null };
 }

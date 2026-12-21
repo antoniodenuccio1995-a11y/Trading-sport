@@ -29,6 +29,7 @@ export const SECTIONS: SectionDef[] = [
   d("partita", "panoramica", "partita.profili", "Profilo delle squadre"),
   d("partita", "panoramica", "partita.movimenti", "Movimenti di quota"),
   d("partita", "panoramica", "partita.poisson", "Probabilità stimate"),
+  d("partita", "panoramica", "partita.risultati", "Mappa dei risultati esatti"),
   d("partita", "panoramica", "partita.quote", "Quote dalle fonti"),
   d("partita", "panoramica", "partita.tuttimercati", "Tutti i mercati (doppia chance, multigol, tempi…)"),
   d("partita", "panoramica", "partita.mercato", "Confronta con il mercato"),
@@ -167,6 +168,12 @@ async function pushRemote() {
       { user_id: session.user.id, kind: "settings", key: "layout", value: state, updated_at: new Date().toISOString() },
       { onConflict: "user_id,kind,key" });
   } catch { /* resta salvato nel browser */ }
+}
+/** All'uscita: la scelta resta su questo dispositivo ma non passa all'account di chi entra dopo. */
+export function forgetAccountLayout() {
+  if (timer) { clearTimeout(timer); timer = null; }
+  pulled = false;
+  apply({ ...state, t: 0 }, false);
 }
 let pulled = false;
 function pullOnce() {

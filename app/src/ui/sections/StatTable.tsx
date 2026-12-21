@@ -11,7 +11,7 @@ function Delta({ v, r, m, refName }: { v: number | null; r: number | null; m: Me
   if (v === null || r === null) return null;
   const d = v - r, isNum = m.unit === "num";
   if (Math.abs(d) < (isNum ? 0.05 : 1)) return <span class="delta">=</span>;
-  const txt = `${d > 0 ? "▲" : "▼"}${isNum ? Math.abs(d).toFixed(2) : Math.round(Math.abs(d))}`;
+  const txt = `${d > 0 ? "▲" : "▼"}${isNum ? Math.abs(d).toFixed(2).replace(".", ",") : Math.round(Math.abs(d))}`;
   return <span class="delta" title={`${d > 0 ? "Sopra" : "Sotto"} ${refName} (${fmtMetric(m, r)})`}>{txt}</span>;
 }
 

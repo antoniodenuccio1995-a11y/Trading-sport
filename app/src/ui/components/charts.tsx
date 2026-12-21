@@ -1,6 +1,6 @@
 // Grafici SVG leggeri: seguono i colori del tema (variabili CSS) e si adattano alla larghezza.
 import type { ComponentChildren } from "preact";
-import { useLayoutEffect, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useState } from "preact/hooks";
 import type { Zone } from "../../stats/zones";
 
 /**
@@ -31,7 +31,7 @@ export function RankChart({ x, series, max, zones = [], height = 260, label }: {
   x: string[]; series: Series[]; max: number; zones?: Zone[]; height?: number; label: string;
 }) {
   const [box, W] = useChartWidth();
-  const H = height, m = { l: 34, r: 30, t: 12, b: 26 };
+  const H = height, m = { l: 38, r: 30, t: 12, b: 26 };
   const iw = W - m.l - m.r, ih = H - m.t - m.b, top = Math.max(2, max);
   const X = (i: number) => m.l + (x.length <= 1 ? iw / 2 : (iw * i) / (x.length - 1));
   const Y = (r: number) => m.t + ((r - 1) / (top - 1)) * ih;
@@ -46,6 +46,11 @@ export function RankChart({ x, series, max, zones = [], height = 260, label }: {
   const nx = Math.min(W < 480 ? 4 : 6, x.length);
   for (let k = 0; k < nx; k++) xt.add(Math.round((k * (x.length - 1)) / Math.max(1, nx - 1)));
   const band = ih / (top - 1);
+  // posizione finale di ogni squadra: numeri sempre staccati anche con squadre vicine in classifica
+  const ends = series.map((s, k) => ({ k, v: [...s.values].reverse().find((v) => v !== null) ?? null })).filter((e) => e.v !== null)
+    .map((e) => ({ k: e.k, y: Y(e.v!) + 4 })).sort((a, b) => a.y - b.y);
+  ends.forEach((e, i) => { if (i && e.y - ends[i - 1].y < 13) e.y = ends[i - 1].y + 13; });
+  const endY = new Map(ends.map((e) => [e.k, e.y]));
   return (
     <div ref={box} class="chart-box">
     <svg class="chart" viewBox={`0 0 ${W} ${H}`} role="img" aria-label={label}>
@@ -54,7 +59,7 @@ export function RankChart({ x, series, max, zones = [], height = 260, label }: {
         return (
           <g key={`${z.label}${z.from}`} class={`zone z-${z.tone}`}>
             <rect x={m.l} width={iw} y={y0} height={Math.max(2, y1 - y0)} class="zone-band"><title>{`${z.label}: ${z.from}°–${z.to}°`}</title></rect>
-            <rect x={m.l - 30} width={5} y={y0 + 1} height={Math.max(2, y1 - y0 - 2)} rx={2} class="zone-strip"><title>{z.label}</title></rect>
+            <rect x={m.l - 36} width={5} y={y0 + 1} height={Math.max(2, y1 - y0 - 2)} rx={2} class="zone-strip"><title>{z.label}</title></rect>
           </g>
         );
       })}
@@ -65,7 +70,7 @@ export function RankChart({ x, series, max, zones = [], height = 260, label }: {
         </g>
       ))}
       {[...xt].map((i) => <text key={i} x={X(i)} y={H - 8} text-anchor="middle" class="tick">{x[i]}</text>)}
-      {series.map((s) => {
+      {series.map((s, k0) => {
         const pts = s.values.map((v, i) => (v === null ? null : [X(i), Y(v)] as const));
         const segs: string[] = [];
         let cur: string[] = [];
@@ -80,7 +85,7 @@ export function RankChart({ x, series, max, zones = [], height = 260, label }: {
                 <title>{`${s.name} · ${x[i]} · ${s.values[i]}°${s.info ? ` · ${s.info(i)}` : ""}`}</title>
               </circle>
             ))}
-            {lastI !== undefined && <text x={X(lastI) + 8} y={Y(s.values[lastI]!) + 4} class="end-label">{s.values[lastI]}°</text>}
+            {lastI !== undefined && <text x={X(lastI) + 8} y={endY.get(k0)} class="end-label">{s.values[lastI]}°</text>}
           </g>
         );
       })}
@@ -186,4 +191,36 @@ export function Donut({ parts, center, sub, label }: { parts: { label: string; v
       </div>
     </div>
   );
+}
+
+/**
+ * Valori al tocco per tutti i grafici (sul telefono i <title> dell'SVG non si vedono): si tocca il grafico e
+ * compare il valore del punto o della barra più vicina. Una sola istanza, montata in App.
+ */
+export function ChartTips() {
+  const [tip, setTip] = useState<{ x: number; y: number; text: string } | null>(null);
+  useEffect(() => {
+    const close = () => setTip(null);
+    const tap = (e: MouseEvent) => {
+      const el = e.target as Element | null, svg = el?.closest?.("svg.chart, .donut svg, svg.mbars");
+      if (!svg || el!.closest("a")) return close();
+      let best: { d: number; r: DOMRect; text: string } | null = null;
+      for (const t of svg.querySelectorAll("title")) {
+        const shape = t.parentElement ?? (t.parentNode as Element | null);
+        if (!shape || shape.classList.contains("zone-band") || shape.classList.contains("zone-strip")) continue;
+        const r = shape.getBoundingClientRect();
+        const dx = Math.max(r.left - e.clientX, 0, e.clientX - r.right), dy = Math.max(r.top - e.clientY, 0, e.clientY - r.bottom);
+        const d = dx + dy * 0.5;
+        if (dx <= 24 && dy <= 60 && (!best || d < best.d)) best = { d, r, text: t.textContent ?? "" };
+      }
+      if (!best) return close();
+      const half = Math.min(130, innerWidth / 2 - 8);
+      setTip({ x: Math.max(half + 8, Math.min(innerWidth - half - 8, best.r.left + best.r.width / 2)), y: Math.max(64, best.r.top - 8), text: best.text });
+    };
+    addEventListener("click", tap);
+    addEventListener("scroll", close, { passive: true });
+    addEventListener("hashchange", close);
+    return () => { removeEventListener("click", tap); removeEventListener("scroll", close); removeEventListener("hashchange", close); };
+  }, []);
+  return tip ? <div class="chart-tip" role="status" style={`left:${tip.x}px;top:${tip.y}px`}>{tip.text}</div> : null;
 }

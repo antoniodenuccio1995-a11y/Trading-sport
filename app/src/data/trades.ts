@@ -1,6 +1,6 @@
 // Registro trade: dati nel tuo account Supabase (servono l'accesso e le regole RLS).
 import { getStore, leagueName, teamName } from "./store";
-import { getSession, supa, tradePL, type Trade } from "./personal";
+import { getSession, loadPersonal, supa, tradePL, type Trade } from "./personal";
 import { played, type Match } from "./types";
 
 export type { Trade };
@@ -23,7 +23,7 @@ export const marketLabel = (key?: string, fallback = "") => MARKETS.find((m) => 
 export function selectionWon(key: string, m: Match): boolean | null {
   if (!played(m)) return null;
   const h = m.fh!, a = m.fa!, t = h + a;
-  const ht = m.hh !== null && m.ha !== null ? m.hh + m.ha : null;
+  const ht = m.hh !== null && m.ha !== null && m.hh <= h && m.ha <= a ? m.hh + m.ha : null;
   const t2 = ht === null ? null : t - ht;
   switch (key) {
     case "1": return h > a; case "X": return h === a; case "2": return a > h;
@@ -64,6 +64,8 @@ export function guessMarket(label: string): string | undefined {
     const k = `${ou[1] === "over" ? "o" : "u"}${ou[2].replace(".", "")}${half}`;
     return MARKETS.some((m) => m.key === k) ? k : undefined;
   }
+  // mercati che il registro non gestisce: meglio nessun collegamento che uno sbagliato
+  if (half || /handicap|doppia chance|\b(1x|x2|12)\b|\b\d+\s*[-–:]\s*\d+\b/.test(s)) return undefined;
   if (/no ?go(a)?l|\bng\b/.test(s)) return "ng";
   if (/entrambe|\bgg\b|\bgoal\b|\bgol\b/.test(s)) return "gg";
   if (/vittoria casa|^1\b|casa/.test(s)) return "1";
@@ -181,18 +183,37 @@ async function uid() {
   return s.user.id;
 }
 export async function loadTrades(): Promise<{ trades: Trade[]; settings: TradeSettings; goals: Goals }> {
-  const sb = await supa();
   await uid();
-  const { data, error } = await sb.from("ta_user_data").select("kind,key,value").in("kind", ["trade", "settings"]);
-  if (error) throw new Error(error.message);
-  const trades = (data ?? []).filter((r) => r.kind === "trade").map((r) => r.value as Trade);
-  const set = (data ?? []).find((r) => r.kind === "settings" && r.key === "tradeset")?.value as Partial<TradeSettings> | undefined;
-  const goals = (data ?? []).find((r) => r.kind === "settings" && r.key === "goals")?.value as Goals | undefined;
+  // a pagine: il server ne manda al massimo 1000 per volta e gli altri sparirebbero senza avviso
+  const [rows, data] = await Promise.all([loadPersonal("trade"), loadPersonal("settings")]);
+  const trades = rows.map((r) => r.value as Trade);
+  const set = data.find((r) => r.key === "tradeset")?.value as Partial<TradeSettings> | undefined;
+  const goals = data.find((r) => r.key === "goals")?.value as Goals | undefined;
   return { trades, settings: { ...DEFAULT_SETTINGS, ...(set ?? {}) }, goals: goals ?? {} };
 }
-export async function saveTrade(t: Trade) {
+/** Il trade è stato cambiato o eliminato su un altro dispositivo dopo che l'hai aperto qui. */
+export class TradeConflict extends Error {}
+/** Versioni scritte da questo dispositivo: ritrovarle sul server non è un conflitto (rete lenta, risposta persa). */
+const mine = new Map<number, Set<number>>();
+const queue = new Map<number, Promise<unknown>>();
+/** I salvataggi dello stesso trade vanno uno alla volta, nell'ordine in cui sono stati chiesti. */
+export function saveTrade(t: Trade): Promise<Trade> {
+  const run = (queue.get(t.id) ?? Promise.resolve()).catch(() => {}).then(() => writeTrade(t));
+  queue.set(t.id, run);
+  return run;
+}
+/** Messaggio comprensibile quando manca la rete. */
+export const netError = (msg: string) => (/failed to fetch|networkerror|load failed/i.test(msg) ? "rete assente o troppo lenta, riprova." : /[.!?]$/.test(msg) ? msg : `${msg}.`);
+/** t = versione da salvare: `upd` è quello letto, così una copia vecchia non cancella una modifica fatta altrove. */
+async function writeTrade(t: Trade): Promise<Trade> {
   const sb = await supa(), user = await uid();
-  const v = { ...t, upd: Date.now() };
+  const cur = await sb.from("ta_user_data").select("key,value").eq("kind", "trade").eq("key", String(t.id));
+  if (cur.error) throw new Error(cur.error.message);
+  const old = (cur.data ?? []).find((r) => r.key === String(t.id))?.value as Trade | undefined;
+  if (old && old.upd !== t.upd && !mine.get(t.id)?.has(old.upd ?? 0)) throw new TradeConflict("Questo trade è stato modificato da un altro dispositivo. Non l'ho sovrascritto: ora vedi la versione aggiornata nell'elenco.");
+  if (!old && t.upd) throw new TradeConflict("Questo trade è stato eliminato da un altro dispositivo: non l'ho ricreato.");
+  const v = { ...t, upd: Math.max(Date.now(), (old?.upd ?? 0) + 1) };
+  (mine.get(t.id) ?? mine.set(t.id, new Set()).get(t.id)!).add(v.upd);
   const { error } = await sb.from("ta_user_data").upsert({ user_id: user, kind: "trade", key: String(t.id), value: v, updated_at: new Date().toISOString() }, { onConflict: "user_id,kind,key" });
   if (error) throw new Error(error.message);
   return v;
@@ -229,9 +250,16 @@ export function fullOutcomes(t: Trade): { win: number; loss: number } {
   return { win: tradePL({ ...t, res: "won" }) ?? 0, loss: tradePL({ ...t, res: "lost" }) ?? 0 };
 }
 
+/** Numeri con la virgola, come li legge Excel in italiano. */
+const dec = (x: unknown) => String(x ?? "").replace(".", ",");
+
 export function tradesCsv(list: Trade[]): string {
   const head = ["data", "campionato", "partita", "mercato", "lato", "quota", "stake", "commissione_pct", "esito", "pl_netto", "quota_chiusura", "clv_pct", "simulato", "strategia", "note"];
-  const q = (x: unknown) => `"${String(x ?? "").replace(/"/g, '""')}"`;
-  const rows = list.map((t) => [t.d, t.lg, t.m, t.mk, t.side, t.q, t.s, t.comm, RES_LABEL[t.res] ?? t.res, tradePL(t)?.toFixed(2) ?? "", t.cl ?? "", clv(t) === null ? "" : (clv(t)! * 100).toFixed(1), t.sim ? "sì" : "", t.st ?? "", t.n ?? ""]);
+  // un testo che inizia con = + - @ in Excel diventerebbe una formula: l'apostrofo lo lascia testo
+  const q = (x: unknown) => {
+    const s = String(x ?? ""), formula = /^\s*[=+\-@]/.test(s) && !/^-?\d+([.,]\d+)?$/.test(s);
+    return `"${(formula ? "'" + s : s).replace(/"/g, '""')}"`;
+  };
+  const rows = list.map((t) => [t.d, t.lg, t.m, t.mk, t.side, dec(t.q), dec(t.s), dec(t.comm), RES_LABEL[t.res] ?? t.res, dec(tradePL(t)?.toFixed(2)), dec(t.cl), clv(t) === null ? "" : dec((clv(t)! * 100).toFixed(1)), t.sim ? "sì" : "", t.st ?? "", t.n ?? ""]);
   return [head, ...rows].map((r) => r.map(q).join(";")).join("\r\n");
 }

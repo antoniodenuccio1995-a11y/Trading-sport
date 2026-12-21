@@ -56,7 +56,7 @@ export function HalfCard({ title, sub, g, bench, color, cid }: { title: string; 
 function HtFt({ g }: { g: HalfAgg }) {
   const R = ["V", "N", "P"] as const, L = { V: "In vantaggio", N: "In parità", P: "In svantaggio" };
   return (
-    <details style="margin-top:10px">
+    <details class="htft-box">
       <summary class="muted">Dall'intervallo al finale (rimonte e vantaggi tenuti)</summary>
       <table class="htft" style="margin-top:8px">
         <thead><tr><th>All'intervallo</th><th>Vince</th><th>Pareggia</th><th>Perde</th><th>Gare</th></tr></thead>
@@ -95,7 +95,7 @@ export function MatchHalves({ m, leagueAll, model }: { m: Match; leagueAll: Matc
         <HalfCard title={teamName(m.a)} sub="in trasferta" g={A} bench={LA} color="var(--c2)" cid="partita.tempisquadre" />
       </div>
       <Card title="Incrocio attacco / difesa per tempo" cid="partita.incrocio">
-        <div class="tw"><table class="t">
+        <div class="tw"><table class="t mint">
           <thead><tr><th class="l">Gol a partita</th><th>Attacco</th><th>Difesa avversaria</th><th class="ref">Media lega</th></tr></thead>
           <tbody>
             {cross(`${teamName(m.h)} segna nel 1° tempo`, per(H.f1, H.n), per(A.a1, A.n), per(LH.f1, LH.n))}
@@ -125,7 +125,7 @@ function HalfModel({ model }: { model: Halves }) {
       </div>
       <p style="margin:10px 0 0"><b>{lean}</b></p>
       <p class="note">Gol attesi: 1° tempo {comma(model.h1.lh.toFixed(2))}–{comma(model.h1.la.toFixed(2))}, 2° tempo {comma(model.h2.lh.toFixed(2))}–{comma(model.h2.la.toFixed(2))}.
-        Segna nel 1° tempo: casa {fmtPct(model.h1.home * 100)}, ospite {fmtPct(model.h1.away * 100)}. Base: {nPartite(model.sample.home)} in casa, {model.sample.away} fuori.</p>
+        Segna nel 1° tempo: casa {fmtPct(model.h1.home * 100)}, ospite {fmtPct(model.h1.away * 100)}. Base: {nPartite(model.sample.home)} in casa, {model.sample.away} fuori. «2° tempo con più gol» è la voce meno precisa: per quella conta di più la media del campionato.</p>
     </Card>
   );
 }

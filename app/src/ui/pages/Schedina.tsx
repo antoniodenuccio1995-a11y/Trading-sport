@@ -32,7 +32,7 @@ export function Schedina() {
         {legs.length ? (
           <ul class="legs">{order.map((i) => <LegRow key={legs[i].id} l={legs[i]} p={r.ps[i]} check={r.a.legs[i]} stats={r.stats[i]} weak={r.a.weak === i} />)}</ul>
         ) : (
-          <p class="empty">Schedina vuota. Apri una partita e tocca <b>+</b> su una giocata, oppure aggiungila a mano. <a href="#/">Vai alle partite</a></p>
+          <p class="empty">Schedina vuota. Apri una partita e tocca <b>+</b> su una giocata, oppure aggiungila a mano.<br /><a class="btn" href="#/">Vai alle partite</a></p>
         )}
         {legs.length < MAX_EVENTS ? <ManualAdd /> : <p class="note">Massimo {MAX_EVENTS} partite, come sui bookmaker.</p>}
       </Card>
@@ -43,7 +43,7 @@ export function Schedina() {
             <div class="tile accent"><b>{pct(c.p)}</b><span>probabilità di vincita{c.p ? ` · ${oneIn(c.p)}` : ""}</span></div>
             <div class="tile"><b>{fmtOdd(c.odd)}</b><span>quota totale</span></div>
             <div class="tile"><b>{fmtOdd(c.fair)}</b><span>quota equa</span></div>
-            <div class={`tile${c.ev === null || Math.round(c.ev * 100) === 0 ? "" : c.ev > 0 ? " pos" : " neg"}`}><b>{c.ev === null ? "—" : signedPct(c.ev)}</b><span>value</span></div>
+            <div class={`tile${c.ev === null || Math.round(c.ev * 100) >= 0 ? "" : " neg"}`}><b>{c.ev === null ? "—" : signedPct(c.ev)}</b><span>value secondo la stima</span></div>
           </div>
           {c.dist && c.n > 1 && (
             <div class="sch-dist">
@@ -95,7 +95,7 @@ function LegRow({ l, p, check, stats, weak }: { l: SchedinaLeg; p: number | null
         <div class="leg-more">
           {weak && <span class="leg-weak">Più a rischio</span>}
           {p !== null && p > 0 && <span>Quota equa <b>{fmtOdd(1 / p)}</b></span>}
-          {v !== null && <span class={Math.round(v * 100) === 0 ? "" : v > 0 ? "pos" : "neg"} title="Probabilità × la tua quota − 1: sopra zero la tua quota paga più di quella equa">Value <b>{signedPct(v)}</b></span>}
+          {v !== null && <span class={Math.round(v * 100) >= 0 ? "" : "neg"} title="Probabilità × la tua quota − 1: sopra zero la tua quota paga più di quella equa">Value <b>{signedPct(v)}</b></span>}
           {stats && stats.p !== null && sn > 0 && <span title={`In stagione: casa in casa ${stats.home.hit} su ${stats.home.n}, ospite fuori ${stats.away.hit} su ${stats.away.n}`}>Stagione <b>{pct(stats.p)}</b></span>}
         </div>
       )}

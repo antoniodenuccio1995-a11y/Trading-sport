@@ -3,7 +3,7 @@
 import "../markets.css";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { hasPick, legFor, legP, legPick, togglePick, useLegs } from "../../data/schedina";
-import type { Match } from "../../data/types";
+import { played, type Match } from "../../data/types";
 import { allProbs, groupsOf, market, modelOf, SECTIONS, type Section } from "../../stats/markets";
 import type { Forecast } from "../../stats/poisson";
 import { fmtOdd, fmtPct, Seg, usePref } from "../components/common";
@@ -26,7 +26,7 @@ function useFlash(matchId: number) {
   return flash && flash.matchId === matchId ? flash : null;
 }
 function tap(m: Match, fc: Forecast, ev: string, where: Where) {
-  const r = togglePick(m, fc, ev);
+  const r = played(m) && !hasPick(m.id, ev) ? { ok: false, msg: "Partita già finita: non si può aggiungere alla schedina." } : togglePick(m, fc, ev);
   setFlash(r.msg ? { matchId: m.id, text: r.msg, ok: r.ok, t: Date.now(), where } : null);
 }
 
@@ -35,6 +35,7 @@ export function AddLeg({ m, fc, ev }: { m: Match; fc: Forecast; ev: string }) {
   useLegs();
   const on = hasPick(m.id, ev);
   const name = market(ev)?.label ?? ev;
+  if (played(m) && !on) return null; // partita finita: non si aggiunge più
   return (
     <button type="button" class={`addleg${on ? " on" : ""}`} aria-pressed={on} title={on ? "Togli dalla schedina" : "Aggiungi alla schedina"}
       aria-label={`${on ? "Togli dalla" : "Aggiungi alla"} schedina: ${name}`} onClick={() => tap(m, fc, ev, "poisson")}>{on ? "✓" : "+"}</button>
@@ -52,7 +53,7 @@ export function SlipBar({ m, all = false }: { m: Match; all?: boolean }) {
     <div class="slipbar" aria-live="polite">
       {l ? (
         <p class="slip-now"><span class="slip-tag">{l.evs.length > 1 ? "Combo" : "In schedina"}</span><b>{legPick(l)}</b>{p !== null && <span class="muted"> · {fmtPct(p * 100)} · quota equa {fmtOdd(p > 0 ? 1 / p : null)}</span>}</p>
-      ) : <p class="slip-now muted">Tocca <b>+</b> per aggiungere una giocata. Più giocate sulla stessa partita formano una combo.</p>}
+      ) : played(m) ? null : <p class="slip-now muted">Tocca <b>+</b> per aggiungere una giocata. Più giocate sulla stessa partita formano una combo.</p>}
       {f && <p class={`slip-msg${f.ok ? "" : " ko"}`}>{f.text}</p>}
       {legs.length > 0 && <a class="chip go" href="#/schedina">Apri la schedina ({legs.length}) →</a>}
     </div>

@@ -10,6 +10,8 @@ import { h2hSummary } from "../../stats/h2h";
 import { Card, Form, Pager, Seg, Tabs, TeamLink, fmtOdd, fmtPct, heat, usePaged, usePref, useStore } from "../components/common";
 import { CompareBars, CompareLegend, OverLadder, Signals } from "../sections/Compare";
 import { PeriodSeg, periodLabel, periodSeasons, type Period } from "../components/period";
+import { ScoreMap } from "../sections/ScoreMap";
+import { SectionJump } from "../components/SectionJump";
 import { href, type Route } from "../router";
 import { MatchHalves } from "../sections/Halves";
 import { MarketCompare } from "../sections/Market";
@@ -66,6 +68,7 @@ function Analysis({ m, tab }: { m: M; tab: string }) {
         )}
       </Card>
       <Tabs tabs={TABS} active={tab} link={(k) => href(["partita", m.id], { tab: k })} />
+      {(tab === "panoramica" || tab === "statistiche") && <SectionJump page="partita" tab={tab} />}
       {tab === "panoramica" && <Overview m={m} fc={fc} />}
       {tab === "statistiche" && <Stats m={m} all={all} />}
       {tab === "tempi" && <><div data-tour="halves"><MatchHalves m={m} leagueAll={all} model={fc?.halves ?? null} /></div><div data-tour="minutes"><MatchMinutes m={m} /></div></>}
@@ -83,7 +86,7 @@ function Overview({ m, fc }: { m: M; fc: Forecast | null }) {
       <MatchProfiles m={m} />
       <MatchMoves m={m} />
       <div class="grid2">
-        <Card title="Probabilità stimate" tour="poisson" cid="partita.poisson">
+        <Card title={played(m) ? "Probabilità alla vigilia" : "Probabilità stimate"} tour="poisson" cid="partita.poisson">
           {fc ? (
             <>
               <div class="tw"><table class="t">
@@ -100,6 +103,8 @@ function Overview({ m, fc }: { m: M; fc: Forecast | null }) {
             </>
           ) : <p class="empty">Pochi dati per una stima: servono almeno 30 partite del campionato negli ultimi 12 mesi e partite delle due squadre.</p>}
         </Card>
+        <div>
+        {fc && <ScoreMap m={m} fc={fc} />}
         <Card title="Quote dalle fonti" cid="partita.quote">
           <dl class="kv">
             <dt>Media bookmaker 1 · X · 2</dt><dd>{fmtOdd(m.oh)} · {fmtOdd(m.od)} · {fmtOdd(m.oa)}</dd>
@@ -108,10 +113,11 @@ function Overview({ m, fc }: { m: M; fc: Forecast | null }) {
             <dt>Chiusura Over / Under 2,5</dt><dd>{fmtOdd(m.co)} · {fmtOdd(m.cu)}</dd>
             <dt>Betfair Exchange (chiusura) 1 · X · 2</dt><dd>{fmtOdd(m.bh)} · {fmtOdd(m.bd)} · {fmtOdd(m.ba)}</dd>
             {imp && <><dt>Probabilità implicite (senza margine)</dt><dd>{fmtPct(imp.home * 100)} · {fmtPct(imp.draw * 100)} · {fmtPct(imp.away * 100)}</dd>
-              <dt>Margine del bookmaker</dt><dd>{(imp.margin * 100).toFixed(1)}%</dd></>}
+              <dt>Margine del bookmaker</dt><dd>{(imp.margin * 100).toFixed(1).replace(".", ",")}%</dd></>}
           </dl>
           <p class="note">Fonte football-data.co.uk, aggiornata più volte a settimana. Le quote live le scrivi tu qui sotto.</p>
         </Card>
+        </div>
       </div>
       {fc ? <Card title="Tutti i mercati" tour="allmarkets" cid="partita.tuttimercati"><AllMarkets m={m} fc={fc} /></Card> : null}
       {fc ? <div data-tour="market"><MarketCompare m={m} fc={fc} /></div> : null}
@@ -150,7 +156,7 @@ function Stats({ m, all }: { m: M; all: M[] }) {
           <p class="note">Il lato più acceso è il migliore (per gol subiti, sconfitte e tiri contro vince il valore più basso). Tutti i numeri anche in «Tabella».</p>
         </Card>
         <Card title="Scala degli Over" tour="ladder" cid="partita.scala">
-          <CompareLegend home={H} away={A} />
+          <CompareLegend home={H} away={A} ladder />
           <OverLadder home={home} away={away} league={rH} names={[H, A]} />
           <p class="note">Partite oltre la soglia (Over 2,5 = almeno 3 gol). La linea è la media del campionato.</p>
         </Card>
@@ -159,7 +165,7 @@ function Stats({ m, all }: { m: M; all: M[] }) {
             <Signals name={H} list={teamMatches(base, m.h, "all")} team={m.h} agg={hAll} color="h" />
             <Signals name={A} list={teamMatches(base, m.a, "all")} team={m.a} agg={aAll} color="a" />
           </div>
-          <p class="note">Forma relativa: punti a partita nelle ultime 8 contro tutto il periodo. SoTR: quota dei tiri in porta. PDO: gol sui tiri in porta + parate × 1000; lontano da 1000 di solito rientra.</p>
+          <p class="note">Forma relativa: punti a partita nelle ultime 8 contro tutto il periodo. SoTR: tiri in porta fatti sul totale della partita. PDO: quanto pesa la fortuna, gol sui tiri in porta + parate × 1000; lontano da 1000 di solito rientra.</p>
         </Card>
       </> : <>
       <Card title="Casa in casa, ospite in trasferta" cid="partita.sede">
@@ -221,9 +227,9 @@ function FormTab({ m }: { m: M }) {
       </div>
       {meetings.length > 0 && <H2HCard m={m} meetings={meetings} />}
       <Card title={`Precedenti (${meetings.length})`} flush tour="meetings" cid="partita.precedenti">
-        {meetings.length ? <div class="tw"><table class="t"><tbody>{meetings.map((x) => (
+        {meetings.length ? <div class="tw"><table class="t lm"><tbody>{meetings.map((x) => (
           <tr key={x.id}><td class="l">{dateShort(x.d)}</td><td class="l"><CompTag code={x.lg} /></td><td style="font-weight:600">{teamName(x.h)}</td>
-            <td class="c"><a href={href(["partita", x.id])}><b>{x.fh}–{x.fa}</b></a></td><td class="l" style="font-weight:600">{teamName(x.a)}</td><td class="muted">{x.hh !== null ? `1T ${x.hh}–${x.ha}` : ""}</td></tr>))}
+            <td class="c"><a href={href(["partita", x.id])}><b>{x.fh}–{x.fa}</b></a></td><td class="l" style="font-weight:600">{teamName(x.a)}</td><td class="muted lm-ht">{x.hh !== null ? `1T ${x.hh}–${x.ha}` : ""}</td></tr>))}
         </tbody></table></div> : <p class="empty">Nessun precedente nell'archivio (dal 2021/22).</p>}
       </Card>
     </>
