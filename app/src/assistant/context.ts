@@ -1,6 +1,7 @@
 // Che cosa sta guardando chi usa l'app: pagina, scheda, abito di Fulvio, giro e parere disponibili.
 import { dayLong, dayToIso, isoToDay, relativeDay, todayDay } from "../data/dates";
 import { currentSeasonOf, getStore, leagueName, teamName } from "../data/store";
+import { MATCH_TABS, matchTab } from "../data/matchTabs";
 import { played } from "../data/types";
 import { suggestedResult } from "../data/trades";
 import { tradePL } from "../data/personal";
@@ -28,7 +29,7 @@ export interface View {
   notes: () => Note[];
 }
 
-const MATCH_TABS: Record<string, string> = { panoramica: "Panoramica e mercato", statistiche: "Statistiche", tempi: "Gol e tempi", classifica: "Classifica", forma: "Forma e precedenti" };
+const TAB_NAMES = Object.fromEntries(MATCH_TABS) as Record<string, string>;
 const LEAGUE_TABS: Record<string, string> = { classifica: "Classifica", andamento: "Classifica nel tempo", gol: "Statistiche gol", tempi: "Gol e tempi", quote: "Movimenti quote", forma: "Forma", risultati: "Risultati", calendario: "Calendario" };
 
 let mlCache: { matches: unknown; v: Set<string> } | null = null;
@@ -45,13 +46,13 @@ export function viewOf(route: Route): View {
   const base = { page, tour: tourFor(page, tab) };
   if (page === "partita") {
     const m = s.byId.get(Number(route.path[1]));
-    const t = tab && MATCH_TABS[tab] ? tab : "panoramica";
+    const t = matchTab(tab);
     if (!m) return { ...base, key: `match:${route.path[1]}`, label: "Partita", outfit: "kit", talkOutfit: "hoodie", notes: () => [] };
     return {
-      ...base, key: `match:${m.id}:${t}`, label: `${teamName(m.h)} – ${teamName(m.a)} · ${MATCH_TABS[t]}`, outfit: "kit", talkOutfit: "hoodie",
+      ...base, key: `match:${m.id}:${t}`, label: `${teamName(m.h)} – ${teamName(m.a)} · ${TAB_NAMES[t]}`, outfit: "kit", talkOutfit: "hoodie",
       notes: () => {
         const league = leagueAll(m.lg), fc = matchForecast(m);
-        const insights = !played(m) && t === "panoramica" ? matchInsights(m, fc, league, { h: teamName(m.h), a: teamName(m.a) }, mlSet(), h2h(s.matches, m.h, m.a, m.d)) : [];
+        const insights = !played(m) && (t === "sintesi" || t === "mercati") ? matchInsights(m, fc, league, { h: teamName(m.h), a: teamName(m.a) }, mlSet(), h2h(s.matches, m.h, m.a, m.d)) : [];
         return matchNotes(t, m, { league, all: s.matches, fc, insights, name: teamName });
       },
     };

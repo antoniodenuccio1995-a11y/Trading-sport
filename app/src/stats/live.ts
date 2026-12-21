@@ -1,0 +1,124 @@
+// Minuto per minuto: come cambiano le probabilità dato il minuto e il punteggio.
+// Parte dai gol attesi della partita (stesso modello della vigilia) e li distribuisce nei 90 minuti.
+import { matrix } from "./poisson";
+
+/**
+ * Quanto pesa ogni tratto di 5 minuti, misurato su 2.307 partite con minuti e intervallo (47 campionati, 2026/27):
+ * poco nei primi 5 minuti, poi quasi costante, più alto nel 2° tempo. I recuperi stanno al 45' e al 90'.
+ */
+const START = 0.63, H1 = 0.82, H2 = 1.02, REC1 = 2.4, REC2 = 6.1;
+/** Quota dei gol nel 2° tempo: 55,4% su 11.666 partite di 8 campionati (2022/23–2025/26). */
+export const SECOND_HALF = 0.555;
+/**
+ * Chi è avanti segna un po' meno, chi insegue un po' di più. Regolato sulle stagioni 2022/23 e 2023/24
+ * (dall'intervallo al finale) e provato su 2024/25 e 2025/26: senza, chi è avanti era dato al 75% e vinceva il 69%.
+ */
+const LEADER = 0.87, CHASER = 1.09;
+
+const raw = Array.from({ length: 90 }, (_, i) => {
+  const t = i + 1;
+  if (t <= 45) return (t <= 5 ? START : H1) + (t === 45 ? REC1 : 0);
+  return H2 + (t === 90 ? REC2 : 0);
+});
+const sum = (a: number[]) => a.reduce((s, x) => s + x, 0);
+const S1 = sum(raw.slice(0, 45)), S2 = sum(raw.slice(45));
+/** Parte dei gol della partita attesa in ogni minuto (somma 1); il recupero è nel 45° e nel 90°. */
+export const MINUTE_SHARE = raw.map((w, i) => (i < 45 ? (w / S1) * (1 - SECOND_HALF) : (w / S2) * SECOND_HALF));
+
+/** Parte dei gol ancora da giocare dopo il minuto t (0 = fischio d'inizio, 45 = intervallo, 90 = resta il recupero). */
+export const shareLeft = (t: number) => {
+  const m = Math.max(0, Math.min(90, Math.round(t)));
+  return m === 90 ? REC2 / S2 * SECOND_HALF : sum(MINUTE_SHARE.slice(m));
+};
+
+const N = 9;                       // al massimo 8 gol in più per squadra
+/** Passi di gioco dopo il minuto t: i minuti con il recupero sono divisi, così possono contenere più di un gol. */
+function steps(t: number): number[] {
+  const out: number[] = [];
+  const add = (w: number, k: number) => { for (let i = 0; i < k; i++) out.push(w / k); };
+  for (let m = t + 1; m <= 90; m++) add(MINUTE_SHARE[m - 1], m === 45 ? 4 : m === 90 ? 7 : 1);
+  if (t >= 90) add(shareLeft(90), 7);
+  return out;
+}
+
+interface Run { grid: number[][]; nextH: number; nextA: number }
+
+/** Distribuzione dei gol ancora da segnare (casa, ospite) e chi segna il prossimo. */
+function simulate(lh: number, la: number, t: number, sh: number, sa: number): Run {
+  let p: number[][] = Array.from({ length: N }, () => new Array<number>(N).fill(0));
+  p[0][0] = 1;
+  let nextH = 0, nextA = 0;
+  for (const w of steps(t)) {
+    const q: number[][] = Array.from({ length: N }, () => new Array<number>(N).fill(0));
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+      const v = p[i][j];
+      if (!v) continue;
+      const d = sh + i - sa - j;
+      const rh = lh * w * (d > 0 ? LEADER : d < 0 ? CHASER : 1), ra = la * w * (d < 0 ? LEADER : d > 0 ? CHASER : 1);
+      const any = rh + ra > 0 ? 1 - Math.exp(-(rh + ra)) : 0;
+      const gh = i < N - 1 && any ? (v * any * rh) / (rh + ra) : 0, ga = j < N - 1 && any ? (v * any * ra) / (rh + ra) : 0;
+      q[i][j] += v - gh - ga;
+      if (gh) q[i + 1][j] += gh;
+      if (ga) q[i][j + 1] += ga;
+      if (!i && !j) { nextH += gh; nextA += ga; }
+    }
+    p = q;
+  }
+  return { grid: p, nextH, nextA };
+}
+
+export interface LiveState { min: number; h: number; a: number }
+export interface LiveProb {
+  home: number; draw: number; away: number;
+  /** Over 0,5 … 5,5 sul totale della partita */
+  over: number[];
+  btts: number;
+  /** almeno un altro gol, prossimo gol della casa / dell'ospite */
+  more: number; nextH: number; nextA: number;
+  /** gol attesi da qui alla fine */
+  left: number;
+  top: { score: string; p: number }[];
+}
+
+/**
+ * Probabilità finali dal minuto e dal punteggio. Al fischio d'inizio coincidono con quelle della vigilia:
+ * lo scarto tra i due calcoli viene assorbito in proporzione al tempo che resta.
+ */
+export function liveProbabilities(lh: number, la: number, st: LiveState): LiveProb {
+  const run = simulate(lh, la, st.min, st.h, st.a);
+  const left = shareLeft(st.min);
+  const grid = run.grid.map((r) => [...r]);
+  if (st.h === 0 && st.a === 0) {
+    const pre = matrix(lh, la, N - 1), at0 = simulate(lh, la, 0, 0, 0).grid;
+    let tot = 0;
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+      if (at0[i][j] > 0) grid[i][j] *= (pre[i][j] / at0[i][j]) ** left;
+      tot += grid[i][j];
+    }
+    for (const r of grid) for (let j = 0; j < N; j++) r[j] /= tot;
+  }
+  const o: LiveProb = { home: 0, draw: 0, away: 0, over: [0, 0, 0, 0, 0, 0], btts: 0, more: 1 - grid[0][0], nextH: 0, nextA: 0, left: 0, top: [] };
+  const scores: { score: string; p: number }[] = [];
+  grid.forEach((row, i) => row.forEach((p, j) => {
+    const h = st.h + i, a = st.a + j;
+    if (h > a) o.home += p; else if (h === a) o.draw += p; else o.away += p;
+    for (let k = 0; k < 6; k++) if (h + a > k) o.over[k] += p;
+    if (h > 0 && a > 0) o.btts += p;
+    o.left += p * (i + j);
+    scores.push({ score: `${h}-${a}`, p });
+  }));
+  // il prossimo gol si divide come nel calcolo passo per passo, ma il totale torna con "almeno un altro gol"
+  const nx = run.nextH + run.nextA;
+  o.nextH = nx > 0 ? (o.more * run.nextH) / nx : 0; o.nextA = nx > 0 ? (o.more * run.nextA) / nx : 0;
+  o.top = scores.sort((x, y) => y.p - x.p).slice(0, 5);
+  return o;
+}
+
+/** Le probabilità minuto per minuto se il punteggio restasse quello (punti ogni 5 minuti). */
+export function liveCurve(lh: number, la: number, h: number, a: number): { min: number; p: LiveProb }[] {
+  return Array.from({ length: 19 }, (_, i) => i * 5).map((min) => ({ min, p: liveProbabilities(lh, la, { min, h, a }) }));
+}
+
+/** L'onda: gol attesi ogni 5 minuti (18 tratti) per una squadra che ne ha `l` in tutta la partita. */
+export const waveOf = (l: number): number[] =>
+  Array.from({ length: 18 }, (_, b) => l * sum(MINUTE_SHARE.slice(b * 5, b * 5 + 5)));

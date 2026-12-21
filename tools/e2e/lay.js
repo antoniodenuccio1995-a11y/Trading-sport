@@ -50,7 +50,7 @@ const db = new Map(JSON.parse(fs.readFileSync('e2e/trades-big.json', 'utf8')).ma
   await page.click('form button.primary'); await page.waitForSelector('.light', { timeout: 15000 });
   await page.evaluate(() => { location.hash = '#/?d=2026-11-08'; }); await page.waitForSelector('a.mrow');
   const href = await page.evaluate(() => [...document.querySelectorAll('a.mrow')].find((a) => a.textContent.includes('Lazio')).getAttribute('href'));
-  await page.evaluate((h) => { location.hash = h; }, href); await page.waitForSelector('input[aria-label^="Quota back"]'); await page.waitForTimeout(300);
+  await page.evaluate((h) => { location.hash = h + '?tab=mercati'; }, href); await page.waitForSelector('input[aria-label^="Quota back"]'); await page.waitForTimeout(300);
   const back = page.locator('input[aria-label^="Quota back"]'), lay = page.locator('input[aria-label^="Quota lay"]');
   await back.nth(0).fill('2,10'); await lay.nth(0).fill('2,14');
   await back.nth(1).fill('3,40'); // seconda riga: solo back

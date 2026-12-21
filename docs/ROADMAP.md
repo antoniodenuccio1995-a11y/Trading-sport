@@ -1,6 +1,6 @@
 # Roadmap · Trading Analytics
 
-Aggiornata al 21 dicembre 2026 (versione 1.21). Ordine = priorità proposta; si cambia in qualsiasi momento.
+Aggiornata al 21 dicembre 2026 (versione 1.22). Ordine = priorità proposta; si cambia in qualsiasi momento.
 
 ## Fatto
 
@@ -34,6 +34,7 @@ Aggiornata al 21 dicembre 2026 (versione 1.21). Ordine = priorità proposta; si 
 | 1.19 | Globo come una palla vera: vista in prospettiva (avvicinandosi il bordo resta curvo, non più una lente piatta), inerzia quando lo giri col dito, paesi accesi con contorno luminoso e riempimento leggero, nomi delle nazioni sul globo da vicino, meno puntini luminosi (solo le città più grandi, più tenui di giorno, meno stelle) |
 | 1.20 | Minuti dei gol completi da ESPN (Serie A da 78 a 141 partite su 141, quasi tutti i campionati al 100%), Austria e Belgio, etichette campionato / coppa nazionale / coppa europea e casa/trasferta nella forma, filtro casa/trasferta e controllo partita per partita nei minuti dei gol; coppe nazionali ed europee preparate nel database |
 | 1.21 | Controllo generale: corretti obiettivi, registro, testi sulle quote (lo scarto dal mercato non è più chiamato value), dati e sicurezza; grafica rivista; barra in basso sul telefono, "Vai a…", "Annulla" dopo un esito; mappa dei risultati esatti e calendario mensile; uscita dall'account con cancellazione dei dati dal dispositivo |
+| 1.22 | Capire la partita: scheda Sintesi e schede riordinate; probabilità minuto per minuto con quota equa; onda della partita; come reagiscono le squadre (primo gol, intervallo). Calcolo provato su 5.803 partite mai usate per regolarlo |
 
 ## Prossimi passi
 

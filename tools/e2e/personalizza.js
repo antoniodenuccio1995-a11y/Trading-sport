@@ -41,9 +41,9 @@ let FILE; // l'app servita da un piccolo server locale: sui file aperti direttam
 
     await page.goto(FILE + '#/?d=2026-11-08'); await page.waitForSelector('a.mrow');
     const link = await page.$eval('a.mrow', (a) => a.getAttribute('href'));
-    await page.goto(FILE + link); await page.waitForSelector('[data-tour=poisson]');
+    await page.goto(FILE + link + '?tab=mercati'); await page.waitForSelector('[data-tour=poisson]');
     o.hideButtons = await page.locator('.card-hide').count();
-    check(tag, 'tasti nascondi nella panoramica', o.hideButtons >= 2);
+    check(tag, 'tasti nascondi nei mercati', o.hideButtons >= 2);
     // la sezione da nascondere: la previsione statistica (c'è sempre sulle partite da giocare)
     const cid = 'partita.poisson';
     const btn = sec(cid).locator('.card-hide');
@@ -87,12 +87,12 @@ let FILE; // l'app servita da un piccolo server locale: sui file aperti direttam
     await sw.click();
     o.switchOn = await sw.getAttribute('aria-checked') === 'true';
     check(tag, 'interruttore riacceso', o.switchOn);
-    await page.goto(FILE + link); await page.waitForSelector('[data-tour=poisson]');
+    await page.goto(FILE + link + '?tab=mercati'); await page.waitForSelector('[data-tour=poisson]');
     check(tag, 'sezione tornata sulla partita', await sec(cid).count() === 1);
 
     // scelta per scheda e ricordata al riavvio: nascondo la prima sezione della scheda Statistiche
     await page.locator('.tabs a:has-text("Statistiche")').first().click();
-    const STATS = ['partita.confronto', 'partita.scala', 'partita.segnali', 'partita.sede', 'partita.storico', 'partita.periodo'];
+    const STATS = ['partita.profili', 'partita.confronto', 'partita.scala', 'partita.segnali', 'partita.sede', 'partita.storico', 'partita.periodo'];
     await page.waitForFunction(() => location.hash.includes('tab=statistiche') && !document.querySelector('[data-tour=poisson]'));
     await page.waitForSelector(STATS.map((c) => `section[data-cid="${c}"] .card-hide`).join(', '));
     const cid2 = await page.locator(STATS.map((c) => `section[data-cid="${c}"]`).join(', ')).first().getAttribute('data-cid');
@@ -108,7 +108,7 @@ let FILE; // l'app servita da un piccolo server locale: sui file aperti direttam
     o.stillHiddenAfterRestart = await again.locator(`section[data-cid="${cid2}"]`).count() === 0 && await again.locator('.vs').count() === 1;
     check(tag, 'ricordata riaprendo l\'app', o.stillHiddenAfterRestart);
     await again.close(); await page.bringToFront();
-    await page.locator('.tabs a:has-text("Panoramica")').first().click();
+    await page.locator('.tabs a:has-text("Mercati")').first().click();
     await page.waitForSelector('[data-tour=poisson]');
     o.noteOnOtherTab = await page.locator('.hidden-note').count();
     check(tag, 'la riga in fondo conta solo la scheda aperta', o.noteOnOtherTab === 0);

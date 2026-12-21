@@ -45,11 +45,11 @@ describe("parere del capitano · partite del giorno", () => {
 describe("parere del capitano · partita", () => {
   it("partita finita: esito e Over confrontati con il modello di prima del fischio", () => {
     const m = mk(20, 1, 2, 1, 2);
-    const n = matchNotes("panoramica", m, { league: [], all: [], fc: fc({ home: 0.5, draw: 0.28, away: 0.22, o25: 0.61 }), name });
+    const n = matchNotes("sintesi", m, { league: [], all: [], fc: fc({ home: 0.5, draw: 0.28, away: 0.22, o25: 0.61 }), name });
     expect(n[0].text).toBe("Finita 1–2. Alla vigilia la probabilità della vittoria di Beta era del 22%, non l'esito favorito.");
     expect(n[1].text).toBe("Over 2,5 arrivato: la probabilità era del 61%.");
     // esito favorito e percentuale che inizia per vocale (dell'80%)
-    const w = matchNotes("panoramica", mk(21, 1, 2, 2, 0), { league: [], all: [], fc: fc({ home: 0.8, draw: 0.12, away: 0.08, o25: 0.4 }), name });
+    const w = matchNotes("sintesi", mk(21, 1, 2, 2, 0), { league: [], all: [], fc: fc({ home: 0.8, draw: 0.12, away: 0.08, o25: 0.4 }), name });
     expect(w[0].text).toBe("Finita 2–0. Alla vigilia la probabilità della vittoria di Alfa era dell'80%, esito favorito.");
     expect(w[1].text).toBe("Under 2,5: la probabilità dell'Over era del 40%.");
   });

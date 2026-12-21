@@ -62,7 +62,7 @@ export function matchInsights(m: Match, fc: Forecast | null, league: Match[], na
     if (c) out.push(c);
   }
   if (out.some((x) => x.text.includes("Scarto "))) out.push({ tone: "warn", text: GAP_NOTE });
-  if (!imp && !(m.oo && m.ou)) out.push({ tone: "info", text: "Quote non ancora disponibili. Per il confronto scrivi quelle di Betfair o Betflag qui sotto." });
+  if (!imp && !(m.oo && m.ou)) out.push({ tone: "info", text: "Quote non ancora disponibili. Per il confronto scrivi le tue nella scheda Mercati." });
 
   // 2) primo e secondo tempo
   const opts = { season: m.s, before: m.d };

@@ -1,5 +1,6 @@
 // Nascondere le sezioni sul posto e ritrovarle: tasto nell'intestazione, riga in fondo alla pagina, "Annulla".
 import { useEffect, useState } from "preact/hooks";
+import { matchTab } from "../../data/matchTabs";
 import { hiddenIn, lastHidden, sectionDef, setHidden, useLayout, type PageKey } from "../../data/layout";
 
 /** Occhio barrato (icona a linea). */
@@ -28,7 +29,7 @@ export function HideButton({ cid }: { cid: string }) {
 export function PageHidden({ route }: { route: { path: string[]; q: URLSearchParams } }) {
   const p = route.path[0] ?? "";
   if (p === "") return <HiddenNote page="home" />;
-  if (p === "partita") return <HiddenNote page="partita" tab={route.q.get("tab") ?? "panoramica"} />;
+  if (p === "partita") return <HiddenNote page="partita" tab={matchTab(route.q.get("tab"))} />;
   if (p === "lega") return <HiddenNote page="lega" tab={route.q.get("tab") ?? "classifica"} />;
   if (p === "squadra") return <HiddenNote page="squadra" />;
   return null;
