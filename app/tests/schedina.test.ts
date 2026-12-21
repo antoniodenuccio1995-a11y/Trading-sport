@@ -181,7 +181,7 @@ describe("le letture", () => {
     expect(t).not.toMatch(/punta|scommetti|sicur|entra tutta|modello/i);
     const v = readings(combine([{ p: 0.6, odd: 2 }])).map((r) => r.text).join(" ");
     expect(v).toContain("Value +20%");
-    expect(v).toContain("non una certezza");
+    expect(v).toContain("ha ragione il mercato");
     const miss = readings(combine([{ matchId: 1, p: 0.5, odd: null }, { matchId: 2, p: 0.5, odd: 1.8 }])).map((r) => r.text);
     expect(miss).toEqual(["Inserisci la quota mancante del tuo bookmaker per vedere quota totale, vincita e value."]);
   });

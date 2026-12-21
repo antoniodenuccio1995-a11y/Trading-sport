@@ -106,7 +106,7 @@ export function readings(c: Combo): Reading[] {
   if (c.missingOdd) out.push({ tone: "info", text: `Inserisci ${c.missingOdd === 1 ? "la quota mancante" : `le ${c.missingOdd} quote mancanti`} del tuo bookmaker per vedere quota totale, vincita e value.` });
   else if (c.ev !== null) out.push(c.ev < 0
     ? { tone: "info", text: `Value ${signed(c.ev)}: le tue quote pagano meno di quanto stimano i dati.` }
-    : { tone: "value", text: `Value ${signed(c.ev)}: le tue quote pagano più di quanto stimano i dati. È una stima sul passato, non una certezza.` });
+    : { tone: "info", text: `Value ${signed(c.ev)}: le tue quote pagano più di quanto stimano i dati. Quando stima e mercato sono lontani, di solito ha ragione il mercato.` });
   if (c.dupes) out.push({ tone: "warn", text: "La stessa partita compare due volte: sui bookmaker non si può, usa una combo." });
   return out;
 }

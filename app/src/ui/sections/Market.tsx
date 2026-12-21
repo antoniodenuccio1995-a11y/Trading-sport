@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "preact/hooks";
 import { localQuotes, mergeSnaps, remoteQuotes, saveQuotes, type MatchQuotes, type QuoteSnap } from "../../data/personal";
 import type { Match } from "../../data/types";
 import { agreement, evBack, evLay, marketProbs, maxLay, minBack, verdict, type Quote } from "../../stats/market";
+import { GAP_NOTE } from "../../stats/insights";
 import type { Forecast } from "../../stats/poisson";
 import { Card, DecimalInput, Seg, fmtOdd, fmtPct, usePref } from "../components/common";
 import { hasStoredSession } from "../../data/personal";
@@ -121,10 +122,10 @@ export function MarketCompare({ m, fc }: { m: Match; fc: Forecast }) {
                     <td><input key={`b${ver}`} class="q" inputMode="decimal" aria-label={`Quota back ${r.label}`} defaultValue={b ? String(b).replace(".", ",") : ""} placeholder="—" onInput={(e) => setQ(r.key, "b", (e.target as HTMLInputElement).value)} /></td>
                     <td><input key={`l${ver}`} class="q" inputMode="decimal" aria-label={`Quota lay ${r.label}`} defaultValue={l ? String(l).replace(".", ",") : ""} placeholder="—" disabled={ex === "book"} onInput={(e) => setQ(r.key, "l", (e.target as HTMLInputElement).value)} /></td>
                     <td>{mk === null ? "—" : fmtPct(mk * 100)}</td>
-                    <td class={vd ? (vd.v === "linea" ? "" : vd.diff > 0 ? "pos" : "neg") : ""}>{vd ? `${signed(vd.diff * 100)} pt` : "—"}</td>
-                    <td class="l">{vd ? <Reading v={vd.v} p={r.p!} c={c} /> : r.p !== null ? <span class="muted" title="Quota minima back / massima lay per avere value">back da {fmtOdd(minBack(r.p, c))} · lay fino a {fmtOdd(maxLay(r.p, c))}</span> : <span class="muted">dati 1° tempo assenti</span>}</td>
-                    <td class={b && r.p !== null ? (evBack(r.p, b, c) >= 0 ? "pos" : "neg") : ""}>{b && r.p !== null ? ev(evBack(r.p, b, c)) : "—"}</td>
-                    <td class={l && r.p !== null ? (evLay(r.p, l, c) >= 0 ? "pos" : "neg") : ""}>{l && r.p !== null && ex !== "book" ? ev(evLay(r.p, l, c)) : "—"}</td>
+                    <td class={vd ? "" : ""}>{vd ? `${signed(vd.diff * 100)} pt` : "—"}</td>
+                    <td class="l">{vd ? <Reading v={vd.v} p={r.p!} c={c} /> : r.p !== null ? <span class="muted" title="Quote a cui la stima va in pari, commissione compresa">in pari: back {fmtOdd(minBack(r.p, c))} · lay {fmtOdd(maxLay(r.p, c))}</span> : <span class="muted">dati 1° tempo assenti</span>}</td>
+                    <td class={b && r.p !== null ? (evBack(r.p, b, c) >= 0 ? "" : "neg") : ""}>{b && r.p !== null ? ev(evBack(r.p, b, c)) : "—"}</td>
+                    <td class={l && r.p !== null ? (evLay(r.p, l, c) >= 0 ? "" : "neg") : ""}>{l && r.p !== null && ex !== "book" ? ev(evLay(r.p, l, c)) : "—"}</td>
                     <td><button type="button" class="mini-btn add" title="Registra questo trade" onClick={() => startTrade(r.key, r.p)}>＋ Trade</button></td>
                   </tr>
                 );
@@ -164,15 +165,15 @@ export function MarketCompare({ m, fc }: { m: Match; fc: Forecast }) {
           ))}
         </div>
       )}
-      <p class="note">«Back da» e «lay fino a»: le quote da cui c'è value, al netto della commissione. Vicino al calcio d'inizio il mercato di solito è più preciso della stima: gli scarti dicono dove guardare, non sono certezze.</p>
+      <p class="note">«In pari»: la quota a cui la stima non vince e non perde, commissione compresa. Il value dice quanto la tua quota si scosta dalla stima, non quanto guadagni: {GAP_NOTE.charAt(0).toLowerCase() + GAP_NOTE.slice(1)}</p>
     </Card>
   );
 }
 
 function Reading({ v, p, c }: { v: "linea" | "back" | "lay"; p: number; c: number }) {
   if (v === "linea") return <span class="pill linea">In linea con la stima</span>;
-  if (v === "back") return <span><span class="pill back">Più probabile per la stima</span> <span class="muted">value in back da {fmtOdd(minBack(p, c))}</span></span>;
-  return <span><span class="pill lay">Più probabile per il mercato</span> <span class="muted">value in lay fino a {fmtOdd(maxLay(p, c))}</span></span>;
+  if (v === "back") return <span><span class="pill back">Più probabile per la stima</span> <span class="muted">in pari a quota {fmtOdd(minBack(p, c))}</span></span>;
+  return <span><span class="pill lay">Più probabile per il mercato</span> <span class="muted">in pari a quota {fmtOdd(maxLay(p, c))}</span></span>;
 }
 
 function Agreement({ diffs }: { diffs: number[] }) {

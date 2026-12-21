@@ -40,8 +40,7 @@ Da evitare perché sanno di gioco d'azzardo e spingono a giocare: "cassa", "bomb
 |---|---|
 | previsione statistica (Poisson), il modello vede | probabilità stimate, stima |
 | differenza tra modello e mercato | scarto (in punti) |
-| back interessante da quota X | back con value da quota X in su |
-| lay da valutare sotto quota X | lay con value fino a quota X |
+| back con value da quota X in su, lay con value fino a quota X | scarto di X punti tra stima e mercato (dalla 1.21: alla prova dei risultati lo scarto non è un vantaggio) |
 | prima del fischio il modello dava… | alla vigilia la probabilità era del… |
 | l'esito più probabile per lui | esito favorito |
 | campione piccolo, prendi i numeri con prudenza | pochi dati, numeri da leggere con cautela |
