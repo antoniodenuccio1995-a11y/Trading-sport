@@ -168,6 +168,12 @@ async function pushRemote() {
       { onConflict: "user_id,kind,key" });
   } catch { /* resta salvato nel browser */ }
 }
+/** All'uscita: la scelta resta su questo dispositivo ma non passa all'account di chi entra dopo. */
+export function forgetAccountLayout() {
+  if (timer) { clearTimeout(timer); timer = null; }
+  pulled = false;
+  apply({ ...state, t: 0 }, false);
+}
 let pulled = false;
 function pullOnce() {
   if (pulled || !hasStoredSession()) return;

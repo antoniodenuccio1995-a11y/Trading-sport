@@ -29,6 +29,14 @@
   [headers.values]
     Cache-Control = "no-cache"
 
+# protezioni valide per tutte le pagine (l'elenco di ciò che l'app può caricare è già scritto nella pagina, vedi app/scripts/csp.mjs)
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "frame-ancestors 'none'"
+    Referrer-Policy = "no-referrer"
+    X-Content-Type-Options = "nosniff"
+
 # file con l'impronta nel nome: non cambiano mai
 [[headers]]
   for = "/assets/*"

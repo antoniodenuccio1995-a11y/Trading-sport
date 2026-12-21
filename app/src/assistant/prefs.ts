@@ -50,4 +50,6 @@ let trades: TradesSnapshot | null = null;
 const tradeSubs = new Set<() => void>();
 export const getTrades = () => trades;
 export function publishTrades(list: Trade[], settings: TradeSettings) { trades = { list, settings, at: Date.now() }; tradeSubs.forEach((f) => f()); }
+/** Uscita dall'account: l'assistente dimentica i trade. */
+export function forgetTrades() { trades = null; tradeSubs.forEach((f) => f()); }
 export function onTrades(fn: () => void) { tradeSubs.add(fn); return () => { tradeSubs.delete(fn); }; }

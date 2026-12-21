@@ -183,6 +183,7 @@ function Search() {
           else if (e.key === "Escape") setQ("");
         }} />
       {hits.length > 0 && <ul role="listbox">{hits.map((h, i) => <li key={h.to}><a class={i === sel ? "sel" : ""} href={h.to} onClick={() => setQ("")}><span class="team-link">{h.team ? <TeamBadge id={h.team} size={18} /> : null}<span>{h.label}</span></span><span class="muted">{h.sub}</span></a></li>)}</ul>}
+      {q.trim().length > 1 && !hits.length && <ul><li class="muted" role="status" style="padding:10px 12px">Nessun risultato: cerca una squadra o un campionato.</li></ul>}
     </div>
   );
 }

@@ -262,7 +262,7 @@ function pickBadge(cands: TsdbTeam[], name: string, country: string): string | n
   let best: { s: number; url: string } | null = null;
   for (const t of cands) {
     const url = t.strBadge || t.strTeamBadge;
-    if (!url || (t.strSport && t.strSport !== "Soccer")) continue;
+    if (!url || !/^https:\/\/([a-z0-9-]+\.)?thesportsdb\.com\//.test(url) || (t.strSport && t.strSport !== "Soccer")) continue;
     const tn = norm(t.strTeam ?? "");
     if (/(women|femen|femin|ladies|u1[0-9]|u2[0-3]|reserves|youth)/.test(tn)) continue;
     let s = t.strCountry && want.includes(t.strCountry) ? 10 : 0;

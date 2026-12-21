@@ -5,7 +5,8 @@ import { SUPABASE_KEY, SUPABASE_URL } from "../config";
 let client: Promise<SupabaseClient> | null = null;
 export function supa(): Promise<SupabaseClient> {
   client ??= import("@supabase/supabase-js").then(({ createClient }) =>
-    createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }));
+    createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }))
+    .catch(() => { client = null; throw new Error("Collegamento non riuscito: controlla la rete e riprova. Se continua, ricarica l'app."); });
   return client;
 }
 export async function getSession(): Promise<Session | null> {
@@ -107,15 +108,39 @@ export function localQuotes(id: number): MatchQuotes {
 export function hasStoredSession(): boolean {
   try { return Object.keys(localStorage).some((k) => k.startsWith("sb-") && k.endsWith("-auth-token")); } catch { return false; }
 }
+/** Quote dell'account per una partita: ok = false se la lettura non è riuscita (da non confondere con "nessuna quota"). */
+async function readRemoteQuotes(id: number): Promise<{ ok: boolean; snaps: QuoteSnap[] | null }> {
+  const { data, error } = await (await supa()).from("ta_user_data").select("value").eq("kind", "quote").eq("key", `match:${id}`).maybeSingle();
+  const v = data?.value as { snaps?: QuoteSnap[] } | undefined;
+  return { ok: !error, snaps: Array.isArray(v?.snaps) ? v!.snaps : null };
+}
+/** Unisce le quote di due dispositivi (le ultime 10, in ordine di tempo). */
+export function mergeSnaps(a: QuoteSnap[], b: QuoteSnap[]): QuoteSnap[] {
+  const map = new Map<number, QuoteSnap>();
+  for (const s of [...a, ...b]) map.set(s.t, s);
+  return [...map.values()].sort((x, y) => x.t - y.t).slice(-10);
+}
+/** Dati personali tenuti in questo browser: quote scritte, schedina, filtri del registro. */
+export function clearLocalPersonal() {
+  try {
+    for (const k of Object.keys(localStorage))
+      if (k.startsWith("ta.quotes.") || k.startsWith("ta.trades.") || k === "ta.schedina" || k === "ta.schedinaStake" || k === "ta.creator" || k === "ta.fulvio.disc") localStorage.removeItem(k);
+  } catch { /* memoria non disponibile */ }
+}
+
 /** Salva in locale e, se hai fatto l'accesso, anche su Supabase (le quote ti seguono su ogni dispositivo). */
-export async function saveQuotes(id: number, data: MatchQuotes): Promise<"locale" | "cloud"> {
+export async function saveQuotes(id: number, data: MatchQuotes, removed?: number): Promise<"locale" | "cloud"> {
   try { localStorage.setItem(qKey(id), JSON.stringify(data)); } catch { /* memoria piena */ }
   if (!hasStoredSession()) return "locale";
   try {
     const session = await getSession();
     if (!session) return "locale";
+    // prima si rilegge: le quote salvate da un altro dispositivo si uniscono, non si sostituiscono
+    const cur = await readRemoteQuotes(id);
+    if (!cur.ok) return "locale";
+    const snaps = mergeSnaps(cur.snaps ?? [], data.snaps).filter((s) => s.t !== removed);
     const { error } = await (await supa()).from("ta_user_data").upsert(
-      { user_id: session.user.id, kind: "quote", key: `match:${id}`, value: { snaps: data.snaps }, updated_at: new Date().toISOString() },
+      { user_id: session.user.id, kind: "quote", key: `match:${id}`, value: { snaps }, updated_at: new Date().toISOString() },
       { onConflict: "user_id,kind,key" });
     return error ? "locale" : "cloud";
   } catch { return "locale"; }
@@ -124,8 +149,6 @@ export async function remoteQuotes(id: number): Promise<QuoteSnap[] | null> {
   if (!hasStoredSession()) return null;
   try {
     if (!(await getSession())) return null;
-    const { data } = await (await supa()).from("ta_user_data").select("value").eq("kind", "quote").eq("key", `match:${id}`).maybeSingle();
-    const v = data?.value as { snaps?: QuoteSnap[] } | undefined;
-    return Array.isArray(v?.snaps) ? v!.snaps : null;
+    return (await readRemoteQuotes(id)).snaps;
   } catch { return null; }
 }

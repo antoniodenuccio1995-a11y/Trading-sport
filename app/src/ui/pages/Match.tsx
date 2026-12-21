@@ -83,7 +83,7 @@ function Overview({ m, fc }: { m: M; fc: Forecast | null }) {
       <MatchProfiles m={m} />
       <MatchMoves m={m} />
       <div class="grid2">
-        <Card title="Probabilità stimate" tour="poisson" cid="partita.poisson">
+        <Card title={played(m) ? "Probabilità alla vigilia" : "Probabilità stimate"} tour="poisson" cid="partita.poisson">
           {fc ? (
             <>
               <div class="tw"><table class="t">
@@ -108,7 +108,7 @@ function Overview({ m, fc }: { m: M; fc: Forecast | null }) {
             <dt>Chiusura Over / Under 2,5</dt><dd>{fmtOdd(m.co)} · {fmtOdd(m.cu)}</dd>
             <dt>Betfair Exchange (chiusura) 1 · X · 2</dt><dd>{fmtOdd(m.bh)} · {fmtOdd(m.bd)} · {fmtOdd(m.ba)}</dd>
             {imp && <><dt>Probabilità implicite (senza margine)</dt><dd>{fmtPct(imp.home * 100)} · {fmtPct(imp.draw * 100)} · {fmtPct(imp.away * 100)}</dd>
-              <dt>Margine del bookmaker</dt><dd>{(imp.margin * 100).toFixed(1)}%</dd></>}
+              <dt>Margine del bookmaker</dt><dd>{(imp.margin * 100).toFixed(1).replace(".", ",")}%</dd></>}
           </dl>
           <p class="note">Fonte football-data.co.uk, aggiornata più volte a settimana. Le quote live le scrivi tu qui sotto.</p>
         </Card>
@@ -159,7 +159,7 @@ function Stats({ m, all }: { m: M; all: M[] }) {
             <Signals name={H} list={teamMatches(base, m.h, "all")} team={m.h} agg={hAll} color="h" />
             <Signals name={A} list={teamMatches(base, m.a, "all")} team={m.a} agg={aAll} color="a" />
           </div>
-          <p class="note">Forma relativa: punti a partita nelle ultime 8 contro tutto il periodo. SoTR: quota dei tiri in porta. PDO: gol sui tiri in porta + parate × 1000; lontano da 1000 di solito rientra.</p>
+          <p class="note">Forma relativa: punti a partita nelle ultime 8 contro tutto il periodo. SoTR: tiri in porta fatti sul totale della partita. PDO: quanto pesa la fortuna, gol sui tiri in porta + parate × 1000; lontano da 1000 di solito rientra.</p>
         </Card>
       </> : <>
       <Card title="Casa in casa, ospite in trasferta" cid="partita.sede">

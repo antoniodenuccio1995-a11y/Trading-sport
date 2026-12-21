@@ -6,15 +6,15 @@ import { getStore, leagueName, teamName } from "../../data/store";
 import {
   DEFAULT_SETTINGS, MARKETS, NO_FILTER, NO_STRATEGY, PERIODS, activeFilters, archiveClosing, clv, deleteTrade, enrich, filterTrades, loadTrades,
   RES_LABEL, currentBalance, fullOutcomes, marketLabel, marketOf, maxDrawdown, risk, saveSettings, saveTrade, strategyOf, suggestedResult, summarize, tradesCsv,
-  type Trade, type TradeFilter, type TradeSettings,
+  TradeConflict, type Trade, type TradeFilter, type TradeSettings,
 } from "../../data/trades";
 import { played } from "../../data/types";
 import { todayStatus } from "../../data/control";
 import { TeamBadge } from "../components/badge";
 import { Legend, PALETTE, useChartWidth } from "../components/charts";
-import { Card, DecimalInput, Pager, Seg, fmtOdd, usePaged, usePref } from "../components/common";
+import { Card, DecimalInput, Pager, Seg, fmtOdd, parseDecimal, usePaged, usePref } from "../components/common";
 import { BalanceForm } from "../components/BalanceForm";
-import { Login, useSession } from "../components/session";
+import { Login, useOnReturn, useSession } from "../components/session";
 import { href, useRoute } from "../router";
 import { publishTrades } from "../../assistant/prefs";
 
@@ -41,7 +41,9 @@ function Register() {
   const [trades, setTrades] = useState<Trade[] | null>(null);
   const [set, setSet] = useState<TradeSettings>(DEFAULT_SETTINGS);
   const [err, setErr] = useState("");
-  const [edit, setEdit] = useState<Trade | null>(null);
+  const [edit, setEditTrade] = useState<Trade | null>(null);
+  const [opened, setOpened] = useState(0); // ogni apertura è un modulo nuovo: non deve restare il trade di prima
+  const setEdit = (t: Trade | null) => { setEditTrade(t); setOpened((n) => n + 1); };
   const [showSet, setShowSet] = useState(false);
   // filtri ricordati su questo dispositivo (anche dopo la chiusura dell'app)
   const [saved, setSaved] = usePref<Partial<TradeFilter>>("trades.filters", {});
@@ -63,10 +65,14 @@ function Register() {
     for (const k of ["lg", "st", "mk"] as const) { const v = route.q.get(k); if (v) p[k] = v; }
     if (Object.keys(p).length) setSaved({ ...NO_FILTER, ...p });
   }, [qs]);
-  const persist = async (t: Trade) => {
+  /** Salva o lancia l'errore; se il trade è cambiato altrove ricarica l'elenco. */
+  const store1 = async (t: Trade) => {
     try { const v = await saveTrade(t); setTrades((l) => [...(l ?? []).filter((x) => x.id !== v.id), v]); setErr(""); }
-    catch (e) { setErr((e as Error).message); }
+    catch (e) { if (e instanceof TradeConflict) reload(); throw e; }
   };
+  const persist = (t: Trade) => store1(t).catch((e) => setErr(`Non salvato: ${(e as Error).message}`));
+  // tornando sull'app si rileggono i trade registrati da un altro dispositivo (non mentre si scrive)
+  useOnReturn(() => { if (!edit) loadTrades().then((r) => { setTrades(r.trades.map(enrich)); setSet(r.settings); }).catch(() => {}); });
   const remove = async (t: Trade) => {
     if (!confirm(`Eliminare il trade ${t.m} · ${t.mk}?`)) return;
     try { await deleteTrade(t.id); setTrades((l) => (l ?? []).filter((x) => x.id !== t.id)); } catch (e) { setErr((e as Error).message); }
@@ -125,20 +131,20 @@ function Register() {
       <div class="reg-actions">
         <button class="btn primary" type="button" onClick={() => setEdit(newTrade(set, {}, capNow))}>＋ Nuovo trade</button>
         <button class="btn" type="button" aria-expanded={showSet} onClick={() => setShowSet(!showSet)}>Saldo e limiti</button>
-        <button class="btn" type="button" disabled={!shown.length} onClick={download} title="Scarica le operazioni visibili (con i filtri attivi)">Esporta CSV</button>
+        <button class="btn" type="button" disabled={!shown.length} onClick={download} title="Scarica le operazioni visibili (con i filtri attivi)">Esporta CSV ({shown.length})</button>
         <a class="btn" href="#/personale">Control room →</a>
       </div>
       <div class={`today-strip ${td.light}`} role="status">
         <i class="light-dot" aria-hidden="true" />
         <b>Oggi {eur(td.pl)}</b>
-        <span>{td.n} trade{td.open ? ` · ${td.open} aperti` : ""}</span>
-        <span class="ts-limit">{td.light === "stop" ? "Limite di perdita raggiunto: fermati per oggi" : `Puoi perdere ancora ${td.left.toFixed(2).replace(".", ",")} € (limite ${set.dl}%)`}</span>
+        <span>{td.n} trade{td.open ? ` · ${td.open} ${td.open === 1 ? "aperto" : "aperti"}` : ""}</span>
+        <span class="ts-limit">{td.light === "stop" ? "Limite di perdita raggiunto: fermati per oggi" : `Al limite di oggi mancano ${td.left.toFixed(2).replace(".", ",")} € (limite ${set.dl}%)`}</span>
         <span class="spacer" />
         <button type="button" class="link-btn" title="Cambia il saldo di partenza" onClick={() => setShowSet(true)}>Saldo {capNow.toFixed(2).replace(".", ",")} € · stake {((capNow * set.pct) / 100).toFixed(2).replace(".", ",")} € ✎</button>
       </div>
       {td.lastLoss && td.light !== "stop" && <p class="pause"><b>Ultimo trade di oggi in perdita.</b> Pausa di 30 minuti. Poi: partendo da zero, faresti questo trade con questo stake?</p>}
-      {showSet && <BalanceForm value={set} onCancel={() => setShowSet(false)} onSave={async (v) => { try { await saveSettings(v); setSet(v); setShowSet(false); } catch (e) { setErr((e as Error).message); } }} />}
-      {edit && <TradeForm value={edit} strategies={opts.st.filter((x) => x !== NO_STRATEGY)} onCancel={() => setEdit(null)} onSave={async (t) => { await persist(t); setEdit(null); }} />}
+      {showSet && <BalanceForm value={set} onCancel={() => setShowSet(false)} onSave={async (v) => { await saveSettings(v); setSet(v); setShowSet(false); }} />}
+      {edit && <TradeForm key={opened} value={edit} strategies={opts.st.filter((x) => x !== NO_STRATEGY)} onCancel={() => setEdit(null)} onSave={async (t) => { await store1(t); setEdit(null); }} />}
 
       {toClose.length > 0 && (
         <Card title={`Da chiudere: ${toClose.length} partite finite`}>
@@ -246,7 +252,7 @@ function Register() {
 
 /** Nuovo trade con lo stake consigliato (% del saldo attuale, o di quello di partenza se non è noto). */
 export function newTrade(set: TradeSettings, base: Partial<Trade> = {}, balance = set.cap): Trade {
-  return { id: Date.now(), d: dayToIso(todayDay()), lg: "", m: "", mk: "", side: "back", q: 2, s: Math.round(balance * set.pct) / 100, comm: 5, res: "open", exitpl: null, cl: null, ...base };
+  return { id: Date.now(), d: dayToIso(todayDay()), lg: "", m: "", mk: "", side: "back", q: 0, s: Math.round(balance * set.pct) / 100, comm: 5, res: "open", exitpl: null, cl: null, ...base };
 }
 
 /** Modulo nuovo trade / modifica. Si può collegare una partita dell'archivio. */
@@ -257,7 +263,7 @@ export function TradeForm({ value, onSave, onCancel, isNew, strategies = [], pri
 }) {
   const [t, setT] = useState<Trade>(value);
   const [search, setSearch] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(false), [err, setErr] = useState("");
   const store = getStore();
   const m = t.mid ? store.byId.get(t.mid) : undefined;
   const upd = (p: Partial<Trade>) => setT({ ...t, ...p });
@@ -283,7 +289,7 @@ export function TradeForm({ value, onSave, onCancel, isNew, strategies = [], pri
           {m ? <div class="row"><span class="team-link"><TeamBadge id={m.h} /><TeamBadge id={m.a} /><b>{teamName(m.h)} – {teamName(m.a)}</b></span><span class="muted">{dateShort(m.d)} · {leagueName(m.lg)}{played(m) ? ` · ${m.fh}–${m.fa}` : ""}</span><button type="button" class="mini-btn" onClick={() => upd({ mid: undefined })}>cambia</button></div>
             : <div class="search" style="max-width:none">
               <input class="input" placeholder="Cerca la partita (es. Inter) oppure scrivi il nome qui sotto" value={search} onInput={(e) => setSearch((e.target as HTMLInputElement).value)} />
-              {hits.length > 0 && <ul>{hits.map((x) => <li key={x.id}><a href="javascript:void 0" onClick={() => link(x.id)}><span>{teamName(x.h)} – {teamName(x.a)}</span><span class="muted">{dateShort(x.d)} · {leagueName(x.lg)}</span></a></li>)}</ul>}
+              {hits.length > 0 && <ul>{hits.map((x) => <li key={x.id}><a href="#" onClick={(e) => { e.preventDefault(); link(x.id); }}><span>{teamName(x.h)} – {teamName(x.a)}</span><span class="muted">{dateShort(x.d)} · {leagueName(x.lg)}</span></a></li>)}</ul>}
               <input class="input" style="margin-top:6px" placeholder="Partita (testo libero)" value={t.m} onInput={(e) => upd({ m: (e.target as HTMLInputElement).value })} />
             </div>}
         </label>
@@ -296,9 +302,9 @@ export function TradeForm({ value, onSave, onCancel, isNew, strategies = [], pri
           {!t.mkey && <input class="input" style="margin-top:6px" placeholder="Descrizione mercato" value={t.mk} onInput={(e) => upd({ mk: (e.target as HTMLInputElement).value })} />}
         </label>
         <label>Lato<Seg<"back" | "lay"> label="Lato" value={t.side} onChange={(v) => { const p = prices?.[v]; upd(p && p > 1 ? { side: v, q: p } : { side: v }); }} options={[["back", "Back (punta)"], ["lay", "Lay (banca)"]]} /></label>
-        <label>Quota{prices && !(prices[t.side] && prices[t.side]! > 1) && <small class="muted"> · quota {t.side} non scritta nel confronto: inserisci quella a cui {t.side === "lay" ? "banchi" : "punti"}</small>}<DecimalInput class="input" placeholder="es. 2,50" value={t.q} onValue={(n) => upd({ q: n ?? 0 })} /></label>
-        <label>Stake (€){t.side === "lay" && <small class="muted"> · rischio {(risk(t) || 0).toFixed(2).replace(".", ",")} €</small>}<DecimalInput class="input" placeholder="es. 10" value={t.s} onValue={(n) => upd({ s: n ?? 0 })} /></label>
-        <label>Commissione %<DecimalInput class="input" value={t.comm} onValue={(n) => upd({ comm: n ?? 0 })} /></label>
+        <label>Quota{prices && !(prices[t.side] && prices[t.side]! > 1) && <small class="muted"> · quota {t.side} non scritta nel confronto: inserisci quella a cui {t.side === "lay" ? "banchi" : "punti"}</small>}<DecimalInput class="input" placeholder="es. 2,50" value={t.q || null} onValue={(n) => upd({ q: n ?? 0 })} /></label>
+        <label>Stake (€){t.side === "lay" && <small class="muted"> · rischio {(risk(t) || 0).toFixed(2).replace(".", ",")} €</small>}<DecimalInput class="input" placeholder="es. 10" money value={t.s} onValue={(n) => upd({ s: n ?? 0 })} /></label>
+        <label>Commissione %<DecimalInput class="input" value={t.comm} onValue={(n) => upd({ comm: Math.max(0, Math.min(100, n ?? 0)) })} /></label>
         <label>Esito<select class="input" value={t.res} onChange={(e) => upd({ res: (e.target as HTMLSelectElement).value })}>{Object.entries(RES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
         {t.res === "exit" && <Partial t={t} onChange={(v) => upd({ exitpl: v })} />}
         <label>Quota di chiusura<DecimalInput class="input" placeholder="per il CLV" value={t.cl} onValue={(n) => upd({ cl: n || null })} /></label>
@@ -308,10 +314,15 @@ export function TradeForm({ value, onSave, onCancel, isNew, strategies = [], pri
         <label class="check"><input type="checkbox" checked={!!t.sim} onChange={(e) => upd({ sim: (e.target as HTMLInputElement).checked ? 1 : 0 })} /> Trade simulato (prova, escluso dai totali)</label>
       </div>
       <div class="row" style="margin-top:12px">
-        <button class="btn primary" type="button" disabled={busy || !t.m || !(t.q > 1) || !(t.s > 0)} onClick={async () => { setBusy(true); await onSave({ ...t, mk: t.mk || marketLabel(t.mkey) }); setBusy(false); }}>Salva</button>
+        <button class="btn primary" type="button" disabled={busy || !t.m || !/^\d{4}-\d{2}-\d{2}$/.test(t.d) || !(t.q > 1) || !(t.s > 0)} onClick={async () => {
+          setBusy(true); setErr("");
+          try { await onSave({ ...t, mk: t.mk || marketLabel(t.mkey) }); } catch (e) { setErr((e as Error).message); } finally { setBusy(false); }
+        }}>Salva</button>
         <button class="btn" type="button" onClick={onCancel}>Annulla</button>
         {pl !== null && <span class={pl >= 0 ? "pos" : "neg"}>Risultato: {eur(pl)}</span>}
+        {!busy && (!t.m || !t.d || !(t.q > 1) || !(t.s > 0)) && <span class="muted">Per salvare servono: {[!t.m && "partita", !t.d && "data", !(t.q > 1) && "quota sopra 1", !(t.s > 0) && "stake"].filter(Boolean).join(", ")}.</span>}
       </div>
+      {err && <p class="form-err" role="alert">Non salvato: {err} I dati scritti sono ancora qui.</p>}
     </Card>
     </div>
   );
@@ -324,8 +335,8 @@ function Partial({ t, onChange }: { t: Trade; onChange: (v: number | null) => vo
   const [txt, setTxt] = useState(cur === null ? "" : String(Math.abs(cur)).replace(".", ","));
   const full = fullOutcomes(t);
   const apply = (sg: 1 | -1, s: string) => {
-    const n = Number(s.replace(",", ".").replace(/[^0-9.]/g, ""));
-    onChange(s.trim() === "" || !Number.isFinite(n) ? null : Math.round(sg * n * 100) / 100);
+    const n = parseDecimal(s, true);
+    onChange(n === null ? null : Math.round(sg * n * 100) / 100);
   };
   const ref = useRef<HTMLInputElement>(null);
   useEffect(() => { ref.current?.focus(); }, []);
@@ -337,7 +348,11 @@ function Partial({ t, onChange }: { t: Trade; onChange: (v: number | null) => vo
           options={[["1", "Vincita"], ["-1", "Perdita"]]} />
         <label class="amount"><span class="sr">Importo netto in euro</span>
           <input ref={ref} class="input" inputMode="decimal" placeholder="importo, es. 3,20" value={txt}
-            onInput={(e) => { const v = (e.target as HTMLInputElement).value; setTxt(v); apply(sign, v); }} />
+            onInput={(e) => { 
+              // il segno scritto a mano vale quanto il pulsante: "-3,20" è una perdita
+              const raw = (e.target as HTMLInputElement).value, neg = /^\s*[-−–]/.test(raw), v = raw.replace(/^\s*[-−–+]\s*/, ""), sg = neg ? -1 : sign;
+              if (neg) setSign(-1);
+              setTxt(v); apply(sg, v); }} />
           <span class="eur">€</span>
         </label>
       </div>

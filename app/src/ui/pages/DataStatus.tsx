@@ -25,8 +25,8 @@ export function DataStatus() {
       <div class="tiles">
         <div class="tile"><b>{s.matches.length.toLocaleString("it-IT")}</b><span>partite in archivio</span></div>
         <div class="tile"><b>{s.generatedAt ? new Date(s.generatedAt).toLocaleString("it-IT", { dateStyle: "short", timeStyle: "short" }) : "—"}</b><span>ultima pubblicazione</span></div>
-        <div class="tile"><b>{s.timings.firstData ?? "—"} ms</b><span>apertura dalla cache</span></div>
-        <div class="tile"><b>{s.source === "cache" ? "cache locale" : s.source === "network" ? "rete" : "—"}</b><span>origine dati attuale</span></div>
+        <div class="tile"><b>{s.leagues.length}</b><span>campionati e coppe</span></div>
+        <div class="tile"><b>{s.source === "cache" ? "dispositivo" : s.source === "network" ? "rete" : "—"}</b><span>da dove arrivano i dati che vedi</span></div>
       </div>
       <Card title="Copertura per campionato" flush tour="coverage">
         <div class="tw"><table class="t">
@@ -37,7 +37,7 @@ export function DataStatus() {
       <Card title={`Squadre da verificare (${review.length})`}>
         {review.length ? <ul>{review.map((t) => <li key={t.id}><a href={href(["squadra", t.id])}>{t.name}</a> <span class="muted">· {t.country} · {t.status === "nuova" ? "nome nuovo, non presente nello storico" : "possibile doppione o nome ambiguo"}</span></li>)}</ul>
           : <p class="muted">Nessuna: tutti i nomi delle fonti sono collegati a una squadra verificata.</p>}
-        <p class="note">Una squadra "nuova" è normale per le neopromosse. Se è un doppione di una squadra esistente, va aggiunto un alias nel database (tabella ta_team_aliases).</p>
+        <p class="note">Una squadra "nuova" è normale per le neopromosse. Se è un doppione di una squadra già presente, segnalalo: va unita a mano.</p>
       </Card>
       <Card title="Ultime sincronizzazioni" flush tour="runs">
         {runs === null ? <p class="empty">Caricamento…</p> : <div class="tw"><table class="t">
@@ -47,7 +47,7 @@ export function DataStatus() {
             <td>{r.rows_in ?? "—"}</td><td>{r.inserted ?? "—"}</td><td>{r.updated ?? "—"}</td><td>{r.removed ?? "—"}</td><td class={`l ${r.ok ? "pos" : "neg"}`}>{r.ok ? "ok" : r.message}</td></tr>)}</tbody>
         </table></div>}
       </Card>
-      <p class="note">Fonti: football-data.co.uk (storico, risultati e quote) e Open Matchday (stagione in corso, calendario, statistiche). Aggiornamento automatico tre volte al giorno: 1:30–1:55, 7:30–7:55 e 18:30–18:55 (ora italiana d’inverno; d’estate un’ora dopo). Con l’app aperta i dati nuovi arrivano da soli entro mezz’ora, o subito con “Aggiorna”. Versione app {APP_VERSION}.</p>
+      <p class="note">Fonti: football-data.co.uk (storico, risultati e quote) e Open Matchday (stagione in corso, calendario, statistiche), ESPN (minuti dei gol), TheSportsDB (stemmi). Aggiornamento automatico tre volte al giorno: 1:30–1:55, 7:30–7:55 e 18:30–18:55 (ora italiana d’inverno; d’estate un’ora dopo). Con l’app aperta i dati nuovi arrivano da soli entro mezz’ora, o subito con “Aggiorna”. Versione app {APP_VERSION}.</p>
     </>
   );
 }

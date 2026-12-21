@@ -219,12 +219,12 @@ describe("scelta per scelta", () => {
     expect(a.legs[0].value).toBeCloseTo(0, 12);
     expect(analyze([{ matchId: 1, p: 0.5, odd: 2 }]).weak).toBeNull();
     const t = legReadings(a, legs.map((l, i) => ({ ...l, name: `P${i}` })), [null, null, null]).map((r) => r.text);
-    expect(t).toEqual(["Più a rischio: P1 (40%). Senza, la probabilità di vincita sale dal 19% al 48%."]);
+    expect(t).toEqual(["Più a rischio: P1 (40%). Senza, la probabilità di vincita passa da 19% a 48%."]);
   });
   it("pochi commenti: una sola lettura sulle partite (la più a rischio), il resto sta nei numeri della riga", () => {
     const legs = [{ matchId: 1, p: 0.35, odd: 1.67, name: "Parma – Sassuolo · 1" }, { matchId: 2, p: 0.5, odd: 2, name: "B" }];
     const st = [{ home: { hit: 7, n: 9 }, away: { hit: 4, n: 8 }, p: (7 / 9 + 4 / 8) / 2 }, null];
     const t = legReadings(analyze(legs), legs, st).map((r) => r.text);
-    expect(t).toEqual(["Più a rischio: Parma – Sassuolo · 1 (35%). Senza, la probabilità di vincita sale dal 18% al 50%."]);
+    expect(t).toEqual(["Più a rischio: Parma – Sassuolo · 1 (35%). Senza, la probabilità di vincita passa da 18% a 50%."]);
   });
 });

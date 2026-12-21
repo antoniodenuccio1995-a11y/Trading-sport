@@ -10,20 +10,23 @@ on:
     paths: ["app/**", "finanza/**", "matrimonio/**", "scheda-investimento/index.html", "supabase/functions/**", ".github/workflows/deploy.yml"]
   workflow_dispatch:
 
+# di base solo lettura: chi compila (e scarica le librerie) non può modificare il repository
 permissions:
-  contents: write
-  pages: write
+  contents: read
 
 concurrency:
   group: pages
   cancel-in-progress: true
 
 jobs:
-  deploy:
+  build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      # action bloccate su una versione esatta: un aggiornamento malevolo dell'etichetta non entra da solo
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
@@ -40,10 +43,32 @@ jobs:
       - run: cp -r matrimonio app/dist/matrimonio
       # scheda di investimento DiSalento: pagina statica pubblicata in /Trading-sport/scheda/
       - run: mkdir -p app/dist/scheda && cp scheda-investimento/index.html app/dist/scheda/index.html
-      - uses: peaceiris/actions-gh-pages@v4
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: sito
+          path: app/dist
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
+  # solo questo passo può scrivere (ramo gh-pages): non installa librerie e non esegue codice dell'app
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pages: write
+    steps:
+      # serve all'action di pubblicazione, che lavora dentro un repository git
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: sito
+          path: sito
+      - uses: peaceiris/actions-gh-pages@84c30a85c19949d7eee79c4ff27748b70285e453 # v4.1.0
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_dir: app/dist
+          publish_dir: sito
           publish_branch: gh-pages
           force_orphan: true
           commit_message: "Pubblica app"

@@ -32,8 +32,9 @@ export function TeamBadge({ id, size = 22 }: { id: number; size?: number }) {
   const [failed, setFailed] = useState(false);
   if (!t) return null;
   const big = size > 40;
-  if (t.logo && !failed) {
-    return <img class="crest" src={`${t.logo}/${big ? "small" : "tiny"}`} width={size} height={size} alt="" loading="lazy" decoding="async"
+  // solo dall'archivio degli stemmi conosciuto: un indirizzo diverso non si carica
+  if (t.logo && /^https:\/\/([a-z0-9-]+\.)?thesportsdb\.com\//.test(t.logo) && !failed) {
+    return <img class="crest" src={`${t.logo}/${big ? "small" : "tiny"}`} width={size} height={size} alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"
       onError={() => setFailed(true)} />;
   }
   return (
