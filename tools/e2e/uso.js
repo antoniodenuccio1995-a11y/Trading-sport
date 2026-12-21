@@ -56,7 +56,8 @@ const db = new Map(JSON.parse(fs.readFileSync('e2e/trades-big.json', 'utf8')).ma
     ok('mentre si scrive la barra sparisce', !(await page.locator('.bnav').isVisible()));
     await page.keyboard.press('Escape'); await page.evaluate(() => document.activeElement.blur());
   }
-  await page.locator('a.mrow').first().click(); await page.waitForSelector('.jump'); await page.waitForTimeout(400);
+  await page.locator('a.mrow').first().click(); await page.waitForSelector('[data-cid="partita.sintesi"]');
+  await page.locator('.tabs a:has-text("Mercati")').click(); await page.waitForSelector('.jump'); await page.waitForTimeout(400);
   ok('partita: larghezza', await wide());
   ok('mappa risultati somma circa 100', await page.evaluate(() => { const s = [...document.querySelectorAll('.smap tbody td')].reduce((a, e) => a + (Number(e.textContent) || 0), 0); return s > 92 && s < 106; }));
   await page.screenshot({ path: 'e2e/shots/uso-partita.png' });

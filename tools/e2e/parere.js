@@ -13,7 +13,7 @@ const DATA = path.resolve('e2e/data'), FILE = 'file://' + path.resolve('e2e/Trad
       if (sessionStorage.getItem('init')) return; sessionStorage.setItem('init', '1');
       localStorage.setItem('ta.theme', JSON.stringify('notturna'));
       localStorage.setItem('ta.fulvio.seen', JSON.stringify(['welcome']));
-      localStorage.setItem('ta.fulvio.offered', JSON.stringify(['welcome', 'home', 'match:panoramica', 'match:statistiche', 'schedina']));
+      localStorage.setItem('ta.fulvio.offered', JSON.stringify(['welcome', 'home', 'match:sintesi', 'match:statistiche', 'schedina']));
     });
     const page = await ctx.newPage();
     page.on('pageerror', (e) => errors.push(`${tag}: ${e.message}`));

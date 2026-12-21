@@ -1,5 +1,6 @@
 // I giri del campo: un tutorial per ogni pagina e scheda, ripetibile. Ogni passo indica un elemento
 // (il primo visibile tra i selettori); se non c'è (es. nessuna partita oggi, accesso non fatto) il passo si salta.
+import { matchTab } from "../data/matchTabs";
 import { NAME } from "./name";
 export interface Step { target?: string[]; title: string; text: string }
 export interface Tour { id: string; title: string; steps: Step[] }
@@ -25,14 +26,22 @@ export const TOURS: Record<string, Tour> = {
     s(".mrow:not(.mhead) .x12", "1 X 2", "Probabilità stimate; sotto, la quota media dei bookmaker."),
     s(".mrow:not(.mhead) .o25", "Over e GG", "Frequenza in stagione, casa in casa e ospite fuori. Verde spesso, rosso di rado."),
   ]),
-  "match:panoramica": T("match:panoramica", "Panoramica e mercato", [
+  "match:sintesi": T("match:sintesi", "Sintesi", [
     s(".vs", "La partita", "Posizione, forma e probabilità di 1, X e 2."),
     TABS,
+    s("[data-tour=summary]", "In breve", "I numeri essenziali. Tocca una riga per aprire la scheda che li spiega."),
     s("[data-tour=keypoints]", "Punti chiave", "I numeri che contano, in poche righe. Letture, non certezze."),
+    s(".card .card-hide", "Solo quello che usi", "L'occhio barrato nasconde una sezione. La ritrovi in fondo alla pagina o in Impostazioni."),
+  ]),
+  "match:mercati": T("match:mercati", "Mercati", [
     s("[data-tour=poisson]", "Le probabilità", "Probabilità e quota equa per ogni mercato. La quota equa è il prezzo giusto secondo i dati."),
     s("[data-tour=allmarkets]", "Tutti i mercati", "Le giocate dei bookmaker con probabilità e quota equa. Tocca per metterle in schedina: due sulla stessa partita fanno una combo."),
     s("[data-tour=market]", "Le tue quote", "Scrivi le quote di Betfair o Betflag e vedi lo scarto con la stima."),
-    s(".card .card-hide", "Solo quello che usi", "L'occhio barrato nasconde una sezione. La ritrovi in fondo alla pagina o in Impostazioni."),
+  ]),
+  "match:minuti": T("match:minuti", "Minuto per minuto", [
+    s("[data-tour=live]", "Minuto e punteggio", "Sposta il minuto e tocca + e −: le probabilità si aggiornano subito."),
+    s("[data-tour=wave]", "L'onda", "Quando sono attesi i gol: casa sopra, ospite sotto. Le tacche sono i gol già segnati in stagione."),
+    s("[data-tour=reaction]", "Come reagiscono", "Cosa succede quando segnano per prime e quando vanno sotto."),
   ]),
   "match:statistiche": T("match:statistiche", "Statistiche", [
     s(".stats-bar", "Periodo e vista", "Quante stagioni guardare, grafico o tabella."),
@@ -44,15 +53,13 @@ export const TOURS: Record<string, Tour> = {
     s("[data-tour=halves]", "Primo e secondo tempo", "I gol tempo per tempo: le due squadre e il campionato."),
     s("[data-tour=minutes]", "I minuti dei gol", "In quali minuti si segna, dove la fonte li ha."),
   ]),
-  "match:classifica": T("match:classifica", "Classifica", [
-    s("[data-tour=rankchart]", "La stagione", "Come sono cambiate le posizioni giornata dopo giornata."),
-    s("[data-tour=history]", "Lo storico", "Dove hanno chiuso le stagioni passate, anche in altre categorie."),
-    s("[data-tour=table]", "Prima della partita", "La classifica com'era prima del fischio, con le due squadre evidenziate."),
-  ]),
-  "match:forma": T("match:forma", "Forma e precedenti", [
+  "match:forma": T("match:forma", "Forma e classifica", [
     s("[data-tour=last10]", "Le ultime 10", "I risultati di ciascuna squadra. Con «Vedi tutte» trovi tutta la stagione."),
     s("[data-tour=h2h]", "Scontri diretti", "Il riepilogo dei precedenti in archivio: contesto, non previsione."),
     s("[data-tour=meetings]", "I precedenti", "Uno per uno, con il primo tempo. Tocca il risultato per aprire la partita."),
+    s("[data-tour=rankchart]", "La stagione", "Come sono cambiate le posizioni giornata dopo giornata."),
+    s("[data-tour=history]", "Lo storico", "Dove hanno chiuso le stagioni passate, anche in altre categorie."),
+    s("[data-tour=table]", "Prima della partita", "La classifica com'era prima del fischio, con le due squadre evidenziate."),
   ]),
   "league:classifica": T("league:classifica", "Campionato", [
     s(".tiles", "I numeri della stagione", "Gol a partita, esiti 1-X-2, Over e GG del campionato."),
@@ -122,7 +129,7 @@ export const TOURS: Record<string, Tour> = {
 /** Il giro della pagina aperta (null se non ce n'è uno). */
 export function tourFor(page: string, tab: string | null): string | null {
   if (page === "") return "home";
-  if (page === "partita") return `match:${tab ?? "panoramica"}`;
+  if (page === "partita") return `match:${matchTab(tab)}`;
   if (page === "lega") return `league:${tab ?? "classifica"}`;
   if (page === "squadra") return "team";
   if (page === "impostazioni") return "impostazioni";

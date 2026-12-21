@@ -1,6 +1,6 @@
 # Passaggio di consegne · Trading Analytics
 
-Aggiornato al 21 dicembre 2026, versione **1.21**. Da leggere all'inizio di una nuova sessione, insieme a [`CLAUDE.md`](../CLAUDE.md).
+Aggiornato al 21 dicembre 2026, versione **1.22**. Da leggere all'inizio di una nuova sessione, insieme a [`CLAUDE.md`](../CLAUDE.md).
 
 ## Come ripartire (messaggio da incollare in una nuova sessione)
 
@@ -44,6 +44,7 @@ Aggiornato al 21 dicembre 2026, versione **1.21**. Da leggere all'inizio di una 
 | 1.19 | Globo come una palla vera: vista in prospettiva (avvicinandosi il bordo resta curvo, non più una lente piatta), inerzia quando lo giri col dito, paesi accesi con contorno luminoso e riempimento leggero, nomi delle nazioni sul globo da vicino, meno puntini luminosi (solo le città più grandi, più tenui di giorno, meno stelle) |
 | 1.20 | Minuti dei gol da ESPN (quasi tutti i campionati al 100%), Austria e Belgio, etichette campionato/coppa/Champions e Casa/Fuori, filtro casa/trasferta e controllo partita per partita nei minuti; coppe preparate nel database |
 | 1.21 | Controllo generale: corretti obiettivi, registro, testi sulle quote (lo scarto dal mercato non è più chiamato value), dati e sicurezza; grafica rivista; barra in basso sul telefono, "Vai a…", "Annulla" dopo un esito; mappa dei risultati esatti e calendario mensile; uscita dall'account con cancellazione dei dati dal dispositivo |
+| 1.22 | Capire la partita: scheda Sintesi e schede riordinate; probabilità minuto per minuto con quota equa; onda della partita; come reagiscono le squadre (primo gol, intervallo). Calcolo provato su 5.803 partite mai usate per regolarlo |
 
 ## Decisioni già prese dal proprietario
 - **Come parla l'app** (dicembre 2026): sportivo o professionale, pochi commenti, prima il numero ("La probabilità dell'Over 2,5 è del 58%"), niente frasi come "entra tutta", linguaggio anche per i più giovani. Regole e parole in [`docs/TONO.md`](TONO.md): ogni testo nuovo le segue.
@@ -86,6 +87,7 @@ Nella sessione della 1.21 gli strumenti di Supabase non erano collegati. Da appl
 ## Problemi noti e limiti
 - **Classifica:** a parità di punti non usa gli scontri diretti; penalizzazioni in punti non gestite (es. Juventus 2022/23).
 - **Modello:** sul GG non fa meglio della media del campionato; nell'1X2 il mercato è più preciso del modello, quindi lo scarto non è un vantaggio (numeri in ARCHITETTURA, v1.21).
+- **Minuto per minuto (1.22):** non conosce espulsioni e andamento della partita; sui gol sta più basso del vero di 3–6 punti (vedi ARCHITETTURA, v1.22).
 - **Rinvii oltre 10 giorni** nei campionati dove le squadre si incontrano più volte: la partita prende un numero nuovo e un trade collegato perde il collegamento.
 - **Fonti gratuite:** risultati con 1–3 giorni di ritardo; Open Matchday è "uso non commerciale"; minuti dei gol da ESPN (1.20) completi quasi ovunque, tranne Romania e Croazia; ESPN è un'API pubblica non ufficiale: va bene per uso personale, da rivedere prima di vendere.
 - **Sincronizzazione:** a ogni giro football-data aggiorna circa 30 partite per campionato anche senza novità (valori diversi tra le due fonti, es. orari o statistiche): innocuo, ma fa ripubblicare la stagione. Da sistemare scegliendo una fonte prioritaria per ogni campo.

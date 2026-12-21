@@ -10,6 +10,9 @@ import { h2hSummary } from "../../stats/h2h";
 import { Card, Form, Pager, Seg, Tabs, TeamLink, fmtOdd, fmtPct, heat, usePaged, usePref, useStore } from "../components/common";
 import { CompareBars, CompareLegend, OverLadder, Signals } from "../sections/Compare";
 import { PeriodSeg, periodLabel, periodSeasons, type Period } from "../components/period";
+import { MATCH_TABS, matchTab } from "../../data/matchTabs";
+import { LiveMinute, MatchReaction, MatchWave } from "../sections/LiveMinute";
+import { MatchSummary } from "../sections/MatchSummary";
 import { ScoreMap } from "../sections/ScoreMap";
 import { SectionJump } from "../components/SectionJump";
 import { href, type Route } from "../router";
@@ -32,13 +35,11 @@ import { CompLegend, CompTag, VenueTag } from "../components/comp";
 const dec2 = (v: number) => v.toFixed(2).replace(".", ",");
 const nPartite = (n: number) => `${n} ${n === 1 ? "partita" : "partite"}`;
 
-const TABS: [string, string][] = [["panoramica", "Panoramica e mercato"], ["statistiche", "Statistiche"], ["tempi", "Gol e tempi"], ["classifica", "Classifica"], ["forma", "Forma e precedenti"]];
-
 export function MatchPage({ route }: { route: Route }) {
   useStore();
   const m = matchById(Number(route.path[1]));
   if (!m) return <Card><p class="empty">Partita non trovata nell'archivio.</p></Card>;
-  return <Analysis m={m} tab={route.q.get("tab") ?? "panoramica"} />;
+  return <Analysis m={m} tab={matchTab(route.q.get("tab"))} />;
 }
 
 function Analysis({ m, tab }: { m: M; tab: string }) {
@@ -67,24 +68,22 @@ function Analysis({ m, tab }: { m: M; tab: string }) {
           </div>
         )}
       </Card>
-      <Tabs tabs={TABS} active={tab} link={(k) => href(["partita", m.id], { tab: k })} />
-      {(tab === "panoramica" || tab === "statistiche") && <SectionJump page="partita" tab={tab} />}
-      {tab === "panoramica" && <Overview m={m} fc={fc} />}
-      {tab === "statistiche" && <Stats m={m} all={all} />}
+      <Tabs tabs={MATCH_TABS} active={tab} link={(k) => href(["partita", m.id], { tab: k })} />
+      <SectionJump page="partita" tab={tab} />
+      {tab === "sintesi" && <><MatchSummary m={m} fc={fc} />{!played(m) && <KeyPoints m={m} fc={fc} />}</>}
+      {tab === "mercati" && <Markets m={m} fc={fc} />}
+      {tab === "minuti" && <>{fc ? <><LiveMinute key={m.id} m={m} fc={fc} /><MatchWave m={m} fc={fc} /></> : <Card><p class="empty">Pochi dati per una stima minuto per minuto.</p></Card>}<MatchReaction m={m} /></>}
+      {tab === "statistiche" && <><MatchProfiles m={m} /><Stats m={m} all={all} /></>}
       {tab === "tempi" && <><div data-tour="halves"><MatchHalves m={m} leagueAll={all} model={fc?.halves ?? null} /></div><div data-tour="minutes"><MatchMinutes m={m} /></div></>}
-      {tab === "classifica" && <StandingsTab m={m} season={season} />}
-      {tab === "forma" && <FormTab m={m} />}
+      {tab === "forma" && <><FormTab m={m} /><StandingsTab m={m} season={season} /></>}
     </>
   );
 }
 
-function Overview({ m, fc }: { m: M; fc: Forecast | null }) {
+function Markets({ m, fc }: { m: M; fc: Forecast | null }) {
   const imp = implied(m.oh, m.od, m.oa);
   return (
     <>
-      {!played(m) && <KeyPoints m={m} fc={fc} />}
-      <MatchProfiles m={m} />
-      <MatchMoves m={m} />
       <div class="grid2">
         <Card title={played(m) ? "Probabilità alla vigilia" : "Probabilità stimate"} tour="poisson" cid="partita.poisson">
           {fc ? (
@@ -120,6 +119,7 @@ function Overview({ m, fc }: { m: M; fc: Forecast | null }) {
         </div>
       </div>
       {fc ? <Card title="Tutti i mercati" tour="allmarkets" cid="partita.tuttimercati"><AllMarkets m={m} fc={fc} /></Card> : null}
+      <MatchMoves m={m} />
       {fc ? <div data-tour="market"><MarketCompare m={m} fc={fc} /></div> : null}
     </>
   );

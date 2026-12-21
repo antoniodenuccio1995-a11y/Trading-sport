@@ -2,6 +2,7 @@
 // Funzioni pure (dati in ingresso, frasi in uscita) verificate nei test con un ricalcolo indipendente.
 // Tono (docs/TONO.md): dà del tu, prima il numero, frasi corte, niente commenti ripetuti,
 // nessuna promessa e nessun invito a puntare: sono numeri del passato.
+import { liveProbabilities } from "../stats/live";
 import { tradePL, type Trade } from "../data/personal";
 import type { TradeSettings } from "../data/trades";
 import { todayStatus, type TimeOf } from "../data/control";
@@ -155,14 +156,24 @@ export function formNotes(m: Match, all: Match[], name: Name): Note[] {
   return out;
 }
 
+/** Due letture del minuto per minuto: lo 0-0 all'intervallo e al 75'. */
+export function liveNotes(fc: Forecast): Note[] {
+  const at = (min: number) => liveProbabilities(fc.lh, fc.la, { min, h: 0, a: 0 });
+  const a = at(45), b = at(75);
+  return [
+    { tone: "info", text: `Se è 0-0 all'intervallo: almeno un gol ${P(a.more)}, pareggio finale ${P(a.draw)}.` },
+    { tone: "info", text: `Se è ancora 0-0 al 75': almeno un gol ${P(b.more)}, pareggio finale ${P(b.draw)}.` },
+  ];
+}
+
 export function matchNotes(tab: string, m: Match, c: MatchCtx): Note[] {
   const done = played(m);
   const lead = done ? resultNote(m, c.fc, c.name) : [];
   let body: Note[] = [];
   if (tab === "statistiche") body = statsCandidates(m, c.league, c.name);
   else if (tab === "tempi") body = halvesNotes(m, c.league, c.name);
-  else if (tab === "classifica") body = tableNotes(m, c.league, c.name);
-  else if (tab === "forma") body = formNotes(m, c.all, c.name);
+  else if (tab === "forma") body = [...formNotes(m, c.all, c.name), ...tableNotes(m, c.league, c.name)];
+  else if (tab === "minuti") body = c.fc ? liveNotes(c.fc) : [];
   else if (!done) {
     if (c.fc) body.push({ tone: "info", text: `Probabilità 1X2: 1 ${P(c.fc.home)}, X ${P(c.fc.draw)}, 2 ${P(c.fc.away)}. Gol attesi ${D(c.fc.lh)}–${D(c.fc.la)}.` });
     const ins = c.insights ?? [];

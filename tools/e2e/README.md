@@ -34,6 +34,7 @@ Le schermate finiscono in `<cartella>/e2e/shots`: guardale (strumento Read) prim
 | `creator.js` | Area creatore con accesso simulato (il database risponde "sei il creatore"): numeri del mese, pareggio, pagamenti da recuperare, prove in scadenza, grafico, conti con contributi cambiati, canali, clienti con filtri, scheda, ricerca e pagine, mese chiuso; voce di menu solo dopo l'accesso. `DESKTOP=1` per il computer, `ADMIN=0` per un account non autorizzato (pagina riservata, nessuna voce di menu) |
 | `minuti.js` | Minuti dei gol e forma (1.20): etichette campionato/coppa/Champions e Casa/Fuori nelle ultime 10 con legenda, filtro Tutte/In casa/In trasferta (casa + trasferta = tutte, colonna del campionato invariata), "Controlla le partite"; computer, telefono e tema chiaro senza scorrimento orizzontale. Stampa `"fails"` (deve essere vuoto) |
 | `uso.js` | Uso (1.21): barra in basso, "Vai a…", Annulla dopo un esito, rete lenta e risposta persa, calendario e mappa dei risultati; telefono e computer (`DESKTOP=1`). Stampa `"fails"` (deve essere vuoto) |
+| `capire.js` | Capire la partita (1.22): Sintesi, minuto per minuto, onda, reazione, vecchi collegamenti; telefono e computer nello stesso giro. Stampa `"fails"` (deve essere vuoto) |
 
 Note:
 - gli script vanno lanciati dalla cartella di lavoro (usano percorsi `e2e/...`); `run-all.sh` lo fa da solo e cancella i profili del browser prima di ogni script;

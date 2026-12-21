@@ -37,7 +37,7 @@ const tile = (sec, group, k) => `[data-tour=allmarkets] .mk-group:has(h3:text-is
     await page.goto(FILE + '#/?d=2026-11-08'); await page.waitForSelector('a.mrow');
     const links = await page.$$eval('a.mrow', (as) => as.map((a) => a.getAttribute('href')));
     // partita 1: "1" e poi "Over 2,5" dalla tabella → combo; "X" viene rifiutata (non può uscire con "1")
-    await page.goto(FILE + links[0]); await page.waitForSelector('[data-tour=poisson] .addleg');
+    await page.goto(FILE + links[0] + '?tab=mercati'); await page.waitForSelector('[data-tour=poisson] .addleg');
     await page.click('[data-tour=poisson] tr:has(td:text-is("1")) .addleg');
     await page.click('[data-tour=poisson] tr:has(td:text-is("Over 2,5")) .addleg');
     o.comboMsg = (await page.locator('.slip-msg').innerText()).slice(0, 80);
@@ -53,11 +53,11 @@ const tile = (sec, group, k) => `[data-tour=allmarkets] .mk-group:has(h3:text-is
     o.pf = await page.locator(tile('tempi', 'Parziale/Finale', '1/1')).count();
     await page.locator('[data-tour=allmarkets]').screenshot({ path: `e2e/shots/sch-${tag}-tempi.png` });
     // partita 2: X2 da "Tutti i mercati"; partita 3: Multigol 2-4
-    await page.goto(FILE + links[1]); await page.waitForSelector('[data-tour=allmarkets] .mk');
+    await page.goto(FILE + links[1] + '?tab=mercati'); await page.waitForSelector('[data-tour=allmarkets] .mk');
     o.keptSection = await page.locator('[data-tour=allmarkets] .seg button.on').innerText(); // resta "Tempi"
     await page.click('[data-tour=allmarkets] .seg button:has-text("Principali")');
     await page.click(tile('principali', 'Doppia chance', 'X2'));
-    await page.goto(FILE + links[2]); await page.waitForSelector('[data-tour=allmarkets] .mk');
+    await page.goto(FILE + links[2] + '?tab=mercati'); await page.waitForSelector('[data-tour=allmarkets] .mk');
     await page.click('[data-tour=allmarkets] .seg button:has-text("Gol")');
     await page.click(tile('gol', 'Multigol', '2-4'));
     await page.click('.slipbar a.chip.go');

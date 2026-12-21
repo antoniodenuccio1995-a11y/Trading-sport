@@ -5,6 +5,8 @@ import { SECTIONS, useLayout, type PageKey } from "../../data/layout";
 const SHORT: Record<string, string> = {
   "partita.punti": "Punti chiave", "partita.profili": "Profilo", "partita.movimenti": "Movimenti quota", "partita.poisson": "Probabilità",
   "partita.risultati": "Risultati esatti", "partita.quote": "Quote", "partita.tuttimercati": "Tutti i mercati", "partita.mercato": "Confronta le tue quote",
+  "partita.live": "Probabilità", "partita.onda": "Onda", "partita.reazione": "Reazione", "partita.tempimodello": "Stima", "partita.tempisquadre": "Le due squadre", "partita.incrocio": "Incrocio",
+  "partita.ultime": "Ultime 10", "partita.posizione": "Posizione", "partita.categoria": "Stagioni passate", "partita.classifica": "Classifica",
   "partita.confronto": "Confronto", "partita.scala": "Over", "partita.sede": "Casa / trasferta", "partita.storico": "Storico", "partita.periodo": "Tutte le partite",
   "squadra.profilo": "Profilo", "squadra.prossime": "Prossime", "squadra.esatti": "Risultati esatti", "squadra.posizione": "Posizione",
   "squadra.storico": "Storico", "squadra.risultati": "Risultati", "squadra.categoria": "Categorie", "squadra.stagioni": "Stagioni",

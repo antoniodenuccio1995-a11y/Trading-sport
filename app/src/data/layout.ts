@@ -1,6 +1,7 @@
 // "Cosa vedere": le sezioni e le colonne che ognuno può nascondere per costruirsi l'app su misura.
 // Si salva nel browser; se hai fatto l'accesso, anche nel tuo account (ta_user_data, kind "settings", key "layout"),
 // così ti segue su telefono e computer. Vince sempre la modifica più recente.
+import { MATCH_TABS } from "./matchTabs";
 import { useEffect, useState } from "preact/hooks";
 import { getSession, hasStoredSession, supa } from "./personal";
 
@@ -11,7 +12,7 @@ export const LAYOUT_PAGES: { key: PageKey; label: string; tabs?: [string, string
   { key: "home", label: "Partite del giorno" },
   {
     key: "partita", label: "Pagina partita",
-    tabs: [["panoramica", "Panoramica e mercato"], ["statistiche", "Statistiche"], ["tempi", "Gol e tempi"], ["classifica", "Classifica"], ["forma", "Forma e precedenti"]],
+    tabs: MATCH_TABS,
   },
   { key: "lega", label: "Pagina campionato", tabs: [["gol", "Statistiche gol"], ["tempi", "Gol e tempi"]] },
   { key: "squadra", label: "Pagina squadra" },
@@ -25,14 +26,18 @@ export const SECTIONS: SectionDef[] = [
   d("home", undefined, "home.col.gg", "Colonna GG della lista"),
   d("home", undefined, "home.mappa", "Campionati nel mondo (globo)"),
 
-  d("partita", "panoramica", "partita.punti", "Punti chiave"),
-  d("partita", "panoramica", "partita.profili", "Profilo delle squadre"),
-  d("partita", "panoramica", "partita.movimenti", "Movimenti di quota"),
-  d("partita", "panoramica", "partita.poisson", "Probabilità stimate"),
-  d("partita", "panoramica", "partita.risultati", "Mappa dei risultati esatti"),
-  d("partita", "panoramica", "partita.quote", "Quote dalle fonti"),
-  d("partita", "panoramica", "partita.tuttimercati", "Tutti i mercati (doppia chance, multigol, tempi…)"),
-  d("partita", "panoramica", "partita.mercato", "Confronta con il mercato"),
+  d("partita", "sintesi", "partita.sintesi", "In breve"),
+  d("partita", "sintesi", "partita.punti", "Punti chiave"),
+  d("partita", "mercati", "partita.poisson", "Probabilità stimate"),
+  d("partita", "mercati", "partita.risultati", "Mappa dei risultati esatti"),
+  d("partita", "mercati", "partita.quote", "Quote dalle fonti"),
+  d("partita", "mercati", "partita.tuttimercati", "Tutti i mercati (doppia chance, multigol, tempi…)"),
+  d("partita", "mercati", "partita.movimenti", "Movimenti di quota"),
+  d("partita", "mercati", "partita.mercato", "Confronta con il mercato"),
+  d("partita", "minuti", "partita.live", "Minuto per minuto"),
+  d("partita", "minuti", "partita.onda", "L'onda della partita"),
+  d("partita", "minuti", "partita.reazione", "Come reagiscono"),
+  d("partita", "statistiche", "partita.profili", "Profilo delle squadre"),
   d("partita", "statistiche", "partita.confronto", "Confronto tra le squadre"),
   d("partita", "statistiche", "partita.scala", "Scala degli Over"),
   d("partita", "statistiche", "partita.segnali", "Segnali"),
@@ -43,12 +48,12 @@ export const SECTIONS: SectionDef[] = [
   d("partita", "tempi", "partita.tempisquadre", "Gol per tempo delle due squadre"),
   d("partita", "tempi", "partita.incrocio", "Incrocio attacco / difesa per tempo"),
   d("partita", "tempi", "partita.minuti", "Minuti dei gol"),
-  d("partita", "classifica", "partita.posizione", "Posizione nel corso della stagione"),
-  d("partita", "classifica", "partita.categoria", "Storico per stagione e categoria"),
-  d("partita", "classifica", "partita.classifica", "Classifica prima della partita"),
   d("partita", "forma", "partita.ultime", "Ultime 10 delle due squadre"),
   d("partita", "forma", "partita.h2h", "Scontri diretti"),
   d("partita", "forma", "partita.precedenti", "Precedenti"),
+  d("partita", "forma", "partita.posizione", "Posizione nel corso della stagione"),
+  d("partita", "forma", "partita.categoria", "Storico per stagione e categoria"),
+  d("partita", "forma", "partita.classifica", "Classifica prima della partita"),
 
   d("lega", "gol", "lega.tre", "Il campionato in tre numeri"),
   d("lega", "gol", "lega.golsquadra", "Statistiche gol per squadra"),

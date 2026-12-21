@@ -284,6 +284,13 @@ Revisione completa (calcoli, modello, registro, dati, sicurezza, privacy, grafic
 - **Salvataggi del trade:** in coda per ogni trade; le versioni scritte da questo dispositivo non sono un conflitto (rete lenta, risposta persa).
 - **Da applicare su Supabase** (nella sessione del 21 dicembre 2026 non era collegato): le migrazioni `20261221120000_ta_limiti.sql` e `20261221120100_ta_ingest_protezioni.sql`, poi pubblicare `ta-sync` (`index.ts`, `parse.ts`, `espn.ts`). L'app funziona anche prima.
 
+### v1.22 · Capire la partita
+- **Schede della partita** (`data/matchTabs.ts`, unico elenco): Sintesi, Mercati, Minuto per minuto, Statistiche, Gol e tempi, Forma e classifica. I vecchi indirizzi `?tab=panoramica` e `?tab=classifica` aprono la scheda giusta.
+- **Minuto per minuto** (`stats/live.ts`): i gol attesi della vigilia sono distribuiti nei 90 minuti (curva da 2.307 partite di Open Matchday 2026/27; ripresa 55,5%, da 11.666 partite 2022/23–2025/26) e simulati minuto per minuto dal punteggio scelto. Al fischio d'inizio i numeri coincidono con quelli della vigilia (Dixon-Coles compreso): lo scarto si assorbe in proporzione al tempo che resta.
+- **Effetto del punteggio:** chi è avanti segna × 0,87, chi insegue × 1,09. Regolato su 2022/23 e 2023/24, provato su 2024/25 e 2025/26 (5.803 partite, dall'intervallo al finale): senza, chi era dato al 75% vinceva il 69%; con la correzione, stima 75% e reale 72%. Log loss 1X2 da 0,832 a 0,829; Over 2,5 vicino al reale in quasi tutte le fasce, con scarti fino a 7 punti dove le partite sono centinaia. Agli altri minuti (15', 30', 60', 75', 85') lo stesso codice è provato su 6.013 partite 2026/27 di 48 campionati: 1X2 di solito entro 3–4 punti; "almeno un altro gol" e Over 2,5 più bassi del vero di 3–6 punti (in parte perché in quel campione i gol crescono durante la stagione e i recuperi del 1° tempo sono segnati dal 46'). Da rivedere con il modello 2.0. Chi va avanti da sfavorito nel 1° tempo vince più di quanto stimato (stima 51–54%, reale 57–60%).
+- **Onda della partita:** altezza = gol attesi, forma = curva generale. Le squadre **non** hanno minuti propri: su 12.511 gol, pesare lo storico dei minuti di una squadra peggiora sempre la previsione rispetto alla curva generale. Le tacche dei gol segnati sono solo descrittive.
+- **Come reagiscono** (`stats/reaction.ts`): esito dopo il primo gol fatto o subito e dall'intervallo al finale. Contano solo le partite in cui la fonte indica la squadra di ogni gol: ricavarla dal risultato falserebbe il conto. Ricalcolo indipendente in Python: 967 squadre su 967 uguali.
+
 ## Cosa manca (prossime fasi)
 
 - Scanner dei mercati, strategie e backtest, validazione cronologica.
