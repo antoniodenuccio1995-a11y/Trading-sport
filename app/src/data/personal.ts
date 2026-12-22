@@ -1,6 +1,7 @@
 // Dati personali su Supabase (login + RLS). Il client viene caricato solo quando serve.
 import type { Session, SupabaseClient } from "@supabase/supabase-js";
 import { SUPABASE_KEY, SUPABASE_URL } from "../config";
+import type { ExitPlan } from "./plan";
 
 let client: Promise<SupabaseClient> | null = null;
 export function supa(): Promise<SupabaseClient> {
@@ -79,6 +80,8 @@ export interface Trade {
   cl?: number | null;
   /** partita e mercato collegati (versione 1.3+) */
   mid?: number; mkey?: string; upd?: number;
+  /** piano di uscita scritto prima di entrare; kept = l'hai seguito? (1 sì, 0 no, chiesto a trade chiuso) */
+  plan?: ExitPlan; kept?: 0 | 1 | null;
 }
 /**
  * Profitto netto di un trade chiuso, stessa formula della v0.3:

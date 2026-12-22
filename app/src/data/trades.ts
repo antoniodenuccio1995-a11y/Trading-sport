@@ -1,6 +1,7 @@
 // Registro trade: dati nel tuo account Supabase (servono l'accesso e le regole RLS).
 import { getStore, leagueName, teamName } from "./store";
 import { getSession, loadPersonal, supa, tradePL, type Trade } from "./personal";
+import { planClosed } from "./plan";
 import { played, type Match } from "./types";
 
 export type { Trade };
@@ -254,12 +255,13 @@ export function fullOutcomes(t: Trade): { win: number; loss: number } {
 const dec = (x: unknown) => String(x ?? "").replace(".", ",");
 
 export function tradesCsv(list: Trade[]): string {
-  const head = ["data", "campionato", "partita", "mercato", "lato", "quota", "stake", "commissione_pct", "esito", "pl_netto", "quota_chiusura", "clv_pct", "simulato", "strategia", "note"];
+  const head = ["data", "campionato", "partita", "mercato", "lato", "quota", "stake", "commissione_pct", "esito", "pl_netto", "quota_chiusura", "clv_pct", "simulato", "strategia", "note", "piano_obiettivo", "piano_stop", "piano_minuto", "piano_seguito"];
   // un testo che inizia con = + - @ in Excel diventerebbe una formula: l'apostrofo lo lascia testo
   const q = (x: unknown) => {
     const s = String(x ?? ""), formula = /^\s*[=+\-@]/.test(s) && !/^-?\d+([.,]\d+)?$/.test(s);
     return `"${(formula ? "'" + s : s).replace(/"/g, '""')}"`;
   };
-  const rows = list.map((t) => [t.d, t.lg, t.m, t.mk, t.side, dec(t.q), dec(t.s), dec(t.comm), RES_LABEL[t.res] ?? t.res, dec(tradePL(t)?.toFixed(2)), dec(t.cl), clv(t) === null ? "" : dec((clv(t)! * 100).toFixed(1)), t.sim ? "sì" : "", t.st ?? "", t.n ?? ""]);
+  const rows = list.map((t) => [t.d, t.lg, t.m, t.mk, t.side, dec(t.q), dec(t.s), dec(t.comm), RES_LABEL[t.res] ?? t.res, dec(tradePL(t)?.toFixed(2)), dec(t.cl), clv(t) === null ? "" : dec((clv(t)! * 100).toFixed(1)), t.sim ? "sì" : "", t.st ?? "", t.n ?? "",
+    dec(t.plan?.t), dec(t.plan?.s), dec(t.plan?.m), planClosed(t) ? (t.kept === 1 ? "sì" : t.kept === 0 ? "no" : "") : ""]);
   return [head, ...rows].map((r) => r.map(q).join(";")).join("\r\n");
 }

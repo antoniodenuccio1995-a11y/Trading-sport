@@ -52,7 +52,7 @@ describe("ESPN: minuti dei gol", () => {
 });
 
 describe("ESPN: abbinamento alle partite in archivio", () => {
-  const g = (home: string, away: string, fh: number, fa: number, date = "2026-10-18") => ({ date, home, away, fh, fa, goal_min: "", goal_by: "" });
+  const g = (home: string, away: string, fh: number, fa: number, date = "2026-10-18") => ({ date, home, away, fh, fa, goal_min: "", goal_by: "", hh: null, ha: null });
   it("nomi diversi tra le fonti", () => {
     expect(nameScore("Internazionale", ["Inter"])).toBeGreaterThan(0);
     expect(nameScore("AC Milan", ["Milan"])).toBeGreaterThan(0);

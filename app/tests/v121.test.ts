@@ -100,7 +100,7 @@ describe("ESPN", () => {
     expect(times.map((x) => [x.half, x.side, x.score])).toEqual([[1, "h", [1, 0]], [2, "a", [1, 1]]]);
   });
   it("una parola comune come United non basta ad abbinare", () => {
-    const g = { date: "2026-10-18", home: "Manchester United", away: "Everton", fh: 1, fa: 1, goal_min: "", goal_by: "" };
+    const g = { date: "2026-10-18", home: "Manchester United", away: "Everton", fh: 1, fa: 1, goal_min: "", goal_by: "", hh: null, ha: null };
     const d = (home: string, away: string) => [{ id: 1, date: "2026-10-18", fh: 1, fa: 1, home: [home], away: [away] }];
     expect(matchGames([g], d("Newcastle United", "Fulham"))).toEqual([]);
     expect(matchGames([g], d("Man United", "Everton"))).toHaveLength(1);

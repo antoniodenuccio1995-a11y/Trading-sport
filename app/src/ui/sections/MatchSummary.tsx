@@ -40,6 +40,7 @@ export function MatchSummary({ m, fc }: { m: Match; fc: Forecast | null }) {
       <div class="sy">
         {fc && row("mercati", "1 X 2", <>Stima {P(fc.home)} · {P(fc.draw)} · {P(fc.away)}{imp && <><br /><span class="muted">Mercato {P(imp.home)} · {P(imp.draw)} · {P(imp.away)}</span></>}</>)}
         {ht && fc && row("minuti", "Se è 0-0 all'intervallo", <>Almeno un gol {P(ht.more)} · pareggio {P(ht.draw)}<br /><span class="muted">Gol attesi in tutta la partita {fmtNum(fc.lh, 1)}–{fmtNum(fc.la, 1)}</span></>)}
+        {fc && row("minuti", "Stadio 3D", "Esito, prossimo gol e risultati sul campo, minuto per minuto")}
         {row("forma", "Ultime 5", <span class="sy-form"><span>{H}</span><Form list={last(m.h)} /><span>{A}</span><Form list={last(m.a)} /></span>)}
         {x && row("forma", "Scontri diretti", <>{x.w} {x.w === 1 ? "vittoria" : "vittorie"} {H}, {x.d} {x.d === 1 ? "pareggio" : "pareggi"}, {x.l} {A}</>)}
       </div>

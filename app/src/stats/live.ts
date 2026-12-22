@@ -77,7 +77,10 @@ export interface LiveProb {
   more: number; nextH: number; nextA: number;
   /** gol attesi da qui alla fine */
   left: number;
+  /** i cinque finali più probabili */
   top: { score: string; p: number }[];
+  /** probabilità di altri i gol della casa e j dell'ospite */
+  grid: number[][];
 }
 
 /**
@@ -97,7 +100,7 @@ export function liveProbabilities(lh: number, la: number, st: LiveState): LivePr
     }
     for (const r of grid) for (let j = 0; j < N; j++) r[j] /= tot;
   }
-  const o: LiveProb = { home: 0, draw: 0, away: 0, over: [0, 0, 0, 0, 0, 0], btts: 0, more: 1 - grid[0][0], nextH: 0, nextA: 0, left: 0, top: [] };
+  const o: LiveProb = { home: 0, draw: 0, away: 0, over: [0, 0, 0, 0, 0, 0], btts: 0, more: 1 - grid[0][0], nextH: 0, nextA: 0, left: 0, top: [], grid };
   const scores: { score: string; p: number }[] = [];
   grid.forEach((row, i) => row.forEach((p, j) => {
     const h = st.h + i, a = st.a + j;
@@ -119,6 +122,26 @@ export function liveCurve(lh: number, la: number, h: number, a: number): { min: 
   return Array.from({ length: 19 }, (_, i) => i * 5).map((min) => ({ min, p: liveProbabilities(lh, la, { min, h, a }) }));
 }
 
-/** L'onda: gol attesi ogni 5 minuti (18 tratti) per una squadra che ne ha `l` in tutta la partita. */
-export const waveOf = (l: number): number[] =>
-  Array.from({ length: 18 }, (_, b) => l * sum(MINUTE_SHARE.slice(b * 5, b * 5 + 5)));
+export interface NextGoal {
+  /** Entro ogni quarto d'ora: probabilità che il prossimo gol sia già arrivato, e di chi è. L'ultimo (90') comprende il recupero. */
+  marks: { t: number; p: number; h: number; a: number }[];
+  /** Minuto entro cui arriva una volta su due; null se è più probabile che non arrivi. */
+  half: number | null;
+  none: number;
+}
+/**
+ * Entro quando arriva il prossimo gol. Finché non si segna il punteggio non cambia, quindi il ritmo dei gol è costante
+ * a parte la curva dei minuti: la formula è esatta. Il totale torna sempre con "almeno un altro gol".
+ */
+export function nextGoal(lh: number, la: number, st: LiveState, p = liveProbabilities(lh, la, st)): NextGoal {
+  const d = st.h - st.a, r = lh * (d > 0 ? LEADER : d < 0 ? CHASER : 1) + la * (d < 0 ? LEADER : d > 0 ? CHASER : 1);
+  const raw = (t: number) => 1 - Math.exp(-r * sum(MINUTE_SHARE.slice(st.min, t)));
+  const end = raw(90), by = (t: number) => (t >= 90 ? p.more : t <= st.min || !end ? 0 : (p.more * raw(t)) / end);
+  const share = p.more > 0 ? p.nextH / p.more : 0;
+  let half: number | null = null;
+  for (let t = st.min + 1; t <= 90 && half === null; t++) if (by(t) >= 0.5) half = t;
+  return {
+    marks: [15, 30, 45, 60, 75, 90].map((t) => { const v = by(t); return { t, p: v, h: v * share, a: v * (1 - share) }; }),
+    half, none: 1 - p.more,
+  };
+}

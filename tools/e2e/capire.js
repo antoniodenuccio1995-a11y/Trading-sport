@@ -1,4 +1,4 @@
-// 1.22 · Capire la partita: Sintesi, minuto per minuto, onda, reazione, collegamenti delle vecchie schede.
+// Capire la partita: Sintesi, stadio 3D (1.23), minuto per minuto, reazione, collegamenti delle vecchie schede.
 const { chromium, devices } = require('playwright');
 const fs = require('fs'), path = require('path');
 const DATA = path.resolve('e2e/data'), FILE = 'file://' + path.resolve('e2e/TradingAnalytics.html');
@@ -6,12 +6,13 @@ const DATA = path.resolve('e2e/data'), FILE = 'file://' + path.resolve('e2e/Trad
   const b = await chromium.launch();
   const out = {}, errors = [], fails = [];
   for (const [tag, opts] of [['desk', { viewport: { width: 1360, height: 900 } }], ['mob', { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } }]]) {
-    const ctx = await b.newContext(opts);
+    // movimento ridotto: lo stadio si ridisegna solo quando cambia qualcosa (qui non c'è scheda grafica e l'animazione rallenta tutto)
+    const ctx = await b.newContext({ ...opts, reducedMotion: 'reduce' });
     await ctx.addInitScript(() => { localStorage.setItem('ta.theme', JSON.stringify(window.name || 'telecronaca')); localStorage.setItem('ta.fulvio.on', 'false'); });
     const page = await ctx.newPage(), o = out[tag] = {};
     const ok = (k, v) => { o[k] = v; if (!v) fails.push(`${tag}: ${k}`); };
     page.on('pageerror', (e) => errors.push(`${tag}: ${e.message}`));
-    page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push(`${tag}: ${m.text().slice(0, 200)}`); });
+    page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|Error creating WebGL context/.test(m.text())) errors.push(`${tag}: ${m.text().slice(0, 200)}`); });
     await page.route('https://r2.thesportsdb.com/**', (r) => r.fulfill({ status: 404 }));
     await page.route('https://cqfxjvrpspvycocvxghv.supabase.co/**', (route) => {
       const m = new URL(route.request().url()).pathname.match(/ta-data\/(.*)$/), headers = { 'access-control-allow-origin': '*' };
@@ -35,6 +36,24 @@ const DATA = path.resolve('e2e/data'), FILE = 'file://' + path.resolve('e2e/Trad
     await page.locator('.lv-quick button:has-text("Inizio")').click();
     const bar = await page.$$eval('.vs ~ .bar3 > div, .card .bar3 > div', (d) => d.slice(0, 3).map((x) => Number(x.textContent.split('·')[1].replace(/\D/g, ''))));
     ok('inizio uguale alla vigilia', JSON.stringify(await first()) === JSON.stringify(bar));
+    // stadio: acceso, le targhette dicono gli stessi numeri della tabella, in ogni vista
+    await page.waitForSelector('[data-stadio=on]', { timeout: 30000 });
+    const tags = () => page.locator('.sd-tg:not([hidden]) span').allInnerTexts(), col = () => page.locator('.lv-t tbody td:nth-child(2)').allInnerTexts();
+    const view = async (n) => { await page.locator('.lv-what button').nth(n).click(); await page.waitForTimeout(400); };
+    await page.locator('.sd canvas').scrollIntoViewIfNeeded(); await page.waitForTimeout(300);
+    ok('stadio: esito', JSON.stringify(await tags()) === JSON.stringify((await col()).slice(0, 3)));
+    await page.locator('.lv-quick button:has-text("30")').click(); await view(1);
+    const rowsN = await col(); ok('stadio: prossimo gol', JSON.stringify(await tags()) === JSON.stringify(rowsN.slice(0, -1)) && rowsN.length === 5);
+    ok('gol e nessun gol fanno 100', Math.abs(Number(rowsN[3].replace(/\D/g, '')) + Number(rowsN[4].replace(/\D/g, '')) - 100) <= 1);
+    await page.locator('[data-cid="partita.live"]').screenshot({ path: `e2e/shots/capire-${tag}-gol.png` });
+    await view(2); const top3 = (await col()).slice(0, 3).sort();
+    ok('stadio: risultati', JSON.stringify((await tags()).map((x) => x.split(' · ')[1]).sort()) === JSON.stringify(top3));
+    await view(0);
+    await page.locator('.sd canvas').focus(); await page.keyboard.press('ArrowRight');
+    await page.locator('.sd-near').click(); ok('bordo campo', (await page.locator('.sd-near').innerText()) === 'Tutto lo stadio');
+    // spento: spariscono scena e tacche, i numeri restano
+    await page.locator('[data-cid="partita.live"] button[aria-label="Spegni lo stadio"]').click();
+    ok('stadio spento', await page.locator('.sd').count() === 0 && (await col()).length > 5);
     await page.locator('.lv-quick button:has-text("60")').click();
     const g60 = await pct('Almeno un altro gol'); await page.locator('.lv-quick button:has-text("85")').click(); const g85 = await pct('Almeno un altro gol');
     ok('meno tempo, meno gol', g85 < g60);
@@ -45,23 +64,22 @@ const DATA = path.resolve('e2e/data'), FILE = 'file://' + path.resolve('e2e/Trad
     ok('cursore da tastiera', (await page.locator('.lv-min label b').innerText()) === "84'");
     if (tag === 'mob') ok('tasti grandi', await page.evaluate(() => [...document.querySelectorAll('.lv-step .btn, .lv-quick .chip')].every((x) => x.offsetHeight >= 40)));
     await page.locator('.lv-ct button:has-text("Over")').click();
-    ok('onda presente', await page.locator('.wv-area').count() === 2);
     ok('reazione presente', await page.locator('.rx-row').count() >= 6);
     ok('niente simboli di troppo', !/[$]/.test(await page.locator('main').first().innerText()));
-    ok('tabelle intere', await page.evaluate(() => [...document.querySelectorAll('.lv-t, .wv-t')].every((x) => x.parentElement.scrollWidth <= x.parentElement.clientWidth + 1)));
-    // valore al tocco sull'onda
-    await page.locator('.wv').scrollIntoViewIfNeeded(); await page.locator('.wv .hit').first().click(); await page.waitForTimeout(150);
-    ok('valore al tocco', /segna/.test(await page.locator('.chart-tip').innerText()));
-    await page.mouse.wheel(0, 40); await page.waitForTimeout(300);
+    ok('tabelle intere', await page.evaluate(() => [...document.querySelectorAll('.lv-t')].every((x) => x.parentElement.scrollWidth <= x.parentElement.clientWidth + 1)));
     await page.screenshot({ path: `e2e/shots/capire-${tag}-minuti.png`, fullPage: true });
     await page.evaluate(() => { document.documentElement.dataset.theme = 'classica'; }); await page.waitForTimeout(200);
     await page.screenshot({ path: `e2e/shots/capire-${tag}-chiaro.png`, fullPage: true });
-    if (tag === 'mob') for (const w of [320, 360, 430]) { await page.setViewportSize({ width: w, height: 800 }); await page.waitForTimeout(150); ok(`larghezza ${w}`, await wide() && await page.evaluate(() => [...document.querySelectorAll('.lv-t, .wv-t')].every((x) => x.parentElement.scrollWidth <= x.parentElement.clientWidth + 1))); }
+    if (tag === 'mob') for (const w of [320, 360, 430]) { await page.setViewportSize({ width: w, height: 800 }); await page.waitForTimeout(150); ok(`larghezza ${w}`, await wide() && await page.evaluate(() => [...document.querySelectorAll('.lv-t')].every((x) => x.parentElement.scrollWidth <= x.parentElement.clientWidth + 1))); }
     if (tag === 'mob') await page.setViewportSize({ width: 390, height: 844 });
     for (const [t, sel] of [['panoramica', '[data-cid="partita.sintesi"]'], ['classifica', '[data-cid="partita.classifica"]'], ['mercati', '[data-tour=poisson]'], ['tempi', '[data-tour=halves]'], ['statistiche', '[data-cid="partita.profili"]'], ['forma', '[data-tour=last10]']]) {
       await page.goto(FILE + link + '?tab=' + t); await page.waitForSelector(sel); await page.waitForTimeout(200);
       ok(`scheda ${t}`, await page.locator('.tabs a.on').count() === 1 && await wide());
     }
+    // senza 3D (telefono vecchio): messaggio chiaro e numeri completi
+    await page.evaluate(() => { localStorage.setItem('ta.stadio.on', 'true'); }); await page.addInitScript(() => { HTMLCanvasElement.prototype.getContext = ((f) => function (k, ...a) { return /webgl/.test(k) ? null : f.call(this, k, ...a); })(HTMLCanvasElement.prototype.getContext); });
+    await page.goto(FILE + link + '?tab=minuti'); await page.reload(); await page.waitForSelector('[data-stadio=gpu]');
+    ok('senza 3D', /non mostra il 3D/.test(await page.locator('.sd').innerText()) && await page.locator('.lv-t tbody tr').count() > 5 && await wide());
     // un campionato in cui la fonte dice chi ha segnato: compare anche il primo gol
     await page.goto(FILE + '#/lega/D1?tab=calendario'); await page.waitForSelector('a[href*="partita"]');
     const de = await page.$eval('a[href*="partita"]', (a) => a.getAttribute('href').split('?')[0]);

@@ -9,6 +9,7 @@ import { withCsp } from "./scripts/csp.mjs";
 export default defineConfig(({ mode }) => ({
   base: "./",
   plugins: [preact(), ...(mode === "file" ? [] : [{ name: "csp", apply: "build" as const, transformIndexHtml: { order: "post" as const, handler: (html: string) => withCsp(html) } }])],
+  esbuild: { legalComments: "inline" }, // le note di licenza delle librerie restano nei file pubblicati
   build: {
     target: "es2022", sourcemap: false,
     // sito: caratteri come file a parte (in cache); file unico: tutto incorporato

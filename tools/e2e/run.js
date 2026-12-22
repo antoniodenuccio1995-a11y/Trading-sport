@@ -51,6 +51,11 @@ const srv = http.createServer((req, res) => {
   const href = await page.getAttribute('.mrow:not(.mhead)', 'href');
   await step('5-analisi-partita', href, '.bar3, .vs');
   const teamHref = await page.getAttribute('.vs a', 'href');
+  // stadio sul sito: file a parte, politica di sicurezza (CSP) attiva; si accende e si spegne senza lasciare nulla
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await step('5b-stadio', href.split('?')[0] + '?tab=minuti', '[data-stadio=on]');
+  for (let i = 0; i < 3; i++) { await page.locator('[aria-label="Spegni lo stadio"]').click(); await page.locator('[aria-label="Accendi lo stadio"]').click(); await page.waitForSelector('[data-stadio=on]'); }
+  await page.emulateMedia({ reducedMotion: null });
   await step('6-squadra', teamHref, '.tiles');
   await step('7-stato-dati', '#/dati', 'table.t');
   await page.fill('.search input', 'inter');
