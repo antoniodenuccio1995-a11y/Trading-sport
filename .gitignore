@@ -2,3 +2,8 @@ consegna/
 .claude/worktrees/
 tools/geo-gen/node_modules/
 tools/geo-gen/cache/
+# file di lavoro delle skill di grafica
+.hallmark/
+.impeccable/
+.claude/skills/anatomy/examples/**/*.html
+.claude/skills/anatomy/examples/**/*.pdf

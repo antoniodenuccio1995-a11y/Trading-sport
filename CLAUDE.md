@@ -26,6 +26,11 @@ Skill esterne in `.claude/skills/`: `ponytail`, `ponytail-review`, `ponytail-aud
 
 `security-audit` (Cloudflare, licenza MIT, dallo ZIP fornito dal proprietario; senza i file di test): controllo di sicurezza. Di norma si usa in modo guidato o sulla singola modifica (`DIFF-REVIEW.md`); il controllo completo avvia circa 40 agenti, quindi solo se il proprietario lo chiede. I risultati non vanno mai nel repository (è pubblico).
 
+Skill di grafica (dagli ZIP forniti dal proprietario). Lo stile "Telecronaca" e `docs/TONO.md` vengono sempre prima delle loro regole; ogni cambio di stile va approvato dal proprietario.
+- `impeccable` 4.13.20 (Apache 2.0): è la guida per rifinire e controllare l'app, telefono prima di tutto. Installata senza hook e senza i suoi agenti: non attivarli. Al primo uso scarica il suo programma da GitHub (con controllo dell'impronta); usa `IMPECCABLE_HOME` nella cartella temporanea. Le barre laterali colorate (`side-tab`) sono volute: non toglierle.
+- `hallmark` 2.0.0 (MIT): solo per pagine nuove (es. pagina di vendita), non per l'app. Non attivare il suo hook. Crea una cartella `.hallmark/`: non va nel repository.
+- `anatomy` (MIT): illustrazioni tecniche in 3D isometrico. Tolti gli esempi già compilati e la parte che pubblica in una galleria esterna (leggeva anche il registro della sessione): non rimetterla. Lavora su una copia nella cartella temporanea.
+
 ## Comandi (dalla cartella `app/`)
 ```bash
 npm ci            # prima volta
