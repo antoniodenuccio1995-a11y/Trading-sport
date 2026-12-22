@@ -22,6 +22,8 @@ Leggi anche [`docs/HANDOFF.md`](docs/HANDOFF.md) (stato attuale, decisioni, pros
 
 Sul database Supabase convivono altre app: tocca solo tabelle e funzioni `ta_*`.
 
+Skill esterne in `.claude/skills/`: `ponytail`, `ponytail-review`, `ponytail-audit`, `ponytail-debt` (versione 5.4.0 da npm `@dietrichgebert/ponytail`, licenza MIT, senza hook). Le regole di questo file e le verifiche obbligatorie vengono prima delle loro.
+
 ## Comandi (dalla cartella `app/`)
 ```bash
 npm ci            # prima volta
