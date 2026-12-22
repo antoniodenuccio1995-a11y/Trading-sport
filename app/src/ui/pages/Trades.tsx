@@ -8,6 +8,7 @@ import {
   RES_LABEL, currentBalance, fullOutcomes, marketLabel, marketOf, maxDrawdown, risk, saveSettings, saveTrade, strategyOf, suggestedResult, summarize, tradesCsv,
   TradeConflict, type Trade, type TradeFilter, type TradeSettings, netError,
 } from "../../data/trades";
+import { cleanPlan, exitPL, hasPlan, planClosed, planLine, planProblem, planToAnswer } from "../../data/plan";
 import { played } from "../../data/types";
 import { todayStatus } from "../../data/control";
 import { IcoEdit, IcoTrash } from "../components/icons";
@@ -75,8 +76,8 @@ function Register() {
   // esito cambiato con un tocco: per qualche secondo si può tornare indietro
   const [undo, setUndo] = useState<{ now: Trade; before: Trade } | null>(null);
   useEffect(() => { if (!undo) return; const h = setTimeout(() => setUndo(null), 10000); return () => clearTimeout(h); }, [undo]);
-  const quick = async (before: Trade, p: Partial<Trade>) => { const now = await persist({ ...before, ...p }); if (now) setUndo({ now, before }); };
-  const goBack = () => { if (!undo) return; const { now, before } = undo; setUndo(null); persist({ ...now, res: before.res, cl: before.cl ?? null, exitpl: before.exitpl ?? null }); };
+  const quick = async (before: Trade, p: Partial<Trade>) => { const now = await persist({ ...before, kept: null, ...p }); if (now) setUndo({ now, before }); };
+  const goBack = () => { if (!undo) return; const { now, before } = undo; setUndo(null); persist({ ...now, res: before.res, cl: before.cl ?? null, exitpl: before.exitpl ?? null, kept: before.kept ?? null }); };
   // tornando sull'app si rileggono i trade registrati da un altro dispositivo (non mentre si scrive)
   useOnReturn(() => { if (!edit) loadTrades().then((r) => { setTrades(r.trades.map(enrich)); setSet(r.settings); }).catch(() => {}); });
   const remove = async (t: Trade) => {
@@ -94,6 +95,7 @@ function Register() {
   const sum = summarize(tot), sim = summarize(base.filter((t) => t.sim));
   const dd = maxDrawdown(tot);
   const nf = activeFilters(f);
+  const toAnswer = all.filter(planToAnswer);
   const toClose = all.filter((t) => tradePL(t) === null && suggestedResult(t));
   const opts = { lg: uniq(all.map((t) => t.lg)), st: uniq(all.map(strategyOf)), mk: uniq(all.map(marketOf)) };
   const [size, setSize] = usePref<number>("trades.pageSize", 20);
@@ -169,6 +171,20 @@ function Register() {
         </Card>
       )}
 
+      {toAnswer.length > 0 && (
+        <Card title="Hai seguito il piano?">
+          {toAnswer.slice(0, 5).map((t) => (
+            <div class="snap ask" key={t.id}>
+              <b>{t.m}</b><span class="muted">{[marketLabel(t.mkey, t.mk), planLine(t.plan!)].filter(Boolean).join(" · ")} · chiuso a <span class="nowrap">{eur(tradePL(t)!)}</span></span>
+              <span class="spacer" />
+              <button type="button" class="btn" onClick={() => persist({ ...t, kept: 1 })}>Sì, seguito</button>
+              <button type="button" class="btn" onClick={() => persist({ ...t, kept: 0 })}>No</button>
+            </div>
+          ))}
+          <p class="note">Conta quello che hai fatto, non com'è finita: uno stop rispettato è un «sì» anche se hai perso.{toAnswer.length > 5 ? ` Ne restano altri ${toAnswer.length - 5}.` : ""}</p>
+        </Card>
+      )}
+
       <Card id="trade-filters" title="Filtri" right={nf > 0 ? <button class="btn" type="button" onClick={() => setSaved({ stato: f.stato })}>Azzera ({nf})</button> : undefined}>
         <div class="period-chips" role="group" aria-label="Periodo">
           {QUICK.map(([v, l]) => <button key={v} type="button" class={`chip${f.per === v ? " on" : ""}`} aria-pressed={f.per === v} onClick={() => setF({ per: v })}>{l}</button>)}
@@ -218,6 +234,7 @@ function Register() {
                 <td class="l d-only">{t.d.split("-").reverse().join("/")}</td>
                 <td class="l c-match">{m ? <a class="team-link" href={href(["partita", m.id])}><TeamBadge id={m.h} size={16} /><TeamBadge id={m.a} size={16} /><span>{teamName(m.h)} – {teamName(m.a)}</span></a> : t.m}
                   <div class="muted" style="font-size:12px"><span class="m-only-i">{t.d.split("-").reverse().join("/")} · </span>{m ? leagueName(m.lg) : t.lg}{t.sim ? " · simulato" : ""}{t.st ? ` · ${t.st}` : ""}{t.n ? ` · ${t.n}` : ""}</div>
+                  {hasPlan(t) && <div class="t-plan">{p === null ? planLine(t.plan!) : t.kept === 1 ? "piano seguito" : t.kept === 0 ? "piano non seguito" : planLine(t.plan!)}</div>}
                   <div class="m-only m-meta">{marketLabel(t.mkey, t.mk)} · <span class={`pill ${t.side === "lay" ? "lay" : "back"}`}>{t.side}</span> {fmtOdd(t.q)} · {Number(t.s).toFixed(2).replace(".", ",")} €{c !== null ? ` · CLV ${c >= 0 ? "+" : ""}${pc(c)}` : ""}</div></td>
                 <td class="l d-only">{marketLabel(t.mkey, t.mk)}</td>
                 <td class="l d-only"><span class={`pill ${t.side === "lay" ? "lay" : "back"}`}>{t.side}</span></td>
@@ -312,8 +329,10 @@ export function TradeForm({ value, onSave, onCancel, isNew, strategies = [], pri
         <label>Quota{prices && !(prices[t.side] && prices[t.side]! > 1) && <small class="muted"> · quota {t.side} non scritta nel confronto: inserisci quella a cui {t.side === "lay" ? "banchi" : "punti"}</small>}<DecimalInput class="input" placeholder="es. 2,50" value={t.q || null} onValue={(n) => upd({ q: n ?? 0 })} /></label>
         <label>Stake (€){t.side === "lay" && <small class="muted"> · rischio {(risk(t) || 0).toFixed(2).replace(".", ",")} €</small>}<DecimalInput class="input" placeholder="es. 10" money value={t.s} onValue={(n) => upd({ s: n ?? 0 })} /></label>
         <label>Commissione %<DecimalInput class="input" value={t.comm} onValue={(n) => upd({ comm: Math.max(0, Math.min(100, n ?? 0)) })} /></label>
+        {t.res === "open" && <PlanFields t={t} upd={upd} />}
         <label>Esito<select class="input" value={t.res} onChange={(e) => upd({ res: (e.target as HTMLSelectElement).value })}>{Object.entries(RES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
         {t.res === "exit" && <Partial t={t} onChange={(v) => upd({ exitpl: v })} />}
+        {t.res !== "open" && (hasPlan(value) || hasPlan(t)) && <PlanFields t={t} upd={upd} />}
         <label>Quota di chiusura<DecimalInput class="input" placeholder="per il CLV" value={t.cl} onValue={(n) => upd({ cl: n || null })} /></label>
         <label>Strategia<input class="input" list="ta-strategies" placeholder="es. Over 1° tempo" value={t.st ?? ""} onInput={(e) => upd({ st: (e.target as HTMLInputElement).value })} />
           <datalist id="ta-strategies">{strategies.map((x) => <option key={x} value={x} />)}</datalist></label>
@@ -323,7 +342,7 @@ export function TradeForm({ value, onSave, onCancel, isNew, strategies = [], pri
       <div class="row" style="margin-top:12px">
         <button class="btn primary" type="button" disabled={busy || !t.m || !/^\d{4}-\d{2}-\d{2}$/.test(t.d) || !(t.q > 1) || !(t.s > 0)} onClick={async () => {
           setBusy(true); setErr("");
-          try { await onSave({ ...t, mk: t.mk || marketLabel(t.mkey) }); } catch (e) { setErr(netError((e as Error).message)); } finally { setBusy(false); }
+          try { const plan = cleanPlan(t.plan), v = { ...t, plan, mk: t.mk || marketLabel(t.mkey) }; await onSave({ ...v, kept: planClosed(v) ? v.kept : null }); } catch (e) { setErr(netError((e as Error).message)); } finally { setBusy(false); }
         }}>Salva</button>
         <button class="btn" type="button" onClick={onCancel}>Annulla</button>
         {pl !== null && <span class={pl >= 0 ? "pos" : "neg"}>Risultato: {eur(pl)}</span>}
@@ -331,6 +350,26 @@ export function TradeForm({ value, onSave, onCancel, isNew, strategies = [], pri
       </div>
       {err && <p class="form-err" role="alert">Non salvato: {err} I dati scritti sono ancora qui.</p>}
     </Card>
+    </div>
+  );
+}
+
+/** Piano di uscita: due quote e un minuto, con gli euro accanto. A trade chiuso chiede se è stato seguito. */
+function PlanFields({ t, upd }: { t: Trade; upd: (p: Partial<Trade>) => void }) {
+  const p = t.plan ?? {}, set = (x: typeof p) => upd({ plan: { ...p, ...x } });
+  const bad = planProblem(t), up = exitPL(t, p.t), down = exitPL(t, p.s);
+  return (
+    <div class="partial plan">
+      <span class="lbl">Piano di uscita{t.res === "open" ? " · scrivilo prima di entrare" : ""}</span>
+      <div class="plan-in">
+        <label>Obiettivo, quota<DecimalInput class="input" placeholder={t.side === "lay" ? "più alta" : "più bassa"} value={p.t} onValue={(n) => set({ t: n })} /></label>
+        <label>Stop, quota<DecimalInput class="input" placeholder={t.side === "lay" ? "più bassa" : "più alta"} value={p.s} onValue={(n) => set({ s: n })} /></label>
+        <label>Minuto massimo<DecimalInput class="input" placeholder="es. 70" value={p.m} onValue={(n) => set({ m: n === null ? null : Math.max(0, Math.min(120, Math.round(n))) })} /></label>
+      </div>
+      {bad ? <small class="neg" role="alert">{bad}</small>
+        : up !== null || down !== null ? <small>{up !== null && <>All'obiettivo circa <b class="pos">{eur(up)}</b>. </>}{down !== null && <>Allo stop circa <b class="neg">{eur(down)}</b>, invece di {eur(fullOutcomes(t).loss)} se perde del tutto.</>}</small>
+        : <small class="muted">Le quote a cui chiudi tutto, in guadagno o in perdita. Minuto 0 = esci prima del via.</small>}
+      {planClosed(t) && <div class="plan-q"><span class="lbl">Hai seguito il piano?</span><Seg<"1" | "0" | ""> label="Hai seguito il piano?" value={t.kept === 1 ? "1" : t.kept === 0 ? "0" : ""} onChange={(v) => upd({ kept: v === "1" ? 1 : 0 })} options={[["1", "Sì"], ["0", "No"]]} /></div>}
     </div>
   );
 }

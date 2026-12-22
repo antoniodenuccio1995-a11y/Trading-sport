@@ -49,12 +49,12 @@ function Row({ m, h, a, rh, ra }: { m: Metric; h: number | null; a: number | nul
     <div class="cmp-row" title={m.hint}>
       <span class={`cmp-v h${best === 1 ? " best" : ""}`}>{fmtMetric(m, h)}</span>
       <span class="cmp-track l" aria-hidden="true">
-        <i class={`bar h${best === 2 ? " dim" : ""}`} style={`width:${w(h)}%`} />
+        <i class={`bar h${best === 2 ? " dim" : ""}`} style={`transform:scaleX(${w(h) / 100})`} />
         {rh !== null && <b class={`tick${near}`} style={`right:${w(rh)}%`}><em>{fmtMetric(m, rh)}</em></b>}
       </span>
       <span class="cmp-label">{m.label}</span>
       <span class="cmp-track r" aria-hidden="true">
-        <i class={`bar a${best === 1 ? " dim" : ""}`} style={`width:${w(a)}%`} />
+        <i class={`bar a${best === 1 ? " dim" : ""}`} style={`transform:scaleX(${w(a) / 100})`} />
         {ra !== null && <b class={`tick${near}`} style={`left:${w(ra)}%`}><em>{fmtMetric(m, ra)}</em></b>}
       </span>
       <span class={`cmp-v a${best === 2 ? " best" : ""}`}>{fmtMetric(m, a)}</span>

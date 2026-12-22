@@ -39,8 +39,9 @@ export const TOURS: Record<string, Tour> = {
     s("[data-tour=market]", "Le tue quote", "Scrivi le quote di Betfair o Betflag e vedi lo scarto con la stima."),
   ]),
   "match:minuti": T("match:minuti", "Minuto per minuto", [
-    s("[data-tour=live]", "Minuto e punteggio", "Sposta il minuto e tocca + e −: le probabilità si aggiornano subito."),
-    s("[data-tour=wave]", "L'onda", "Quando sono attesi i gol: casa sopra, ospite sotto. Le tacche sono i gol già segnati in stagione."),
+    s("[data-stadio]", "Lo stadio", "Le torri sono le probabilità: più alte, più probabile. Trascina per girare, con due dita ti avvicini."),
+    s("[data-tour=stage-view]", "Cosa guardare", "Come può finire, entro quando arriva il gol, i risultati più probabili."),
+    s("[data-tour=stage-in]", "Minuto e punteggio", "Sposta il minuto e tocca + e −: torri e numeri si aggiornano subito."),
     s("[data-tour=reaction]", "Come reagiscono", "Cosa succede quando segnano per prime e quando vanno sotto."),
   ]),
   "match:statistiche": T("match:statistiche", "Statistiche", [

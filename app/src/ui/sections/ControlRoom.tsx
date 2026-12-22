@@ -113,6 +113,15 @@ function Room({ list, set, onSettings, goals, onGoals }: {
           <div class="tile"><b class={dis.streakNow.kind === "lost" ? "neg" : dis.streakNow.kind === "won" ? "pos" : ""}>{dis.streakNow.n ? `${dis.streakNow.n} ${dis.streakNow.kind === "lost" ? (dis.streakNow.n === 1 ? "perso" : "persi") : (dis.streakNow.n === 1 ? "vinto" : "vinti")}` : "—"}</b><span>serie in corso (record: {dis.maxLoseStreak} persi, {dis.maxWinStreak} vinti di fila)</span></div>
         </div>
         <p class="note">«Dopo una perdita»: il trade precedente dello stesso giorno era in perdita. Se questi trade rendono meno degli altri, è il segnale del revenge trade.</p>
+        {dis.planKept.closed + dis.planBroken.closed > 0 ? <>
+          <h3 class="sub-h">Piano di uscita</h3>
+          <div class="tiles">
+            <DisTile t={dis.planKept} label="con il piano seguito" />
+            <DisTile t={dis.planBroken} label="con il piano non seguito" />
+            <DisTile neutral t={dis.noPlan} label="senza piano" />
+          </div>
+          <p class="note">Confronta i rendimenti, non gli euro: i gruppi hanno numeri di trade diversi. Con meno di 20 trade per gruppo decide ancora il caso.</p>
+        </> : <p class="note">Scrivi obiettivo, stop e minuto massimo in «Nuovo trade»: qui vedrai come vanno i trade in cui segui il piano e quelli in cui non lo segui.</p>}
       </Card>
 
       <div class="grid2">

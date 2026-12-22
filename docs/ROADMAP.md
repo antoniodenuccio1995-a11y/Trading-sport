@@ -1,6 +1,6 @@
 # Roadmap · Trading Analytics
 
-Aggiornata al 21 dicembre 2026 (versione 1.22). Ordine = priorità proposta; si cambia in qualsiasi momento.
+Aggiornata al 22 dicembre 2026 (versione 1.23). Ordine = priorità proposta; si cambia in qualsiasi momento.
 
 ## Fatto
 
@@ -35,6 +35,7 @@ Aggiornata al 21 dicembre 2026 (versione 1.22). Ordine = priorità proposta; si 
 | 1.20 | Minuti dei gol completi da ESPN (Serie A da 78 a 141 partite su 141, quasi tutti i campionati al 100%), Austria e Belgio, etichette campionato / coppa nazionale / coppa europea e casa/trasferta nella forma, filtro casa/trasferta e controllo partita per partita nei minuti dei gol; coppe nazionali ed europee preparate nel database |
 | 1.21 | Controllo generale: corretti obiettivi, registro, testi sulle quote (lo scarto dal mercato non è più chiamato value), dati e sicurezza; grafica rivista; barra in basso sul telefono, "Vai a…", "Annulla" dopo un esito; mappa dei risultati esatti e calendario mensile; uscita dall'account con cancellazione dei dati dal dispositivo |
 | 1.22 | Capire la partita: scheda Sintesi e schede riordinate; probabilità minuto per minuto con quota equa; onda della partita; come reagiscono le squadre (primo gol, intervallo). Calcolo provato su 5.803 partite mai usate per regolarlo |
+| 1.23 | Stadio 3D nella scheda Minuto per minuto al posto dell'onda: le torri sul campo sono le probabilità (esito, prossimo gol, risultati), con squadre che giocano, pubblico e tabellone; tabella "entro quando arriva il gol" provata su circa 11.800 partite. Piano di uscita dal trade: obiettivo, stop e minuto massimo con gli euro accanto, domanda "Hai seguito il piano?" a trade chiuso e confronto dei rendimenti nella control room. Etichette più leggibili nei temi chiari |
 
 ## Prossimi passi
 
@@ -80,8 +81,8 @@ Chi ha segnato ora arriva per la stagione in corso (versione 1.7) e si vede nell
 ### 7. Il tuo modo di fare trading
 Fatto nella v1.8 (control room): giorni, giorni della settimana, campionati, strategie, mercati, back contro lay, disciplina. Manca: fasce di quota, minuto di ingresso, stake suggerito con Kelly frazionato dentro i limiti di capitale.
 
-### 7b. Disciplina: piano di uscita e freno anti-revenge
-- Nel modulo del trade: obiettivo, stop e minuto massimo scritti prima di entrare; alla chiusura "piano rispettato sì/no", con il confronto dei risultati.
+### 7b. Disciplina: freno anti-revenge
+Il piano di uscita è fatto (1.23). Resta il freno, proposto per la 1.24:
 - Dopo un trade perso, "Nuovo trade" chiede una pausa (30 minuti) e la domanda "se oggi fossi a zero, lo faresti?"; raggiunto il limite giornaliero, conferma esplicita per continuare.
 
 ### 8. Report mensile su Google Sheets

@@ -11,7 +11,7 @@ import { Card, Form, Pager, Seg, Tabs, TeamLink, fmtOdd, fmtPct, heat, usePaged,
 import { CompareBars, CompareLegend, OverLadder, Signals } from "../sections/Compare";
 import { PeriodSeg, periodLabel, periodSeasons, type Period } from "../components/period";
 import { MATCH_TABS, matchTab } from "../../data/matchTabs";
-import { LiveMinute, MatchReaction, MatchWave } from "../sections/LiveMinute";
+import { LiveMinute, MatchReaction } from "../sections/LiveMinute";
 import { MatchSummary } from "../sections/MatchSummary";
 import { ScoreMap } from "../sections/ScoreMap";
 import { SectionJump } from "../components/SectionJump";
@@ -72,7 +72,7 @@ function Analysis({ m, tab }: { m: M; tab: string }) {
       <SectionJump page="partita" tab={tab} />
       {tab === "sintesi" && <><MatchSummary m={m} fc={fc} />{!played(m) && <KeyPoints m={m} fc={fc} />}</>}
       {tab === "mercati" && <Markets m={m} fc={fc} />}
-      {tab === "minuti" && <>{fc ? <><LiveMinute key={m.id} m={m} fc={fc} /><MatchWave m={m} fc={fc} /></> : <Card><p class="empty">Pochi dati per una stima minuto per minuto.</p></Card>}<MatchReaction m={m} /></>}
+      {tab === "minuti" && <>{fc ? <LiveMinute key={m.id} m={m} fc={fc} /> : <Card><p class="empty">Pochi dati per una stima minuto per minuto.</p></Card>}<MatchReaction m={m} /></>}
       {tab === "statistiche" && <><MatchProfiles m={m} /><Stats m={m} all={all} /></>}
       {tab === "tempi" && <><div data-tour="halves"><MatchHalves m={m} leagueAll={all} model={fc?.halves ?? null} /></div><div data-tour="minutes"><MatchMinutes m={m} /></div></>}
       {tab === "forma" && <><FormTab m={m} /><StandingsTab m={m} season={season} /></>}

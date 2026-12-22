@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { matchTab, MATCH_TABS } from "../src/data/matchTabs";
 import type { Match } from "../src/data/types";
-import { liveCurve, liveProbabilities, MINUTE_SHARE, shareLeft, waveOf } from "../src/stats/live";
+import { liveCurve, liveProbabilities, MINUTE_SHARE, shareLeft } from "../src/stats/live";
 import { probabilities } from "../src/stats/poisson";
 import { leagueReaction, sidedLeagues, teamHalfReaction, teamReaction } from "../src/stats/reaction";
 
@@ -13,7 +13,6 @@ describe("minuto per minuto", () => {
     expect(shareLeft(0)).toBeCloseTo(1, 10);
     expect(shareLeft(45)).toBeCloseTo(0.555, 10);
     expect(shareLeft(90)).toBeGreaterThan(0.04);
-    expect(waveOf(1.7).reduce((a, b) => a + b, 0)).toBeCloseTo(1.7, 10);
   });
   it("al fischio d'inizio coincide con le probabilità della vigilia", () => {
     for (const [lh, la] of [[1.5, 1.1], [2.6, 0.7], [0.8, 1.9]]) {

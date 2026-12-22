@@ -51,7 +51,7 @@ function GoalLine({ r }: { r: GoalRow }) {
       </div>
       <div class="goal-nums"><b>{r.now}</b><span class="muted"> · obiettivo {r.target}</span></div>
       {r.group !== "Disciplina del mese" && r.state !== "few" && <div class={`goal-bar ${r.kind}`} role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(r.progress * 100)} aria-label={r.label}>
-        <i style={`width:${Math.max(r.progress > 0 ? 3 : 0, r.progress * 100)}%`} />
+        <i style={`transform:scaleX(${Math.max(r.progress > 0 ? 0.03 : 0, r.progress)})`} />
       </div>}
       <small class="muted">{r.note}</small>
     </div>

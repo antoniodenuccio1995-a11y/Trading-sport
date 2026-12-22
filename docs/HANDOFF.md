@@ -1,6 +1,6 @@
 # Passaggio di consegne · Trading Analytics
 
-Aggiornato al 21 dicembre 2026, versione **1.22**. Da leggere all'inizio di una nuova sessione, insieme a [`CLAUDE.md`](../CLAUDE.md).
+Aggiornato al 22 dicembre 2026, versione **1.23**. Da leggere all'inizio di una nuova sessione, insieme a [`CLAUDE.md`](../CLAUDE.md).
 
 ## Come ripartire (messaggio da incollare in una nuova sessione)
 
@@ -45,8 +45,10 @@ Aggiornato al 21 dicembre 2026, versione **1.22**. Da leggere all'inizio di una 
 | 1.20 | Minuti dei gol da ESPN (quasi tutti i campionati al 100%), Austria e Belgio, etichette campionato/coppa/Champions e Casa/Fuori, filtro casa/trasferta e controllo partita per partita nei minuti; coppe preparate nel database |
 | 1.21 | Controllo generale: corretti obiettivi, registro, testi sulle quote (lo scarto dal mercato non è più chiamato value), dati e sicurezza; grafica rivista; barra in basso sul telefono, "Vai a…", "Annulla" dopo un esito; mappa dei risultati esatti e calendario mensile; uscita dall'account con cancellazione dei dati dal dispositivo |
 | 1.22 | Capire la partita: scheda Sintesi e schede riordinate; probabilità minuto per minuto con quota equa; onda della partita; come reagiscono le squadre (primo gol, intervallo). Calcolo provato su 5.803 partite mai usate per regolarlo |
+| 1.23 | Stadio 3D nella scheda Minuto per minuto al posto dell'onda: le torri sul campo sono le probabilità (esito, prossimo gol, risultati), con squadre che giocano, pubblico e tabellone; tabella "entro quando arriva il gol" provata su circa 11.800 partite. Piano di uscita dal trade: obiettivo, stop e minuto massimo con gli euro accanto, domanda "Hai seguito il piano?" a trade chiuso e confronto dei rendimenti nella control room. Etichette più leggibili nei temi chiari |
 
 ## Decisioni già prese dal proprietario
+- **Stadio 3D** (dicembre 2026): approvato al posto dell'onda, che non gli diceva nulla. Sta **solo** nella scheda Minuto per minuto: quote, schedina e registro restano semplici. Non è ancora stato provato su un telefono vero: chiedere com'è andata.
 - **Come parla l'app** (dicembre 2026): sportivo o professionale, pochi commenti, prima il numero ("La probabilità dell'Over 2,5 è del 58%"), niente frasi come "entra tutta", linguaggio anche per i più giovani. Regole e parole in [`docs/TONO.md`](TONO.md): ogni testo nuovo le segue.
 - **Quote della schedina:** contano quelle inserite da chi gioca; l'app non le riempie mai da sola.
 - Il registro trade resta accessibile solo con l'accesso (account Supabase).
@@ -69,15 +71,16 @@ Aggiornato al 21 dicembre 2026, versione **1.22**. Da leggere all'inizio di una 
 - **Innovatore settimanale:** attività programmata di Claude Code ogni lunedì alle 7:38 (ora italiana), sessione nuova, notifica sul telefono. Gira nell'ambiente **"Ricerche innovatore Trading-sport"**: niente chiavi né connettori, solo il repository in lettura e una ventina di siti aperti (API del calcio, Betfair per sviluppatori, fbref, understat, Club Elo, GitHub, programmi di trading…); il resto arriva dalla ricerca web. Si cambia o si ferma chiedendolo in una sessione.
 - **Figma:** il proprietario deve ancora collegarlo (claude.ai → Personalizza → Connettori, poi una sessione nuova); l'host `mcp.figma.com` è già permesso nell'ambiente "Trading-sport".
 
-## Da fare subito con Supabase collegato (1.21)
-Nella sessione della 1.21 gli strumenti di Supabase non erano collegati. Da applicare, in quest'ordine:
-1. migrazione `supabase/migrations/20261221120000_ta_limiti.sql`;
-2. migrazione `supabase/migrations/20261221120100_ta_ingest_protezioni.sql`;
-3. Edge Function `ta-sync` con **tre** file: `index.ts`, `parse.ts`, `espn.ts` (`verify_jwt: false`); poi `{"mode":"league","league":"I1"}` e `{"mode":"publish"}` e controllo di `ta_sync_runs`.
+## Da fare subito con Supabase collegato
+Il 22 dicembre 2026 sono state applicate le migrazioni `ta_limiti` e `ta_ingest_protezioni`. **Manca solo la Edge Function**: gli strumenti di Supabase si sono scollegati prima della pubblicazione, quindi è ancora attiva la versione 8.
+1. Prima controllare che la funzione attiva non sia cambiata (`get_edge_function`): la versione 8 aveva codice che nel repository mancava (risultato all'intervallo da ESPN), ora riunito.
+2. Pubblicare `ta-sync` con **tre** file: `index.ts`, `parse.ts`, `espn.ts` (`verify_jwt: false`).
+3. Provare `{"mode":"league","league":"I1"}` e poi `{"mode":"publish"}`; controllare `net._http_response` e `ta_sync_runs`.
+L'app e gli aggiornamenti automatici funzionano anche così.
 
 ## Prossimi passi consigliati (in ordine)
-0. **Dopo la 1.13:** **storico delle schedine** (salvate, esito a partite finite, attese del modello contro uscite); le prime tre idee dell'innovatore: **calcolatore di uscita** (quanto bancare per chiudere in pari o in verde: va dritto sul punto debole del proprietario), **orologio della quota** (come si muove la quota verso il calcio d'inizio), **filtri salvati** nella lista partite. Niente quote prese dai siti dei bookmaker (vietato dalle loro regole): medie delle fonti, quote scritte a mano, poi The Odds API (punto 2). Bonus multipla dei bookmaker: escluso finché non c'è un parere legale. Non usare il nome "Testa a testa" per i mercati (indicazione dell'agente commerciale).
-1. **Disciplina 7b** in ROADMAP: piano di uscita nel modulo del trade (obiettivo, stop, minuto massimo; "piano rispettato?" alla chiusura) e freno anti-revenge (pausa dopo una perdita, conferma oltre il limite). Va dritto sui punti deboli del proprietario.
+0. **Dopo la 1.13:** **storico delle schedine** (salvate, esito a partite finite, attese del modello contro uscite); le prime tre idee dell'innovatore: **calcolatore di uscita** (quanto bancare per chiudere in pari o in verde; il conto c'è già in `app/src/data/plan.ts`, funzione `exitPL`), **orologio della quota** (come si muove la quota verso il calcio d'inizio), **filtri salvati** nella lista partite. Niente quote prese dai siti dei bookmaker (vietato dalle loro regole): medie delle fonti, quote scritte a mano, poi The Odds API (punto 2). Bonus multipla dei bookmaker: escluso finché non c'è un parere legale. Non usare il nome "Testa a testa" per i mercati (indicazione dell'agente commerciale).
+1. **Freno al revenge trade** (7b in ROADMAP, proposto per la 1.24): pausa dopo una perdita e conferma oltre il limite. Il piano di uscita è fatto (1.23).
 2. **Quote automatiche** (The Odds API, piano gratuito; serve la chiave del proprietario salvata come segreto).
 3. **Scanner delle occasioni** (dipende dal punto 2).
 4. **Backtest delle strategie** sullo storico dal 2021.

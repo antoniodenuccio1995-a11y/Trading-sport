@@ -1,6 +1,7 @@
 // Control room: il registro letto giorno per giorno, con gli indicatori di disciplina
 // (limite giornaliero, trade dopo una perdita, puntate alzate, serie negative). Solo trade reali.
 import { tradePL } from "./personal";
+import { hasPlan, planClosed } from "./plan";
 import { risk, type Trade, type TradeSettings } from "./trades";
 
 /** Importi ai centesimi: le somme con la virgola lasciano resti minuscoli che spostano i confronti con i limiti. */
@@ -62,6 +63,8 @@ export interface Discipline {
   overLimitDays: number; overLimitPL: number;
   /** giorni con tanti trade (almeno `busyFrom`) e il loro risultato */
   busyFrom: number; busyDays: number; busyPL: number; calmPL: number;
+  /** piano di uscita: seguito, non seguito, trade senza piano (rimborsi esclusi) */
+  planKept: Tally; planBroken: Tally; noPlan: Tally;
   streakNow: { kind: "won" | "lost" | null; n: number }; maxLoseStreak: number; maxWinStreak: number;
 }
 
@@ -86,6 +89,8 @@ export function discipline(list: Trade[], set: TradeSettings, timeOf: TimeOf = i
     overLimitDays: days.filter((d) => d.overLimit).length, overLimitPL: days.filter((d) => d.overLimit).reduce((s, d) => s + d.pl, 0),
     busyFrom, busyDays: busy.length, busyPL: busy.reduce((s, d) => s + d.pl, 0),
     calmPL: days.filter((d) => d.n < busyFrom).reduce((s, d) => s + d.pl, 0),
+    planKept: tally(closed.filter((t) => planClosed(t) && t.kept === 1)), planBroken: tally(closed.filter((t) => planClosed(t) && t.kept === 0)),
+    noPlan: tally(closed.filter((t) => !hasPlan(t) && t.res !== "void")),
     streakNow: { kind: kind > 0 ? "won" : kind < 0 ? "lost" : null, n: kind ? run : 0 }, maxLoseStreak: maxL, maxWinStreak: maxW,
   };
 }

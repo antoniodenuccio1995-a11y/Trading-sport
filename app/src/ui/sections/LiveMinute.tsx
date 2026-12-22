@@ -1,14 +1,16 @@
-// Capire la partita: probabilità minuto per minuto, onda dei gol attesi, reazione delle squadre.
+// Capire la partita: lo stadio e le probabilità minuto per minuto, la reazione delle squadre.
 import { useMemo, useState } from "preact/hooks";
 import { getStore, leagueName, teamName } from "../../data/store";
 import type { Match } from "../../data/types";
 import { leagueAll } from "../../stats/derived";
-import { liveCurve, liveProbabilities, waveOf, type LiveProb } from "../../stats/live";
-import { BANDS, goalTimes, median } from "../../stats/minutes";
+import { liveCurve, liveProbabilities, nextGoal, type LiveProb, type NextGoal } from "../../stats/live";
+import { median, theMin } from "../../stats/minutes";
 import type { Forecast } from "../../stats/poisson";
 import { leagueHalfReaction, leagueReaction, sidedLeagues, teamHalfReaction, teamReaction, type Wdl } from "../../stats/reaction";
 import { useChartWidth } from "../components/charts";
-import { Card, Seg, fmtNum, fmtOdd, fmtPct } from "../components/common";
+import { Card, Seg, fmtNum, fmtOdd, fmtPct, usePref } from "../components/common";
+import { Stadio } from "../stadio/Stadio";
+import type { Side, StageView } from "../stadio/towers";
 
 const P = (x: number) => fmtPct(x * 100);
 const half = (n: number) => `${n},5`;
@@ -59,19 +61,63 @@ function Curve({ pts, lines, min, label }: { pts: { min: number; p: LiveProb }[]
   );
 }
 
-/** Minuto e punteggio a scelta: le probabilità aggiornate con la quota equa e lo scarto dalla vigilia. */
+const share = (v: number) => (v > 0 && v < 0.005 ? "<1%" : v < 1 && v > 0.995 ? ">99%" : P(v));
+const fair = (v: number) => (v < 0.005 ? "oltre 200" : fmtOdd(1 / v));
+
+/** Entro quando arriva il prossimo gol, un quarto d'ora alla volta. */
+function NextTable({ next, H, A, first, keys }: { next: NextGoal; H: string; A: string; first: boolean; keys: boolean }) {
+  return (
+    <div>
+      <p class="lv-say">{next.half !== null ? <>Una volta su due il {first ? "primo" : "prossimo"} gol arriva <b>entro {theMin(next.half)}</b>.</> : <>È più probabile che non se ne segnino altri: <b>{share(next.none)}</b>.</>}</p>
+      <div class="tw"><table class="t lv-t lv-n">
+        <thead><tr><th class="l">Entro il</th><th>Stima</th><th>Quota equa</th><th class="tm" title={H}>{keys && <i class="lv-k h" />}{H}</th><th class="tm" title={A}>{keys && <i class="lv-k a" />}{A}</th></tr></thead>
+        <tbody>
+          {next.marks.filter((x) => x.p > 0).map((x) => <tr key={x.t}><td class="l">{x.t}'</td><td><b>{share(x.p)}</b></td><td>{fair(x.p)}</td><td>{share(x.h)}</td><td>{share(x.a)}</td></tr>)}
+          <tr><td class="l">Nessun gol</td><td><b>{share(next.none)}</b></td><td>{fair(next.none)}</td><td></td><td></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+  );
+}
+
+/** I cinque finali più probabili da qui. */
+function ScoreTable({ p }: { p: LiveProb }) {
+  return (
+    <div class="tw"><table class="t lv-t">
+      <thead><tr><th class="l">Finale</th><th>Stima</th><th>Quota equa</th></tr></thead>
+      <tbody>{p.top.map((x) => {
+        const [h, a] = x.score.split("-").map(Number), side: Side = h > a ? "h" : h === a ? "x" : "a";
+        return <tr key={x.score}><td class="l"><i class={`lv-k ${side}`} />{h}–{a}</td><td><b>{share(x.p)}</b></td><td>{fair(x.p)}</td></tr>;
+      })}</tbody>
+    </table></div>
+  );
+}
+
+const VIEW_NOTE: Record<StageView, string> = {
+  esito: "Sulle torri ogni tacca vale 10 punti.",
+  gol: "Le torri dicono quante volte su 100 il gol è già arrivato a quel minuto, divise tra le due squadre. Ogni tacca vale 10 punti. Il 90' comprende il recupero.",
+  risultati: "Ogni torre è un finale possibile da qui. Ogni tacca vale 5 punti.",
+};
+
+/** Minuto e punteggio a scelta: stadio, tabella e curva si aggiornano insieme. */
 export function LiveMinute({ m, fc }: { m: Match; fc: Forecast }) {
-  const [min, setMin] = useState(60);
+  const [min, setMin] = useState(0);
   const [h, setH] = useState(0);
   const [a, setA] = useState(0);
+  const [what, setWhat] = useState<StageView>("esito");
   const [view, setView] = useState<"esito" | "gol">("esito");
-  const H = teamName(m.h), A = teamName(m.a), tot = h + a;
+  const [show, setShow] = usePref("stadio.on", true);
+  const [goal, setGoal] = useState<{ n: number; side: "h" | "a" }>({ n: 0, side: "h" });
+  const H = teamName(m.h), A = teamName(m.a), tot = h + a, start = min === 0 && tot === 0;
   const p = useMemo(() => liveProbabilities(fc.lh, fc.la, { min, h, a }), [fc, min, h, a]);
+  const next = useMemo(() => nextGoal(fc.lh, fc.la, { min, h, a }, p), [fc, min, h, a, p]);
   const pre = useMemo(() => liveProbabilities(fc.lh, fc.la, { min: 0, h: 0, a: 0 }), [fc]);
   const pts = useMemo(() => liveCurve(fc.lh, fc.la, h, a), [fc, h, a]);
+  const state = useMemo(() => ({ view: what, min, h, a, p, next }), [what, min, h, a, p, next]);
+  const score = (side: "h" | "a", old: number, set: (v: number) => void) => (v: number) => { set(v); if (v > old) setGoal({ n: goal.n + 1, side }); };
   const overs = [1, 2, 3, 4, 5].filter((k) => k >= tot).slice(0, 3);
-  const rows: [string, number, number | null][] = [
-    [`1 · ${H}`, p.home, pre.home], ["X · Pareggio", p.draw, pre.draw], [`2 · ${A}`, p.away, pre.away],
+  const rows: [string, number, number | null, Side?][] = [
+    [`1 · ${H}`, p.home, pre.home, "h"], ["X · Pareggio", p.draw, pre.draw, "x"], [`2 · ${A}`, p.away, pre.away, "a"],
     ...overs.map((k): [string, number, number | null] => [`Over ${half(k)}`, p.over[k], pre.over[k]]),
     ...(h && a ? [] : [["Goal (GG)", p.btts, pre.btts] as [string, number, number | null]]),
     ["Almeno un altro gol", p.more, null], [`Prossimo gol: ${H}`, p.nextH, null], [`Prossimo gol: ${A}`, p.nextA, null],
@@ -80,90 +126,36 @@ export function LiveMinute({ m, fc }: { m: Match; fc: Forecast }) {
     ? [{ name: "1", color: "var(--c1)", get: (x) => x.home }, { name: "X", color: "var(--c3)", get: (x) => x.draw }, { name: "2", color: "var(--c2)", get: (x) => x.away }]
     : overs.map((k, i) => ({ name: `Ov ${half(k)}`, color: `var(--c${[1, 3, 4][i]})`, get: (x) => x.over[k] }));
   return (
-    <Card title="Minuto per minuto" tour="live" cid="partita.live">
-      <p class="lv-lead">Scegli minuto e punteggio: vedi come cambiano le probabilità.</p>
-      <div class="lv-in">
+    <Card title="Minuto per minuto" tour="live" cid="partita.live" right={<button type="button" class="btn" aria-label={show ? "Spegni lo stadio" : "Accendi lo stadio"} onClick={() => setShow(!show)}>{show ? "Spegni" : "Stadio 3D"}</button>}>
+      {show && <Stadio home={H} away={A} state={state} goal={goal} />}
+      <div class="lv-what" data-tour="stage-view"><Seg<StageView> label="Cosa mostrare" value={what} onChange={setWhat} options={[["esito", "Esito"], ["gol", tot ? "Prossimo gol" : "Primo gol"], ["risultati", "Risultati"]]} /></div>
+      <div class="lv-in" data-tour="stage-in">
         <div class="lv-min">
           <label><span>Minuto</span> <b>{minText(min)}</b>
             <input type="range" min={0} max={90} step={1} value={min} aria-valuetext={minText(min)} onInput={(e) => setMin(Number((e.target as HTMLInputElement).value))} />
           </label>
           <div class="lv-quick" role="group" aria-label="Minuti rapidi">{QUICK.map(([t, l]) => <button key={t} type="button" class={`chip${t === min ? " on" : ""}`} aria-pressed={t === min} onClick={() => setMin(t)}>{l}</button>)}</div>
         </div>
-        <div class="lv-score"><Stepper name={H} value={h} onChange={setH} /><Stepper name={A} value={a} onChange={setA} /></div>
+        <div class="lv-score"><Stepper name={H} value={h} onChange={score("h", h, setH)} /><Stepper name={A} value={a} onChange={score("a", a, setA)} /></div>
       </div>
-      <div class="grid2 lv-out">
+      {show && <p class="note lv-key">{VIEW_NOTE[what]}</p>}
+      {what === "gol" && <NextTable next={next} H={H} A={A} first={!tot} keys={show} />}
+      {what === "risultati" && <ScoreTable p={p} />}
+      {what === "esito" && <div class="grid2 lv-out">
         <div class="tw"><table class="t lv-t">
-          <thead><tr><th class="l">Al {min === 0 ? "via" : min === 45 ? "45'" : `${min}'`} sul {h}-{a}</th><th>Stima</th><th>Quota equa</th><th>Vigilia</th></tr></thead>
-          <tbody>{rows.map(([k, v, v0]) => (
-            <tr key={k}><td class="l">{k}</td><td><b>{v > 0 && v < 0.005 ? "<1%" : v < 1 && v > 0.995 ? ">99%" : P(v)}</b></td><td>{v < 0.005 ? "oltre 200" : fmtOdd(1 / v)}</td><td class="muted">{v0 === null ? "" : P(v0)}</td></tr>
+          <thead><tr><th class="l">Al {min === 0 ? "via" : min === 45 ? "45'" : `${min}'`} sul {h}-{a}</th><th>Stima</th><th>Quota equa</th>{!start && <th>Vigilia</th>}</tr></thead>
+          <tbody>{rows.map(([k, v, v0, side]) => (
+            <tr key={k}><td class="l">{side && show && <i class={`lv-k ${side}`} />}{k}</td><td><b>{share(v)}</b></td><td>{fair(v)}</td>{!start && <td class="muted">{v0 === null ? "" : P(v0)}</td>}</tr>
           ))}</tbody>
         </table></div>
         <div>
-          <div class="row lv-ct"><b>Se resta {h}-{a}</b><Seg<"esito" | "gol"> label="Cosa mostrare" value={view} onChange={setView} options={[["esito", "1 X 2"], ["gol", "Over"]]} /></div>
+          <div class="row lv-ct"><b>Se resta {h}-{a}</b><Seg<"esito" | "gol"> label="Curva" value={view} onChange={setView} options={[["esito", "1 X 2"], ["gol", "Over"]]} /></div>
           {lines.length ? <Curve pts={pts} lines={lines} min={min} label={`Probabilità dal 1' al 90' se il punteggio resta ${h}-${a}`} /> : <p class="muted">Con questo punteggio gli Over fino a 5,5 sono già presi.</p>}
         </div>
-      </div>
-      <p class="note">Gol attesi da qui alla fine: {fmtNum(p.left, 1)}. Conta minuto, punteggio e forza delle squadre. Non sa di espulsioni, cambi e di come sta andando la partita: per quello guarda il campo. Provato su circa 11.800 partite: sui gol può stare più basso del vero di 3-6 punti.</p>
-    </Card>
-  );
-}
-
-/** Linea morbida che passa vicino ai punti (curve a metà tra un punto e il successivo). */
-function smooth(pts: [number, number][]): string {
-  let d = `L${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
-  for (let i = 0; i < pts.length - 1; i++) {
-    const [x, y] = pts[i], [nx, ny] = pts[i + 1];
-    d += `Q${x.toFixed(1)} ${y.toFixed(1)} ${((x + nx) / 2).toFixed(1)} ${((y + ny) / 2).toFixed(1)}`;
-  }
-  const e = pts[pts.length - 1];
-  return `${d}L${e[0].toFixed(1)} ${e[1].toFixed(1)}`;
-}
-
-/** L'onda della partita: gol attesi nel tempo, casa sopra e ospite sotto, con i gol segnati in stagione. */
-export function MatchWave({ m, fc }: { m: Match; fc: Forecast }) {
-  const s = getStore();
-  const [box, W] = useChartWidth();
-  const H = teamName(m.h), A = teamName(m.a);
-  const wh = useMemo(() => waveOf(fc.lh), [fc]), wa = useMemo(() => waveOf(fc.la), [fc]);
-  const mins = useMemo(() => {
-    const of = (id: number) => (s.byTeam.get(id) ?? []).filter((x) => x.s === m.s && x.d < m.d)
-      .flatMap((x) => (goalTimes(x) ?? []).filter((g) => g.side === (x.h === id ? "h" : "a")).map((g) => (g.half === 1 ? Math.min(g.min, 45) : Math.min(Math.max(g.min, 46), 90))));
-    return { h: of(m.h), a: of(m.a) };
-  }, [s.byTeam, m]);
-  const hgt = 236, l = 8, r = 8, mid = hgt / 2, room = 74, iw = W - l - r;
-  const X = (t: number) => l + (iw * t) / 90, top = Math.max(...wh, ...wa);
-  const path = (w: number[], dir: 1 | -1) => {
-    const y = (v: number) => mid - dir * (8 + (v / top) * room);
-    return `M${X(0)} ${mid - dir * 8}${smooth([[X(0), y(w[0])], ...w.map((v, i): [number, number] => [X(i * 5 + 2.5), y(v)]), [X(90), y(w[17])]])}L${X(90)} ${mid - dir * 8}Z`;
-  };
-  const band = (w: number[], k: number) => 1 - Math.exp(-(w[k * 3] + w[k * 3 + 1] + w[k * 3 + 2]));
-  const ticks = (list: number[], y: number, cls: string) => list.map((t, i) => <line key={i} class={`wv-tick ${cls}`} x1={X(t - 0.5)} x2={X(t - 0.5)} y1={y} y2={y + 10} />);
-  return (
-    <Card title="L'onda della partita" tour="wave" cid="partita.onda">
-      <div class="wv-side"><b class="wv-h">{H}</b><span class="muted">gol attesi {fmtNum(fc.lh, 1)}</span></div>
-      <div ref={box} class="chart-box">
-        <svg class="chart wv" viewBox={`0 0 ${W} ${hgt}`} role="img" aria-label={`Quando sono attesi i gol: ${H} sopra, ${A} sotto. ${BANDS.map((b, k) => `${b.label}: ${P(band(wh, k))} e ${P(band(wa, k))}`).join("; ")}`}>
-          <path class="wv-area h" d={path(wh, 1)} /><path class="wv-area a" d={path(wa, -1)} />
-          <line class="wv-ht" x1={X(45)} x2={X(45)} y1={16} y2={hgt - 16} />
-          {[0, 15, 30, 45, 60, 75, 90].map((t) => <text key={t} class="tick" x={t === 0 ? l : t === 90 ? W - r : X(t)} y={mid + 4} text-anchor={t === 0 ? "start" : t === 90 ? "end" : "middle"}>{t}'</text>)}
-          {ticks(mins.h, 4, "h")}{ticks(mins.a, hgt - 14, "a")}
-          {BANDS.map((b, k) => (
-            <g key={b.label}>
-              <rect class="hit" x={X(k * 15)} y={0} width={iw / 6} height={mid}><title>{`${b.label} · ${H} segna: ${P(band(wh, k))}`}</title></rect>
-              <rect class="hit" x={X(k * 15)} y={mid} width={iw / 6} height={mid}><title>{`${b.label} · ${A} segna: ${P(band(wa, k))}`}</title></rect>
-            </g>
-          ))}
-        </svg>
-      </div>
-      <div class="wv-side"><b class="wv-a">{A}</b><span class="muted">gol attesi {fmtNum(fc.la, 1)}</span></div>
-      <div class="tw"><table class="t wv-t" aria-label="Probabilità di segnare in ogni quarto d'ora">
-        <thead><tr><th class="l">Segna tra</th>{BANDS.map((b) => <th key={b.label}>{b.label}</th>)}</tr></thead>
-        <tbody>
-          <tr><td class="l">{H}</td>{BANDS.map((b, k) => <td key={b.label}>{P(band(wh, k))}</td>)}</tr>
-          <tr><td class="l">{A}</td>{BANDS.map((b, k) => <td key={b.label}>{P(band(wa, k))}</td>)}</tr>
-        </tbody>
-      </table></div>
-      <p class="note">L'altezza dell'onda è la forza stimata, la forma è quella vera di tutti i campionati: si segna di più nella ripresa e nei recuperi. {mins.h.length + mins.a.length > 0 && "Le tacche sono i gol segnati in stagione. "}Su 12.500 gol controllati, i minuti preferiti di una squadra non si ripetono: le tacche raccontano il passato, non spostano la stima.</p>
+      </div>}
+      {what === "gol"
+        ? <p class="note">Provato su circa 11.800 partite: dal fischio d'inizio la stima è vicina al vero (1-2 punti). Nella ripresa il gol arriva più spesso di quanto stimato, da 3 a 7 punti. Se una squadra è molto più forte dell'altra, la divisione tra le due è un po' esagerata.</p>
+        : <p class="note">Gol attesi da qui alla fine: {fmtNum(p.left, 1)}. Conta minuto, punteggio e forza delle squadre. Non sa di espulsioni, cambi e di come sta andando la partita: per quello guarda il campo. Provato su circa 11.800 partite: sui gol può stare più basso del vero di 3-6 punti.</p>}
     </Card>
   );
 }
@@ -178,7 +170,7 @@ function WdlRow({ name, x, side }: { name: string; x: Wdl; side: "h" | "a" | "l"
       {x.n ? <div class="rx-bar" role="img" aria-label={`${name}: ${x.n} volte, ${x.w} vinte, ${x.d} pareggiate, ${x.l} perse`}>
         {x.w > 0 && <i class="v" style={w(x.w)}>{share(x.w)}</i>}{x.d > 0 && <i class="n" style={w(x.d)}>{share(x.d)}</i>}{x.l > 0 && <i class="p" style={w(x.l)}>{share(x.l)}</i>}
       </div> : <div class="muted">mai successo</div>}
-      <span class="rx-c muted">{side === "l" ? "" : x.n ? `${x.n} ${x.n === 1 ? "volta" : "volte"}$` : ""}</span>
+      <span class="rx-c muted">{side === "l" ? "" : x.n ? `${x.n} ${x.n === 1 ? "volta" : "volte"}` : ""}</span>
     </div>
   );
 }

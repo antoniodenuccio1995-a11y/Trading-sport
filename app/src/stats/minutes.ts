@@ -105,3 +105,6 @@ export function minuteStatus(m: Match): { kind: "ok" | "part" | "none"; have: nu
   const have = m.gm === "" ? 0 : m.gm.split(",").length;
   return { kind: have ? "part" : "none", have, goals };
 }
+
+/** Minuto con l'articolo giusto: "il 31'", "l'8'", "l'80'". */
+export const theMin = (t: number) => `${/^(8|11$)/.test(String(t)) ? "l'" : "il "}${t}'`;
