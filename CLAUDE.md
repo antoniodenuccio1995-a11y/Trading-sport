@@ -24,6 +24,8 @@ Sul database Supabase convivono altre app: tocca solo tabelle e funzioni `ta_*`.
 
 Skill esterne in `.claude/skills/`: `ponytail`, `ponytail-review`, `ponytail-audit`, `ponytail-debt` (versione 5.4.0 da npm `@dietrichgebert/ponytail`, licenza MIT, senza hook). Le regole di questo file e le verifiche obbligatorie vengono prima delle loro.
 
+`security-audit` (Cloudflare, licenza MIT, dallo ZIP fornito dal proprietario; senza i file di test): controllo di sicurezza. Di norma si usa in modo guidato o sulla singola modifica (`DIFF-REVIEW.md`); il controllo completo avvia circa 40 agenti, quindi solo se il proprietario lo chiede. I risultati non vanno mai nel repository (è pubblico).
+
 ## Comandi (dalla cartella `app/`)
 ```bash
 npm ci            # prima volta
