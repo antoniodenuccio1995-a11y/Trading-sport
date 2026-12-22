@@ -5,7 +5,7 @@
 //   {mode:'publish'}                                      pubblica le istantanee per l'app nello storage
 //   {mode:'refresh'}                                      tutte le leghe (stagione corrente) + quote + pubblicazione
 //   {mode:'logos', limit?:12}                             cerca gli stemmi mancanti su TheSportsDB
-//   {mode:'espn', league:'I1', full?:true}                minuti dei gol da ESPN (ultimi due mesi; full = tutta la stagione)
+//   {mode:'espn', league:'I1', full?:true, season?:'2024/25'}  minuti dei gol (e intervallo, se manca) da ESPN; full = tutta la stagione
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 import { type DbGame, type EspnGame, espnGames, matchGames, seasonMonths } from "./espn.ts";
 import { decode, fdExtraSeason, fdRow, goalsByMatch, MatchRow, omRow, parseCsv, seasonCode, seasonOf, withGoalSides } from "./parse.ts";
@@ -144,7 +144,7 @@ async function syncEspn(lg: League, season: string, full: boolean) {
   }));
   const pairs = matchGames(games, dbGames);
   const { data, error: e2 } = await db.rpc("ta_set_goals", {
-    p_rows: pairs.map(({ id, g }) => ({ id, goal_min: g.goal_min, goal_by: g.goal_by })), p_source: "espn",
+    p_rows: pairs.map(({ id, g }) => ({ id, goal_min: g.goal_min, goal_by: g.goal_by, hthg: g.hh, htag: g.ha })), p_source: "espn",
   });
   if (e2) throw new Error(`ta_set_goals: ${e2.message}`);
   return { games: games.length, matched: pairs.length, updated: data };
@@ -337,7 +337,7 @@ Deno.serve(async (req) => {
   const { data: ok } = await db.rpc("ta_check_sync_token", { p_token: token });
   if (!ok) return json({ error: "non autorizzato" }, 401);
 
-  let body: { mode?: string; league?: string; scope?: "current" | "all"; force?: boolean; limit?: number; name?: string; full?: boolean } = {};
+  let body: { mode?: string; league?: string; scope?: "current" | "all"; force?: boolean; limit?: number; name?: string; full?: boolean; season?: string } = {};
   try { body = await req.json(); } catch { /* corpo vuoto */ }
   const t0 = Date.now();
   try {
@@ -354,7 +354,7 @@ Deno.serve(async (req) => {
     if (body.mode === "espn") {
       const lg = (leagues as League[]).find((l) => l.code === body.league);
       if (!lg) return json({ error: `campionato ${body.league} non attivo` }, 400);
-      return json({ league: lg.code, espn: await syncEspn(lg, currentSeason(), body.full !== false), ms: Date.now() - t0 });
+      return json({ league: lg.code, espn: await syncEspn(lg, body.season ?? currentSeason(), body.full !== false), ms: Date.now() - t0 });
     }
     if (body.mode === "logos") return json({ logos: await syncLogos(body.limit ?? 12), ms: Date.now() - t0 });
     if (body.mode === "probe-logos") {

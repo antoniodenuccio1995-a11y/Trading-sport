@@ -20,7 +20,7 @@ describe("ESPN: minuti dei gol", () => {
     const j = { events: [ev(["111", "Juventus", 0], ["112", "Lazio", 3], [
       goal("112", "37'", "Oliver Provstgaard"), card("112", "41'"), goal("112", "66'", "Gustav Isaksen"), goal("112", "89'", "Fisayo Dele-Bashiru"),
     ])] };
-    expect(espnGames(j)).toEqual([{ date: "2026-10-18", home: "Juventus", away: "Lazio", fh: 0, fa: 3, goal_min: "37a,66a,89a", goal_by: "Oliver Provstgaard|Gustav Isaksen|Fisayo Dele-Bashiru" }]);
+    expect(espnGames(j)).toEqual([{ date: "2026-10-18", home: "Juventus", away: "Lazio", fh: 0, fa: 3, goal_min: "37a,66a,89a", goal_by: "Oliver Provstgaard|Gustav Isaksen|Fisayo Dele-Bashiru", hh: 0, ha: 1 }]);
   });
   it("recupero 45+3 = 48, 90+5 = 95", () => {
     expect(espnMinute("45'+3'")).toBe(48);
