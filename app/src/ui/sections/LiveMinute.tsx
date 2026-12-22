@@ -178,7 +178,7 @@ function WdlRow({ name, x, side }: { name: string; x: Wdl; side: "h" | "a" | "l"
       {x.n ? <div class="rx-bar" role="img" aria-label={`${name}: ${x.n} volte, ${x.w} vinte, ${x.d} pareggiate, ${x.l} perse`}>
         {x.w > 0 && <i class="v" style={w(x.w)}>{share(x.w)}</i>}{x.d > 0 && <i class="n" style={w(x.d)}>{share(x.d)}</i>}{x.l > 0 && <i class="p" style={w(x.l)}>{share(x.l)}</i>}
       </div> : <div class="muted">mai successo</div>}
-      <span class="rx-c muted">{side === "l" ? "" : x.n ? `${x.n} ${x.n === 1 ? "volta" : "volte"}$` : ""}</span>
+      <span class="rx-c muted">{side === "l" ? "" : x.n ? `${x.n} ${x.n === 1 ? "volta" : "volte"}` : ""}</span>
     </div>
   );
 }

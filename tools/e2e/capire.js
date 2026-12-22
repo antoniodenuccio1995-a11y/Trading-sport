@@ -47,6 +47,7 @@ const DATA = path.resolve('e2e/data'), FILE = 'file://' + path.resolve('e2e/Trad
     await page.locator('.lv-ct button:has-text("Over")').click();
     ok('onda presente', await page.locator('.wv-area').count() === 2);
     ok('reazione presente', await page.locator('.rx-row').count() >= 6);
+    ok('niente simboli di troppo', !/[$]/.test(await page.locator('main').first().innerText()));
     ok('tabelle intere', await page.evaluate(() => [...document.querySelectorAll('.lv-t, .wv-t')].every((x) => x.parentElement.scrollWidth <= x.parentElement.clientWidth + 1)));
     // valore al tocco sull'onda
     await page.locator('.wv').scrollIntoViewIfNeeded(); await page.locator('.wv .hit').first().click(); await page.waitForTimeout(150);
