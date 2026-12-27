@@ -310,6 +310,10 @@ Revisione completa (calcoli, modello, registro, dati, sicurezza, privacy, grafic
 - **Limiti scritti nell'app:** il modello non sa di espulsioni, tiri e cambi; sui gol può stare 3-6 punti sotto il vero (v1.22). Con un rosso compare un avviso. Le stime sono letture dei numeri, non previsioni certe.
 - Verifiche: `tests/v124-diretta.test.ts` (lettura del tabellone, abbinamento, minuto, conti ricalcolati a mano, allarmi), `tools/e2e/diretta.js` (telefono e computer, con `live.json` simulato).
 
+### v1.24.1 · Diretta più facile da trovare
+- Nella lista partite, per le partite in corso, al posto dell'ora c'è il minuto (verde) e al posto di "vs" il punteggio (giallo); a fine partita "Fine" e il risultato. Una sola lettura del file per tutta l'app (`useLiveFile` in `data/live.ts`).
+- Nella scheda "Minuto per minuto" di una partita da giocare, una riga spiega che la diretta compare lì dal fischio d'inizio (o che manca per Romania e Croazia).
+
 ## Cosa manca (prossime fasi)
 
 - Scanner dei mercati, strategie e backtest, validazione cronologica.

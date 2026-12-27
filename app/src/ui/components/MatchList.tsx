@@ -8,6 +8,7 @@ import { fmtPct, heat } from "./common";
 import { Flag, TeamBadge } from "./badge";
 import { getStore } from "../../data/store";
 import { listColumns, useListColumns, type ListCols } from "../../data/layout";
+import { inLiveWindow, liveClock, useLiveFile } from "../../data/live";
 
 /** Percentuale combinata stile soccerstats: casa (in casa) + ospite (in trasferta), stagione corrente. */
 function combined(m: Match) {
@@ -29,12 +30,15 @@ export function MatchRow({ m, cols = ALL }: { m: Match; cols?: ListCols }) {
   const fc = done ? null : matchForecast(m);
   const cb = combined(m);
   const link = href(["partita", m.id]);
+  const lr = useLiveFile(!done && inLiveWindow(m.ko)).file?.m[String(m.id)];
+  const on = lr && lr.st !== "pre" ? lr : null;
   return (
     <a class="mrow" href={link} aria-label={`${teamName(m.h)} contro ${teamName(m.a)}`}>
-      <span class="num muted ko">{kickoffTime(m.ko)}</span>
+      {on ? <span class={`num ko lv-ko ${on.st}`}>{on.st === "in" ? (on.ht ? "Int." : on.clock) : "Fine"}</span> : <span class="num muted ko">{kickoffTime(m.ko)}</span>}
       <span class="home"><span>{teamName(m.h)}</span><TeamBadge id={m.h} size={20} /></span>
       {done
         ? <span class="mid"><div class="score ft">{m.fh}–{m.fa}</div>{m.hh !== null && <div class="ht">1T {m.hh}–{m.ha}</div>}</span>
+        : on ? <span class={`mid score lv-sc-row ${on.st}`} title={`In diretta: ${liveClock(on)}`}>{on.h}–{on.a}</span>
         : <span class="mid score vs-chip">vs</span>}
       <span class="away"><TeamBadge id={m.a} size={20} /><span>{teamName(m.a)}</span></span>
       {cols.x12 && (["home", "draw", "away"] as const).map((k) => {
