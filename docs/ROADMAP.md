@@ -38,6 +38,7 @@ Aggiornata al 22 dicembre 2026 (versione 1.23). Ordine = priorità proposta; si 
 | 1.23 | Stadio 3D nella scheda Minuto per minuto al posto dell'onda: le torri sul campo sono le probabilità (esito, prossimo gol, risultati), con squadre che giocano, pubblico e tabellone; tabella "entro quando arriva il gol" provata su circa 11.800 partite. Piano di uscita dal trade: obiettivo, stop e minuto massimo con gli euro accanto, domanda "Hai seguito il piano?" a trade chiuso e confronto dei rendimenti nella control room. Etichette più leggibili nei temi chiari |
 | 1.24 | In diretta: punteggio, minuto, gol, espulsioni e statistiche da ESPN ogni minuto (gratis, solo quando si gioca); quota equa adesso, "Entrare adesso?" con la quota dell'exchange e la commissione, "Uscire adesso?" per i trade aperti con quanto bancare, euro su tutti gli esiti e avvisi del piano (obiettivo, stop, minuto, gol o rosso dopo l'ingresso) |
 | 1.24.1 | Diretta nella lista partite (minuto e punteggio al posto di ora e "vs") e riga che spiega dove compare la diretta prima del via |
+| 1.25 | Pagina Strategie: spiegazione semplice di 8 strategie (prima del via e in diretta, compreso il lay del pareggio al 65'), rendimento storico con le quote di chiusura, quota di pareggio per quelle in diretta, filtri per campionato e quota della favorita, etichette "Pochi dati" e "Può essere caso" |
 
 ## Prossimi passi
 
@@ -74,6 +75,8 @@ Ogni giorno, le partite in cui modello e quote si discostano oltre una soglia sc
 Salvataggio automatico delle previsioni prima di ogni partita e confronto con i risultati: affidabilità per campionato e per mercato (calibrazione), per sapere dove fidarsi del modello e dove no.
 
 ### 4. Backtest delle strategie
+> **Fatto in parte (1.25):** pagina Strategie con 8 strategie fisse. Resta: regole scritte da chi gioca e quote live storiche per le strategie in diretta.
+
 Una regola (es. "Over 2,5 quando entrambe hanno almeno il 60% di Over") provata su tutto lo storico dal 2021 con le quote di chiusura: profitto, rendimento, calo massimo, stabilità stagione per stagione.
 
 ### 5. Avvisi su Telegram

@@ -314,6 +314,14 @@ Revisione completa (calcoli, modello, registro, dati, sicurezza, privacy, grafic
 - Nella lista partite, per le partite in corso, al posto dell'ora c'è il minuto (verde) e al posto di "vs" il punteggio (giallo); a fine partita "Fine" e il risultato. Una sola lettura del file per tutta l'app (`useLiveFile` in `data/live.ts`).
 - Nella scheda "Minuto per minuto" di una partita da giocare, una riga spiega che la diretta compare lì dal fischio d'inizio (o che manca per Romania e Croazia).
 
+### v1.25 · Strategie
+- Pagina **Strategie** (`#/strategie`, voce nel menu): per ogni strategia cosa fai, quando è vincente o perdente, come si esce di solito e a cosa stare attenti, poi i numeri del passato. Glossario: back, lay, ROI, edge, hedge, quota di pareggio, pattern, commissione.
+- Calcolo in `app/src/stats/strategies.ts` (test `app/tests/strategie.test.ts`). Ogni trade vale 1 di rischio (back: puntata 1; lay: responsabilità 1) ed è tenuto fino alla fine.
+- **Prima del via** (Over 2,5, Under 2,5, lay X su Betfair, favorita in casa fino a 1,80, X nelle partite equilibrate): quote di chiusura dell'archivio; rendimento con margine d'errore (circa 95%), metà e metà, stagione per stagione, serie peggiore. Etichetta "Pochi dati" sotto 150 trade, "Può essere caso" se il rendimento sta dentro il margine.
+- **In diretta** (lay X in parità al minuto scelto, Over 0,5 sullo 0-0, nessun altro gol): l'archivio non ha le quote live, quindi si mostra la percentuale vincente, la **quota di pareggio** (lay: 1 + p(1−c)/(1−p); back: 1 + (1−p)/(p(1−c))) con la forchetta, e il rendimento alla quota scritta da chi gioca. Minuti dei gol: circa 4.500 partite (stagione in corso, più Austria e Danimarca dal 2021).
+- Filtri ricordati sul dispositivo: campionato, quota della favorita (chiusura 1 e 2), commissione dell'exchange.
+- Ricalcolo indipendente in SQL sul database (27/12/2026, tutti i campionati): Over 2,5 −4,7% su 28.853 partite; Under 2,5 −7,1%; lay X Betfair −0,8% su 14.197 (con il 5%, a prezzo back: il lay reale è un po' peggio); favorita in casa −1,8% su 8.664; X equilibrate −3,0% su 8.476. Parità al 65': 1.375 partite su 4.485, finite non pari nel 50,5% (quota di pareggio del lay circa 1,97 con il 5%), almeno un gol dopo il 65' nel 60%.
+
 ## Cosa manca (prossime fasi)
 
 - Scanner dei mercati, strategie e backtest, validazione cronologica.
