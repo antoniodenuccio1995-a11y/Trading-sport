@@ -12,6 +12,8 @@ import { CompareBars, CompareLegend, OverLadder, Signals } from "../sections/Com
 import { PeriodSeg, periodLabel, periodSeasons, type Period } from "../components/period";
 import { MATCH_TABS, matchTab } from "../../data/matchTabs";
 import { LiveMinute, MatchReaction } from "../sections/LiveMinute";
+import { LiveSignals } from "../sections/LiveSignals";
+import { liveClock, useLive } from "../../data/live";
 import { MatchSummary } from "../sections/MatchSummary";
 import { ScoreMap } from "../sections/ScoreMap";
 import { SectionJump } from "../components/SectionJump";
@@ -49,6 +51,9 @@ function Analysis({ m, tab }: { m: M; tab: string }) {
   const fc = matchForecast(m);
   const table = useMemo(() => standings(season, "all", m.d, teamName), [season, m.d]);
   const posH = table.find((r) => r.team === m.h), posA = table.find((r) => r.team === m.a);
+  const live = useLive(m);
+  const on = !done && live.row && live.row.st !== "pre" ? live.row : null;
+  const tabs = useMemo(() => (on && on.st === "in" ? MATCH_TABS.map(([k, l]): [string, string] => [k, k === "minuti" ? "In diretta" : l]) : MATCH_TABS), [on?.st]);
 
   return (
     <>
@@ -56,7 +61,7 @@ function Analysis({ m, tab }: { m: M; tab: string }) {
       <Card>
         <div class="vs">
           <div><TeamBadge id={m.h} size={64} /><div class="tn"><TeamLink id={m.h} season={m.s} badge={false} /></div><div class="muted">{posH ? `${posH.pos}° · ${posH.pts} pt` : ""} <Form list={posH?.form ?? []} /></div></div>
-          <div class="big">{done ? `${m.fh} – ${m.fa}` : "vs"}{done && m.hh !== null && <div class="muted" style="font-size:13px;font-weight:600">1° tempo {m.hh}–{m.ha}</div>}</div>
+          <div class="big">{done ? `${m.fh} – ${m.fa}` : on ? <a class="lv-big" href={href(["partita", m.id], { tab: "minuti" })}>{on.h} – {on.a}<span>{liveClock(on)}</span></a> : "vs"}{done && m.hh !== null && <div class="muted" style="font-size:13px;font-weight:600">1° tempo {m.hh}–{m.ha}</div>}</div>
           <div><TeamBadge id={m.a} size={64} /><div class="tn"><TeamLink id={m.a} season={m.s} badge={false} /></div><div class="muted">{posA ? `${posA.pos}° · ${posA.pts} pt` : ""} <Form list={posA?.form ?? []} /></div></div>
         </div>
         {done && <GoalTimeline m={m} />}
@@ -68,11 +73,11 @@ function Analysis({ m, tab }: { m: M; tab: string }) {
           </div>
         )}
       </Card>
-      <Tabs tabs={MATCH_TABS} active={tab} link={(k) => href(["partita", m.id], { tab: k })} />
+      <Tabs tabs={tabs} active={tab} link={(k) => href(["partita", m.id], { tab: k })} />
       <SectionJump page="partita" tab={tab} />
       {tab === "sintesi" && <><MatchSummary m={m} fc={fc} />{!played(m) && <KeyPoints m={m} fc={fc} />}</>}
       {tab === "mercati" && <Markets m={m} fc={fc} />}
-      {tab === "minuti" && <>{fc ? <LiveMinute key={m.id} m={m} fc={fc} /> : <Card><p class="empty">Pochi dati per una stima minuto per minuto.</p></Card>}<MatchReaction m={m} /></>}
+      {tab === "minuti" && <>{fc && on && <LiveSignals m={m} fc={fc} live={on} at={live.at} />}{fc ? <LiveMinute key={m.id} m={m} fc={fc} live={on} /> : <Card><p class="empty">Pochi dati per una stima minuto per minuto.</p></Card>}<MatchReaction m={m} /></>}
       {tab === "statistiche" && <><MatchProfiles m={m} /><Stats m={m} all={all} /></>}
       {tab === "tempi" && <><div data-tour="halves"><MatchHalves m={m} leagueAll={all} model={fc?.halves ?? null} /></div><div data-tour="minutes"><MatchMinutes m={m} /></div></>}
       {tab === "forma" && <><FormTab m={m} /><StandingsTab m={m} season={season} /></>}
