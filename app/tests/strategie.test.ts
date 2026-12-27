@@ -95,3 +95,25 @@ describe("in diretta (dai minuti dei gol)", () => {
     expect(entry(N, m(2, 1, { hh: 1, ha: 1, gm: "10,20,65" }), { ...F, minute: 70 })?.win).toBe(true);
   });
 });
+
+import { groupOf, similar } from "../src/stats/similar";
+describe("partite simili", () => {
+  const g = (fh: number, fa: number, ch: number, ca: number, d: number, o: Partial<Match> = {}) => m(fh, fa, { ch, ca, cd: 3.4, d, ...o });
+  it("fascia della favorita", () => {
+    expect(groupOf(g(0, 0, 1.3, 9, 1))).toEqual({ fav: "h", band: 0 });
+    expect(groupOf(g(0, 0, 3.2, 2.1, 1))).toEqual({ fav: "a", band: 2 });
+    expect(groupOf(g(0, 0, 2.6, 2.7, 1))).toEqual({ fav: "h", band: 3 });
+  });
+  it("solo partite prima, stessa fascia; percentuali e rendimento contati a mano", () => {
+    const now = g(0, 0, 1.4, 7, 100, { fh: null, fa: null, oh: 1.3 });
+    const past = [g(2, 0, 1.4, 7, 1), g(1, 1, 1.45, 6, 2), g(0, 1, 1.35, 8, 3), g(3, 0, 1.2, 12, 4), g(2, 0, 1.6, 5, 5), g(1, 0, 1.4, 7, 200)];
+    const r = similar(now, [now, ...past], null, 5)!;
+    expect(r.n).toBe(4); // fuori: fascia diversa (1,60) e partita dopo
+    const one = r.rows.find((x) => x.k === "1")!;
+    expect(one.p).toBeCloseTo(0.5);
+    // back a 1,40 vinto, 1,45 perso, 1,35 perso, 1,20 vinto: +0,4 −1 −1 +0,2 = −1,4 su 4
+    expect(one.back!.roi).toBeCloseTo(-35);
+    expect(one.back!.be).toBeCloseTo(2);
+    expect(one.nowBack).toBe(1.4);
+  });
+});

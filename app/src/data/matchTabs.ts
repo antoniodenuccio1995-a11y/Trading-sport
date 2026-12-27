@@ -1,6 +1,6 @@
 /** Schede della partita: l'essenziale nella Sintesi, il resto diviso per domanda. */
 export const MATCH_TABS: [string, string][] = [
-  ["sintesi", "Sintesi"], ["mercati", "Mercati"], ["minuti", "Minuto per minuto"], ["statistiche", "Statistiche"], ["tempi", "Gol e tempi"], ["forma", "Forma e classifica"],
+  ["sintesi", "Sintesi"], ["mercati", "Mercati"], ["simili", "Partite simili"], ["minuti", "Minuto per minuto"], ["statistiche", "Statistiche"], ["tempi", "Gol e tempi"], ["forma", "Forma e classifica"],
 ];
 /** Nomi usati prima della 1.22: i collegamenti salvati continuano a funzionare. */
 const OLD: Record<string, string> = { panoramica: "sintesi", classifica: "forma" };

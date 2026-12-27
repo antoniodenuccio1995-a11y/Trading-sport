@@ -322,6 +322,13 @@ Revisione completa (calcoli, modello, registro, dati, sicurezza, privacy, grafic
 - Filtri ricordati sul dispositivo: campionato, quota della favorita (chiusura 1 e 2), commissione dell'exchange.
 - Ricalcolo indipendente in SQL sul database (27/12/2026, tutti i campionati): Over 2,5 −4,7% su 28.853 partite; Under 2,5 −7,1%; lay X Betfair −0,8% su 14.197 (con il 5%, a prezzo back: il lay reale è un po' peggio); favorita in casa −1,8% su 8.664; X equilibrate −3,0% su 8.476. Parità al 65': 1.375 partite su 4.485, finite non pari nel 50,5% (quota di pareggio del lay circa 1,97 con il 5%), almeno un gol dopo il 65' nel 60%.
 
+### v1.25 · Partite simili (pagina partita)
+- Scheda **Partite simili** (`?tab=simili`), tre sezioni nascondibili:
+  - **Campionato, casa e trasferta:** 1, X, 2, segna l'una e l'altra, GG, Over 2,5, porta inviolata, sempre dal punto di vista della partita (1 = vince la casa). Colonne: il campionato con la stessa favorita (casa o ospite) e la stessa fascia di quota (fino a 1,49; 1,50–1,99; 2,00–2,49; da 2,50), la squadra di casa in casa, l'ospite in trasferta. Dal 2021 o solo la stagione. Solo partite giocate prima di questa.
+  - **Gol fatti e subiti per fascia di minuti:** casa in casa e ospite in trasferta, partite con tutti i minuti e la squadra di ogni gol.
+  - **Back e lay nelle partite simili** (`app/src/stats/similar.ts`): per 1, X, 2, Over e Under 2,5 percentuale uscita con margine, rendimento ripetendo il back (media bookmaker in chiusura) e il lay (Betfair in chiusura, dal 2024/25, con commissione), quota di pareggio e quota di oggi in verde se sta dalla parte giusta. Questo campionato o tutti.
+- Fascia di quota dalle quote di chiusura, altrimenti dalle ultime medie (partite da giocare).
+
 ## Cosa manca (prossime fasi)
 
 - Scanner dei mercati, strategie e backtest, validazione cronologica.
