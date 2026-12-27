@@ -87,7 +87,7 @@ export function espnGames(json: unknown): EspnGame[] {
 
 const STOP = new Set(["fc", "cf", "ac", "afc", "sc", "ssc", "us", "as", "cd", "ud", "sd", "rc", "rcd", "fk", "nk", "hnk", "bk", "sk", "sv", "vfb", "vfl", "tsg", "calcio", "club", "de", "del", "la", "le", "1", "the"]);
 export const nameTokens = (s: string) =>
-  s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(/\s+/).filter((t) => t && !STOP.has(t));
+  s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim().split(/\s+/).filter((t) => t && !STOP.has(t));
 
 /** Parole comuni a tante squadre: da sole non bastano a riconoscerne una ("Manchester United" non è "Newcastle United"). */
 const GENERIC = new Set(["united", "city", "town", "real", "sporting", "racing", "deportivo", "atletico", "athletic", "rovers", "wanderers", "albion", "union", "dynamo", "dinamo", "fortuna", "borussia", "eintracht", "county"]);
@@ -142,4 +142,101 @@ export function seasonMonths(season: string, today: string, recent: boolean): st
     out.push(code);
   }
   return recent ? out.slice(-2) : out;
+}
+
+// --- diretta (1.24): stato delle partite in corso dal tabellone ESPN del giorno ---
+
+/** Un gol o un'espulsione: minuto come lo scrive ESPN ("45'+2'"), squadra, giocatore. */
+export interface LiveEvent { k: "g" | "r"; min: string; side: "h" | "a" | null; by: string; og?: 1; pen?: 1 }
+/** Statistiche di una squadra in diretta (null se ESPN non le dà per quel campionato). */
+export interface LiveStats { sh: number | null; sot: number | null; co: number | null; poss: number | null; fo: number | null }
+export interface EspnLive {
+  eid: string; ko: string;           // id ESPN e calcio d'inizio (ISO)
+  home: string; away: string;
+  /** pre = non iniziata, in = si gioca (anche intervallo), post = finita; ht = intervallo */
+  st: "pre" | "in" | "post"; ht: boolean; status: string;
+  period: number; clock: string;     // tempo (1, 2, 3+ supplementari) e minuto mostrato ("67'", "45'+2'")
+  h: number; a: number; rh: number; ra: number;
+  sh: LiveStats; sa: LiveStats; ev: LiveEvent[];
+}
+
+const num = (v: unknown) => { const n = Number(v); return Number.isFinite(n) ? n : null; };
+function liveStats(c: Json): LiveStats {
+  const get = (name: string) => num(obj(arr(c.statistics).find((s) => s.name === name)).displayValue);
+  return { sh: get("totalShots"), sot: get("shotsOnTarget"), co: get("wonCorners"), poss: get("possessionPct"), fo: get("foulsCommitted") };
+}
+
+/** Partite del tabellone ESPN con punteggio, minuto, gol, espulsioni e statistiche. */
+export function espnLive(json: unknown): EspnLive[] {
+  const out: EspnLive[] = [];
+  for (const e of arr(obj(json).events)) {
+    const status = obj(e.status), type = obj(status.type);
+    const c = obj(arr(e.competitions)[0]);
+    const teams = arr(c.competitors);
+    const H = teams.find((t) => t.homeAway === "home"), A = teams.find((t) => t.homeAway === "away");
+    if (!H || !A) continue;
+    const state = String(type.state ?? "");
+    const st = state === "in" ? "in" : state === "post" ? "post" : "pre";
+    const hid = String(obj(H.team).id ?? H.id), aid = String(obj(A.team).id ?? A.id);
+    const ev: LiveEvent[] = [];
+    for (const d of arr(c.details)) {
+      if (d.shootout === true) continue;
+      const k = d.scoringPlay === true ? "g" : d.redCard === true ? "r" : null;
+      if (!k) continue;
+      const tid = String(obj(d.team).id ?? "");
+      const x: LiveEvent = {
+        k, min: String(obj(d.clock).displayValue ?? ""), side: tid === hid ? "h" : tid === aid ? "a" : null,
+        by: String(obj(arr(d.athletesInvolved)[0]).displayName ?? "").trim(),
+      };
+      if (d.ownGoal === true) x.og = 1;
+      if (d.penaltyKick === true) x.pen = 1;
+      ev.push(x);
+    }
+    const reds = (s: "h" | "a") => ev.filter((x) => x.k === "r" && x.side === s).length;
+    out.push({
+      eid: String(e.id ?? ""), ko: String(e.date ?? ""),
+      home: String(obj(H.team).displayName ?? ""), away: String(obj(A.team).displayName ?? ""),
+      st, ht: type.name === "STATUS_HALFTIME", status: String(type.name ?? ""),
+      period: num(status.period) ?? 0, clock: String(status.displayClock ?? ""),
+      h: num(H.score) ?? 0, a: num(A.score) ?? 0, rh: reds("h"), ra: reds("a"),
+      sh: liveStats(H), sa: liveStats(A), ev,
+    });
+  }
+  return out;
+}
+
+export interface DbFixture { id: number; ko: string; home: string[]; away: string[] }
+
+/**
+ * Abbina le partite ESPN a quelle in calendario: calcio d'inizio entro 3 ore e nomi simili
+ * (entrambe le squadre, o una sola con un nome molto simile); in caso di parità nessun abbinamento.
+ */
+export function matchLive(games: EspnLive[], db: DbFixture[]): { id: number; g: EspnLive }[] {
+  const out: { id: number; g: EspnLive }[] = [], used = new Set<number>();
+  for (const g of games) {
+    const t = Date.parse(g.ko);
+    if (!Number.isFinite(t)) continue;
+    const cands = db.filter((d) => Math.abs(Date.parse(d.ko) - t) <= 3 * 3600000)
+      .map((d) => ({ d, h: nameScore(g.home, d.home), a: nameScore(g.away, d.away) }))
+      .filter((x) => (x.h > 0 && x.a > 0) || x.h >= 2 || x.a >= 2)
+      .map((x) => ({ d: x.d, s: x.h + x.a }))
+      .sort((x, y) => y.s - x.s);
+    if (!cands.length || (cands[1] && cands[1].s === cands[0].s) || used.has(cands[0].d.id)) continue;
+    used.add(cands[0].d.id);
+    out.push({ id: cands[0].d.id, g });
+  }
+  return out;
+}
+
+/** Giorni 'yyyymmdd' del tabellone da chiedere: quello del calcio d'inizio (UTC) e, di notte, anche il giorno prima (ESPN ragiona con l'ora americana). */
+export function liveDays(kickoffs: string[]): string[] {
+  const out = new Set<string>();
+  for (const k of kickoffs) {
+    const t = Date.parse(k);
+    if (!Number.isFinite(t)) continue;
+    const d = new Date(t);
+    out.add(d.toISOString().slice(0, 10).replace(/-/g, ""));
+    if (d.getUTCHours() < 8) out.add(new Date(t - 86400000).toISOString().slice(0, 10).replace(/-/g, ""));
+  }
+  return [...out].sort();
 }

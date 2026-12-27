@@ -6,8 +6,9 @@
 //   {mode:'refresh'}                                      tutte le leghe (stagione corrente) + quote + pubblicazione
 //   {mode:'logos', limit?:12}                             cerca gli stemmi mancanti su TheSportsDB
 //   {mode:'espn', league:'I1', full?:true, season?:'2024/25'}  minuti dei gol (e intervallo, se manca) da ESPN; full = tutta la stagione
+//   {mode:'live'}                                         diretta da ESPN delle partite iniziate da poco o in partenza → v1/live.json
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
-import { type DbGame, type EspnGame, espnGames, matchGames, seasonMonths } from "./espn.ts";
+import { type DbFixture, type DbGame, type EspnGame, espnGames, espnLive, liveDays, matchGames, matchLive, seasonMonths } from "./espn.ts";
 import { decode, fdExtraSeason, fdRow, goalsByMatch, MatchRow, omRow, parseCsv, seasonCode, seasonOf, withGoalSides } from "./parse.ts";
 
 const FD = "https://www.football-data.co.uk";
@@ -118,6 +119,20 @@ async function syncLeague(lg: League, scope: "current" | "all") {
   return out;
 }
 
+/** Nomi con cui si riconosce ogni squadra: il nome in archivio e i suoi alias. */
+async function teamNames(teamIds: number[]): Promise<Map<number, string[]>> {
+  const ids = [...new Set(teamIds)];
+  const names = new Map<number, string[]>();
+  if (!ids.length) return names;
+  const { data: teams } = await db.from("ta_teams").select("id,country,name").in("id", ids);
+  const { data: aliases } = await db.from("ta_team_aliases").select("alias_norm,team_country,team_name")
+    .in("team_name", [...new Set((teams ?? []).map((t) => t.name))]);
+  for (const t of teams ?? []) {
+    names.set(t.id, [t.name, ...(aliases ?? []).filter((a) => a.team_country === t.country && a.team_name === t.name).map((a) => a.alias_norm)]);
+  }
+  return names;
+}
+
 /** Minuti dei gol da ESPN per una lega e stagione: un file per mese, abbinato alle partite già in archivio. */
 async function syncEspn(lg: League, season: string, full: boolean) {
   if (!lg.espn_slug) return { skipped: "senza fonte ESPN" };
@@ -131,14 +146,7 @@ async function syncEspn(lg: League, season: string, full: boolean) {
   const { data: rows, error } = await db.from("ta_matches").select("id,match_date,fthg,ftag,home_id,away_id")
     .eq("league", lg.code).eq("season", season).eq("status", "finished");
   if (error) throw new Error(error.message);
-  const ids = [...new Set((rows ?? []).flatMap((r) => [r.home_id, r.away_id]))];
-  const { data: teams } = await db.from("ta_teams").select("id,country,name").in("id", ids);
-  const { data: aliases } = await db.from("ta_team_aliases").select("alias_norm,team_country,team_name")
-    .in("team_name", [...new Set((teams ?? []).map((t) => t.name))]);
-  const names = new Map<number, string[]>();
-  for (const t of teams ?? []) {
-    names.set(t.id, [t.name, ...(aliases ?? []).filter((a) => a.team_country === t.country && a.team_name === t.name).map((a) => a.alias_norm)]);
-  }
+  const names = await teamNames((rows ?? []).flatMap((r) => [r.home_id, r.away_id]));
   const dbGames: DbGame[] = (rows ?? []).map((r) => ({
     id: r.id, date: r.match_date, fh: r.fthg, fa: r.ftag, home: names.get(r.home_id) ?? [], away: names.get(r.away_id) ?? [],
   }));
@@ -178,6 +186,41 @@ async function syncFixturesOdds(leagues: League[]) {
     }
   }
   return out;
+}
+
+/**
+ * Diretta: partite con calcio d'inizio tra 4 ore fa e 15 minuti da ora, dai campionati con fonte ESPN.
+ * Un tabellone per campionato e giorno; il risultato va in v1/live.json (cache di 20 secondi), letto dall'app.
+ */
+async function syncLive(leagues: League[]) {
+  const slug = new Map(leagues.filter((l) => l.espn_slug).map((l) => [l.code, l.espn_slug!]));
+  const now = Date.now();
+  const { data: rows, error } = await db.from("ta_matches").select("id,league,kickoff,home_id,away_id")
+    .in("league", [...slug.keys()]).gte("kickoff", new Date(now - 4 * 3600000).toISOString()).lte("kickoff", new Date(now + 15 * 60000).toISOString());
+  if (error) throw new Error(error.message);
+  const names = await teamNames((rows ?? []).flatMap((r) => [r.home_id, r.away_id]));
+  const byLeague = new Map<string, DbFixture[]>();
+  for (const r of rows ?? []) {
+    (byLeague.get(r.league) ?? byLeague.set(r.league, []).get(r.league)!).push({ id: r.id, ko: r.kickoff, home: names.get(r.home_id) ?? [], away: names.get(r.away_id) ?? [] });
+  }
+  const m: Record<string, unknown> = {}, errors: string[] = [];
+  let calls = 0;
+  for (const [lg, fx] of byLeague) {
+    for (const day of liveDays(fx.map((f) => f.ko))) {
+      calls++;
+      try {
+        const res = await fetch(`${ESPN}/${slug.get(lg)}/scoreboard?dates=${day}`, { headers: { "user-agent": "TradingAnalytics/1.0 (uso personale)" } });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        for (const { id, g } of matchLive(espnLive(await res.json()), fx)) {
+          const { home: _h, away: _a, ...rest } = g;
+          m[id] = rest;
+        }
+      } catch (e) { errors.push(`${lg} ${day}: ${(e as Error).message}`); }
+    }
+  }
+  await upload("v1/live.json", JSON.stringify({ v: 1, at: new Date().toISOString(), m }), "20");
+  if (errors.length) await logError(null, null, "espn", "live", errors.join("; "));
+  return { fixtures: rows?.length ?? 0, matched: Object.keys(m).length, calls, errors };
 }
 
 async function sha(text: string) {
@@ -356,6 +399,7 @@ Deno.serve(async (req) => {
       if (!lg) return json({ error: `campionato ${body.league} non attivo` }, 400);
       return json({ league: lg.code, espn: await syncEspn(lg, body.season ?? currentSeason(), body.full !== false), ms: Date.now() - t0 });
     }
+    if (body.mode === "live") return json({ live: await syncLive(leagues as League[]), ms: Date.now() - t0 });
     if (body.mode === "logos") return json({ logos: await syncLogos(body.limit ?? 12), ms: Date.now() - t0 });
     if (body.mode === "probe-logos") {
       const r = await tsdbSearch(body.name ?? "Arsenal");

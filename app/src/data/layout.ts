@@ -34,6 +34,7 @@ export const SECTIONS: SectionDef[] = [
   d("partita", "mercati", "partita.tuttimercati", "Tutti i mercati (doppia chance, multigol, tempi…)"),
   d("partita", "mercati", "partita.movimenti", "Movimenti di quota"),
   d("partita", "mercati", "partita.mercato", "Confronta con il mercato"),
+  d("partita", "minuti", "partita.diretta", "In diretta: entrare e uscire"),
   d("partita", "minuti", "partita.live", "Minuto per minuto e stadio"),
   d("partita", "minuti", "partita.reazione", "Come reagiscono"),
   d("partita", "statistiche", "partita.profili", "Profilo delle squadre"),

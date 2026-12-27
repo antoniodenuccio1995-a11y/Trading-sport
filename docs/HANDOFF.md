@@ -1,6 +1,6 @@
 # Passaggio di consegne · Trading Analytics
 
-Aggiornato al 22 dicembre 2026, versione **1.23**. Da leggere all'inizio di una nuova sessione, insieme a [`CLAUDE.md`](../CLAUDE.md).
+Aggiornato al 27 dicembre 2026, versione **1.24**. Da leggere all'inizio di una nuova sessione, insieme a [`CLAUDE.md`](../CLAUDE.md).
 
 ## Come ripartire (messaggio da incollare in una nuova sessione)
 
@@ -45,6 +45,7 @@ Aggiornato al 22 dicembre 2026, versione **1.23**. Da leggere all'inizio di una 
 | 1.20 | Minuti dei gol da ESPN (quasi tutti i campionati al 100%), Austria e Belgio, etichette campionato/coppa/Champions e Casa/Fuori, filtro casa/trasferta e controllo partita per partita nei minuti; coppe preparate nel database |
 | 1.21 | Controllo generale: corretti obiettivi, registro, testi sulle quote (lo scarto dal mercato non è più chiamato value), dati e sicurezza; grafica rivista; barra in basso sul telefono, "Vai a…", "Annulla" dopo un esito; mappa dei risultati esatti e calendario mensile; uscita dall'account con cancellazione dei dati dal dispositivo |
 | 1.22 | Capire la partita: scheda Sintesi e schede riordinate; probabilità minuto per minuto con quota equa; onda della partita; come reagiscono le squadre (primo gol, intervallo). Calcolo provato su 5.803 partite mai usate per regolarlo |
+| 1.24 | In diretta: dati ESPN ogni minuto (`v1/live.json`, cron `ta-live`), quota equa adesso, "Entrare adesso?" e "Uscire adesso?" con il piano di uscita |
 | 1.23 | Stadio 3D nella scheda Minuto per minuto al posto dell'onda: le torri sul campo sono le probabilità (esito, prossimo gol, risultati), con squadre che giocano, pubblico e tabellone; tabella "entro quando arriva il gol" provata su circa 11.800 partite. Piano di uscita dal trade: obiettivo, stop e minuto massimo con gli euro accanto, domanda "Hai seguito il piano?" a trade chiuso e confronto dei rendimenti nella control room. Etichette più leggibili nei temi chiari |
 
 ## Decisioni già prese dal proprietario
@@ -54,7 +55,8 @@ Aggiornato al 22 dicembre 2026, versione **1.23**. Da leggere all'inizio di una 
 - Il registro trade resta accessibile solo con l'accesso (account Supabase).
 - Gli stemmi restano finché l'app è per uso personale (per venderla vanno tolti o licenziati: vedi VENDERE.md).
 - Vista a barre: resta l'evidenziazione del lato migliore (barra più chiara per chi va peggio). È stata preparata e **non** pubblicata una versione con un solo colore per squadra: se la chiede, basta togliere la classe `dim` in `app/src/ui/sections/Compare.tsx`. Nota: le voci "Vince con 2+ gol di scarto", "Vince a porta inviolata", "Segna/Subisce almeno 2 gol" non hanno l'evidenziazione (hanno `heat: null` in `metrics.ts`); il proprietario ha detto che va bene così.
-- Risultati in diretta, Play Store, quote automatiche: in roadmap, non ancora avviati.
+- **Diretta (1.24):** fonte ESPN gratuita scelta come punto di partenza; le quote restano scritte a mano. Le fonti con chiave o a pagamento (The Odds API, API-Football) restano una decisione del proprietario. Le quote DraftKings che ESPN mette nel tabellone non sono usate.
+- Play Store, quote automatiche: in roadmap, non ancora avviati.
 - Valutazione di vendita in abbonamento: fatta (documenti privati, vedi sotto); per ora nessuna decisione di vendere.
 
 ## L'assistente (v1.11): cosa sapere
@@ -71,12 +73,8 @@ Aggiornato al 22 dicembre 2026, versione **1.23**. Da leggere all'inizio di una 
 - **Innovatore settimanale:** attività programmata di Claude Code ogni lunedì alle 7:38 (ora italiana), sessione nuova, notifica sul telefono. Gira nell'ambiente **"Ricerche innovatore Trading-sport"**: niente chiavi né connettori, solo il repository in lettura e una ventina di siti aperti (API del calcio, Betfair per sviluppatori, fbref, understat, Club Elo, GitHub, programmi di trading…); il resto arriva dalla ricerca web. Si cambia o si ferma chiedendolo in una sessione.
 - **Figma:** il proprietario deve ancora collegarlo (claude.ai → Personalizza → Connettori, poi una sessione nuova); l'host `mcp.figma.com` è già permesso nell'ambiente "Trading-sport".
 
-## Da fare subito con Supabase collegato
-Il 22 dicembre 2026 sono state applicate le migrazioni `ta_limiti` e `ta_ingest_protezioni`. **Manca solo la Edge Function**: gli strumenti di Supabase si sono scollegati prima della pubblicazione, quindi è ancora attiva la versione 8.
-1. Prima controllare che la funzione attiva non sia cambiata (`get_edge_function`): la versione 8 aveva codice che nel repository mancava (risultato all'intervallo da ESPN), ora riunito.
-2. Pubblicare `ta-sync` con **tre** file: `index.ts`, `parse.ts`, `espn.ts` (`verify_jwt: false`).
-3. Provare `{"mode":"league","league":"I1"}` e poi `{"mode":"publish"}`; controllare `net._http_response` e `ta_sync_runs`.
-L'app e gli aggiornamenti automatici funzionano anche così.
+## Supabase
+Il 27 dicembre 2026 è stata pubblicata la Edge Function `ta-sync` versione 9 (codice del repository, con la modalità `live`) e applicata la migrazione `ta_live`. Prima di ripubblicarla controllare che la versione attiva sia ancora la 9 (`get_edge_function`).
 
 ## Prossimi passi consigliati (in ordine)
 0. **Dopo la 1.13:** **storico delle schedine** (salvate, esito a partite finite, attese del modello contro uscite); le prime tre idee dell'innovatore: **calcolatore di uscita** (quanto bancare per chiudere in pari o in verde; il conto c'è già in `app/src/data/plan.ts`, funzione `exitPL`), **orologio della quota** (come si muove la quota verso il calcio d'inizio), **filtri salvati** nella lista partite. Niente quote prese dai siti dei bookmaker (vietato dalle loro regole): medie delle fonti, quote scritte a mano, poi The Odds API (punto 2). Bonus multipla dei bookmaker: escluso finché non c'è un parere legale. Non usare il nome "Testa a testa" per i mercati (indicazione dell'agente commerciale).
@@ -85,7 +83,7 @@ L'app e gli aggiornamenti automatici funzionano anche così.
 3. **Scanner delle occasioni** (dipende dal punto 2).
 4. **Backtest delle strategie** sullo storico dal 2021.
 5. **Rating π** (verificarlo sullo storico prima di mostrarlo).
-6. **Risultati in diretta** (API-Football; gratis solo ogni 10–15 minuti).
+6. **Diretta, passi successivi:** avviso a ogni gol, diretta nella lista partite, espulsioni nel modello (prima verificarle sullo storico).
 
 ## Problemi noti e limiti
 - **Classifica:** a parità di punti non usa gli scontri diretti; penalizzazioni in punti non gestite (es. Juventus 2022/23).

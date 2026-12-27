@@ -42,4 +42,5 @@ run e2e/uso.js                       # barra in basso, "Vai a", Annulla dopo un 
 DESKTOP=1 run e2e/uso.js             # … e computer
 run e2e/capire.js                    # Sintesi, stadio 3D, minuto per minuto, reazione, collegamenti vecchi (telefono e computer)
 run e2e/piano.js                     # piano di uscita dal trade: scrittura, chiusura, domanda, confronto (telefono e computer)
+run e2e/diretta.js                   # in diretta: punteggio e minuto, quota equa adesso, entrare, uscire con il piano (telefono e computer)
 echo; [ $fail = 0 ] && echo "Tutte le verifiche sono terminate (controlla le righe \"errors\" qui sopra e le schermate in $W/e2e/shots)." || { echo "Almeno una verifica è fallita."; exit 1; }

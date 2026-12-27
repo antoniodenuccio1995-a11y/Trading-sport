@@ -36,6 +36,7 @@ Aggiornata al 22 dicembre 2026 (versione 1.23). Ordine = priorità proposta; si 
 | 1.21 | Controllo generale: corretti obiettivi, registro, testi sulle quote (lo scarto dal mercato non è più chiamato value), dati e sicurezza; grafica rivista; barra in basso sul telefono, "Vai a…", "Annulla" dopo un esito; mappa dei risultati esatti e calendario mensile; uscita dall'account con cancellazione dei dati dal dispositivo |
 | 1.22 | Capire la partita: scheda Sintesi e schede riordinate; probabilità minuto per minuto con quota equa; onda della partita; come reagiscono le squadre (primo gol, intervallo). Calcolo provato su 5.803 partite mai usate per regolarlo |
 | 1.23 | Stadio 3D nella scheda Minuto per minuto al posto dell'onda: le torri sul campo sono le probabilità (esito, prossimo gol, risultati), con squadre che giocano, pubblico e tabellone; tabella "entro quando arriva il gol" provata su circa 11.800 partite. Piano di uscita dal trade: obiettivo, stop e minuto massimo con gli euro accanto, domanda "Hai seguito il piano?" a trade chiuso e confronto dei rendimenti nella control room. Etichette più leggibili nei temi chiari |
+| 1.24 | In diretta: punteggio, minuto, gol, espulsioni e statistiche da ESPN ogni minuto (gratis, solo quando si gioca); quota equa adesso, "Entrare adesso?" con la quota dell'exchange e la commissione, "Uscire adesso?" per i trade aperti con quanto bancare, euro su tutti gli esiti e avvisi del piano (obiettivo, stop, minuto, gol o rosso dopo l'ingresso) |
 
 ## Prossimi passi
 
@@ -54,6 +55,8 @@ Oggi le quote arrivano da football-data (medie e chiusura, aggiornate a giorni a
 - Con le quote automatiche: confronto modello/mercato già compilato, CLV calcolato da solo sui trade, storico dei movimenti di quota.
 
 ### 1c. Risultati in diretta
+> **Fatto in parte (1.24)** con ESPN, gratis: punteggio, minuto, eventi e statistiche ogni minuto. Restano: avviso a ogni gol, diretta nella lista partite, Romania e Croazia (non coperte da ESPN), espulsioni nel modello (da verificare sullo storico).
+
 Punteggio e minuto nella lista partite e nella pagina della partita, avviso a ogni gol, e **probabilità in diretta** dal modello (es. "0-0 al 60': Over 2,5 al X%") da confrontare con la quota dell'exchange. Il server interroga la fonte negli orari delle partite e salva lo stato; l'app lo legge (la chiave della fonte resta sul server).
 - **Prova gratuita**: API-Football, piano gratuito (100 richieste al giorno): aggiornamento ogni 10–15 minuti sui campionati preferiti. Per la sola Germania anche OpenLigaDB (gratuito, aggiornato da volontari).
 - **Diretta vera**: API-Football Pro (circa 15–19 $/mese, prezzi da confermare sul sito ufficiale): aggiornamento ogni minuto su tutti i campionati, con gol, marcatori e cartellini. Effetti collaterali utili: risultati pronti a fine partita (oggi 1–3 giorni di ritardo) e chi ha segnato per tutti i campionati.

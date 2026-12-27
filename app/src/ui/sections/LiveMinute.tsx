@@ -1,5 +1,6 @@
 // Capire la partita: lo stadio e le probabilità minuto per minuto, la reazione delle squadre.
-import { useMemo, useState } from "preact/hooks";
+import { useEffect, useMemo, useState } from "preact/hooks";
+import { modelMinute, type LiveRow } from "../../data/live";
 import { getStore, leagueName, teamName } from "../../data/store";
 import type { Match } from "../../data/types";
 import { leagueAll } from "../../stats/derived";
@@ -100,10 +101,19 @@ const VIEW_NOTE: Record<StageView, string> = {
 };
 
 /** Minuto e punteggio a scelta: stadio, tabella e curva si aggiornano insieme. */
-export function LiveMinute({ m, fc }: { m: Match; fc: Forecast }) {
-  const [min, setMin] = useState(0);
-  const [h, setH] = useState(0);
-  const [a, setA] = useState(0);
+export function LiveMinute({ m, fc, live }: { m: Match; fc: Forecast; live?: LiveRow | null }) {
+  const [min, setMinRaw] = useState(0);
+  const [h, setHRaw] = useState(0);
+  const [a, setARaw] = useState(0);
+  // con la diretta, minuto e punteggio seguono la partita finché non li cambi a mano
+  const [follow, setFollow] = useState(true);
+  const lm = live ? modelMinute(live) : null;
+  useEffect(() => {
+    if (!live || !follow) return;
+    setMinRaw(lm!); setHRaw(Math.min(5, live.h)); setARaw(Math.min(5, live.a));
+  }, [live?.h, live?.a, lm, follow]);
+  const manual = <T,>(f: (v: T) => void) => (v: T) => { if (live) setFollow(false); f(v); };
+  const setMin = manual(setMinRaw), setH = manual(setHRaw), setA = manual(setARaw);
   const [what, setWhat] = useState<StageView>("esito");
   const [view, setView] = useState<"esito" | "gol">("esito");
   const [show, setShow] = usePref("stadio.on", true);
@@ -129,6 +139,7 @@ export function LiveMinute({ m, fc }: { m: Match; fc: Forecast }) {
     <Card title="Minuto per minuto" tour="live" cid="partita.live" right={<button type="button" class="btn" aria-label={show ? "Spegni lo stadio" : "Accendi lo stadio"} onClick={() => setShow(!show)}>{show ? "Spegni" : "Stadio 3D"}</button>}>
       {show && <Stadio home={H} away={A} state={state} goal={goal} />}
       <div class="lv-what" data-tour="stage-view"><Seg<StageView> label="Cosa mostrare" value={what} onChange={setWhat} options={[["esito", "Esito"], ["gol", tot ? "Prossimo gol" : "Primo gol"], ["risultati", "Risultati"]]} /></div>
+      {live && <p class="lv-follow">{follow ? <>Minuto e punteggio seguono la diretta. Cambiali per provare un altro caso.</> : <>Stai provando un caso tuo. <button type="button" class="btn" onClick={() => setFollow(true)}>Torna alla diretta</button></>}</p>}
       <div class="lv-in" data-tour="stage-in">
         <div class="lv-min">
           <label><span>Minuto</span> <b>{minText(min)}</b>
