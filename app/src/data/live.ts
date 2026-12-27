@@ -60,22 +60,37 @@ async function fetchLive(): Promise<LiveFile | null> {
   return f;
 }
 
+// un solo giro di lettura per tutta l'app (lista partite e pagina partita), ogni minuto, solo con la pagina in vista
+let file: LiveFile | null = null, failed = false, timer: ReturnType<typeof setInterval> | null = null;
+const subs = new Set<() => void>();
+const tick = () => {
+  if (typeof document !== "undefined" && document.hidden) return;
+  fetchLive().then((f) => { file = f; failed = false; }, () => { failed = true; }).finally(() => subs.forEach((fn) => fn()));
+};
+const onVis = () => { if (!document.hidden) tick(); };
+
+/** Il file della diretta mentre `active` è vero (null finché non arriva). */
+export function useLiveFile(active: boolean): { file: LiveFile | null; err: boolean } {
+  const [, force] = useState(0);
+  useEffect(() => {
+    if (!active) return;
+    const fn = () => force((x) => x + 1);
+    subs.add(fn);
+    if (subs.size === 1) { tick(); timer = setInterval(tick, 60000); document.addEventListener("visibilitychange", onVis); }
+    else if (file) fn();
+    return () => {
+      subs.delete(fn);
+      if (!subs.size) { if (timer) clearInterval(timer); timer = null; document.removeEventListener("visibilitychange", onVis); }
+    };
+  }, [active]);
+  return active ? { file, err: failed } : { file: null, err: false };
+}
+
 /** Diretta della partita, aggiornata ogni minuto mentre la pagina è aperta e la partita è nella finestra. */
 export function useLive(m: Match): { row: LiveRow | null; at: string | null; err: boolean } {
-  const [s, setS] = useState<{ row: LiveRow | null; at: string | null; err: boolean }>({ row: null, at: null, err: false });
-  useEffect(() => {
-    if (!inLiveWindow(m.ko)) { setS({ row: null, at: null, err: false }); return; }
-    let alive = true;
-    const load = () => {
-      if (typeof document !== "undefined" && document.hidden) return;
-      fetchLive().then((f) => { if (alive) setS({ row: f?.m[String(m.id)] ?? null, at: f?.at ?? null, err: false }); })
-        .catch(() => { if (alive) setS((x) => ({ ...x, err: true })); });
-    };
-    load();
-    const id = setInterval(load, 60000);
-    const vis = () => { if (!document.hidden) load(); };
-    document.addEventListener("visibilitychange", vis);
-    return () => { alive = false; clearInterval(id); document.removeEventListener("visibilitychange", vis); };
-  }, [m.id, m.ko]);
-  return s;
+  const { file: f, err } = useLiveFile(inLiveWindow(m.ko));
+  return { row: f?.m[String(m.id)] ?? null, at: f?.at ?? null, err };
 }
+
+/** Campionati che ESPN non copre: niente diretta. */
+export const NO_LIVE = new Set(["ROU", "CRO"]);

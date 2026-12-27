@@ -58,6 +58,11 @@ const seed = () => new Map(JSON.parse(fs.readFileSync('e2e/trades-big.json', 'ut
   } } };
   const tid = Date.parse('2026-11-08T14:20:00Z');
   db.set(`trade|${tid}`, { kind: 'trade', key: String(tid), value: { id: tid, d: '2026-11-08', lg: 'I1', m: 'Napoli – Lazio', mk: 'Over 2,5', side: 'back', q: 2.1, s: 10, comm: 5, res: 'open', exitpl: null, mid: id, mkey: 'o25', plan: { t: 1.5, s: 3.5, m: 70 } } });
+  await page.reload(); await page.waitForSelector('.mrow .lv-sc-row', { timeout: 10000 }).catch(() => {});
+  const rowL = page.locator('a.mrow:has-text("Napoli")');
+  ok('lista: punteggio e minuto', (await rowL.locator('.lv-sc-row').count()) === 1 && /1–1/.test(await rowL.locator('.lv-sc-row').innerText()) && /67'/.test(await rowL.locator('.lv-ko').innerText()));
+  ok('lista larghezza', await wide());
+  await rowL.screenshot({ path: `e2e/shots/diretta-${tag}-lista.png` });
   await page.goto(FILE + link); await page.waitForSelector('.lv-big');
   ok('punteggio in testa', /1 – 1/.test(await page.locator('.lv-big').innerText()) && /67'/.test(await page.locator('.lv-big').innerText()));
   ok('scheda "In diretta"', await page.locator('.tabs a:has-text("In diretta"), nav a:has-text("In diretta")').count() > 0);
@@ -107,6 +112,10 @@ const seed = () => new Map(JSON.parse(fs.readFileSync('e2e/trades-big.json', 'ut
   await page.clock.setFixedTime(new Date('2026-11-08T19:30:00Z'));
   await page.reload(); await page.waitForSelector('[data-cid="partita.live"]');
   ok('fuori finestra', await page.locator('[data-cid="partita.diretta"]').count() === 0 && await page.locator('.lv-big').count() === 0);
+  // prima della partita: si spiega dove comparirà la diretta
+  await page.clock.setFixedTime(new Date('2026-11-08T10:00:00Z'));
+  await page.reload(); await page.waitForSelector('[data-cid="partita.live"]');
+  ok('avviso prima del via', /dal fischio d'inizio \(ore/.test(await page.locator('.lv-soon').innerText()));
   await ctx.close();
   }
   await b.close();
