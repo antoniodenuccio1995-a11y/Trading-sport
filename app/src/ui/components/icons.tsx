@@ -167,3 +167,11 @@ export const IcoTrash = (p: P) => (
     <path d="M4.5 7h15M9.5 7V4.5h5V7M6.5 7l.9 12.5h9.2L17.5 7M10.2 10.5v5.5M13.8 10.5v5.5" />
   </Ico>
 );
+
+/** Campanella: avvisi delle strategie. */
+export const IcoBell = (p: P) => (
+  <Ico {...p}>
+    <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z" />
+    <path d="M10 20.5a2 2 0 0 0 4 0" />
+  </Ico>
+);

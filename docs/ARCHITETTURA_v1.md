@@ -314,6 +314,12 @@ Revisione completa (calcoli, modello, registro, dati, sicurezza, privacy, grafic
 - Nella lista partite, per le partite in corso, al posto dell'ora c'è il minuto (verde) e al posto di "vs" il punteggio (giallo); a fine partita "Fine" e il risultato. Una sola lettura del file per tutta l'app (`useLiveFile` in `data/live.ts`).
 - Nella scheda "Minuto per minuto" di una partita da giocare, una riga spiega che la diretta compare lì dal fischio d'inizio (o che manca per Romania e Croazia).
 
+### v1.26 · Avvisi sulle partite
+- Pagina `#/avvisi` (menu): strategie con condizioni sulla diretta (minuti, risultato anche rispetto alla favorita, gol, tiri, tiri in porta, corner, espulsioni, quota pre-partita della favorita, campionati), quattro modelli pronti, "Adesso in diretta" con le partite che le rispettano, ultimi avvisi mandati. Niente condizioni sulle quote in diretta: non le abbiamo.
+- Il controllo è uno solo, `supabase/functions/ta-alerts/rules.ts`, usato dall'app e dal server. Statistica mancante = condizione non verificabile = niente avviso; partite senza quota non entrano nelle condizioni sulla favorita.
+- Strategie salvate sul telefono e in `ta_user_data` (kind `alert`, key `rules`, al massimo 20); se il salvataggio sull'account non riesce resta il segno `ta.alerts.dirty` e alla prossima apertura va su la versione del telefono.
+- Notifiche Web Push (anche con l'app chiusa; su iPhone solo con l'app sulla schermata Home): abbonamenti in `ta_push_subs` (RLS per utente), Edge Function `ta-alerts` chiamata da `ta_live_tick` ogni minuto di diretta (aspetta 25 secondi che ta-sync scriva `v1/live.json`), un avviso per strategia e partita (`ta_alerts_sent`, pulizia dopo 60 giorni). Cifratura aes128gcm e firma VAPID scritte con WebCrypto (`webpush.ts`), provate con una decifratura indipendente nei test. Chiave pubblica in `config.ts`, privata solo nei segreti della funzione (`VAPID_PUBLIC`, `VAPID_PRIVATE`). `{mode:"test"}` con l'accesso manda una notifica di prova.
+
 ## Cosa manca (prossime fasi)
 
 - Scanner dei mercati, strategie e backtest, validazione cronologica.

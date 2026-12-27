@@ -1,0 +1,173 @@
+// Avvisi sulle partite (1.26): strategie salvate (telefono + account) e notifiche Web Push.
+import { useEffect, useState } from "preact/hooks";
+import { SUPABASE_URL, VAPID_PUBLIC } from "../config";
+import { cleanRule, MAX_RULES, type AlertRule } from "../../../supabase/functions/ta-alerts/rules";
+import { getSession, hasStoredSession, supa } from "./personal";
+
+export type { AlertRule } from "../../../supabase/functions/ta-alerts/rules";
+
+const LS = "ta.alerts.rules";
+const newId = () => `r${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`;
+
+export const EMPTY_RULE: Omit<AlertRule, "id"> = {
+  name: "", on: true, leagues: [], from: 0, to: 90, score: "any",
+  gMin: null, gMax: null, sotMin: null, shMin: null, coMin: null, noRed: false, favMax: null,
+};
+
+/** Modelli da cui partire: condizioni classiche del trading in diretta, da adattare. Non sono consigli. */
+export const TEMPLATES: { key: string; title: string; text: string; rule: Omit<AlertRule, "id" | "on"> }[] = [
+  { key: "over", title: "0-0 con tanti tiri", text: "Tra il 55' e il 70' è ancora 0-0, ma le squadre hanno già tirato in porta almeno 6 volte.",
+    rule: { ...EMPTY_RULE, name: "0-0 con tanti tiri", from: 55, to: 70, score: "nil", sotMin: 6 } },
+  { key: "fav", title: "Favorita sotto", text: "La favorita (quota fino a 1,80) è in svantaggio tra il 30' e il 75', senza espulsioni.",
+    rule: { ...EMPTY_RULE, name: "Favorita sotto", from: 30, to: 75, score: "favBehind", favMax: 1.8, noRed: true } },
+  { key: "draw", title: "Pareggio a metà gara", text: "Tra il 60' e il 70' è pari e c'è stato almeno un gol: utile per chi lavora sul pareggio.",
+    rule: { ...EMPTY_RULE, name: "Pareggio a metà gara", from: 60, to: 70, score: "draw", gMin: 1 } },
+  { key: "late", title: "Finale aperto", text: "Dal 75' all'85' c'è al massimo un gol di scarto e almeno 8 corner.",
+    rule: { ...EMPTY_RULE, name: "Finale aperto", from: 75, to: 85, score: "close", coMin: 8 } },
+];
+
+function readLocal(): AlertRule[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(LS) ?? "[]");
+    return Array.isArray(v) ? v.map(cleanRule).filter((x): x is AlertRule => !!x) : [];
+  } catch { return []; }
+}
+function writeLocal(list: AlertRule[]) {
+  try { localStorage.setItem(LS, JSON.stringify(list)); } catch { /* memoria piena */ }
+}
+
+let rules: AlertRule[] = readLocal();
+const subs = new Set<() => void>();
+const emit = () => subs.forEach((f) => f());
+
+/** Salva sul telefono e, con l'accesso, sull'account (il server legge da lì per le notifiche). */
+async function saveRemote(list: AlertRule[]): Promise<boolean> {
+  if (!hasStoredSession()) return false;
+  try {
+    const s = await getSession();
+    if (!s) return false;
+    const { error } = await (await supa()).from("ta_user_data").upsert(
+      { user_id: s.user.id, kind: "alert", key: "rules", value: { rules: list }, updated_at: new Date().toISOString() },
+      { onConflict: "user_id,kind,key" });
+    return !error;
+  } catch { return false; }
+}
+
+/** Modifiche fatte sul telefono e non ancora arrivate all'account: alla prossima occasione vanno su loro. */
+const DIRTY = "ta.alerts.dirty";
+const setDirty = (v: boolean) => { try { if (v) localStorage.setItem(DIRTY, "1"); else localStorage.removeItem(DIRTY); } catch { /* memoria non disponibile */ } };
+const isDirty = () => { try { return localStorage.getItem(DIRTY) === "1"; } catch { return false; } };
+
+export async function setRules(list: AlertRule[]): Promise<boolean> {
+  rules = list.slice(0, MAX_RULES);
+  writeLocal(rules);
+  setDirty(true);
+  emit();
+  const ok = await saveRemote(rules);
+  if (ok) setDirty(false);
+  return ok;
+}
+export const saveRule = (r: Omit<AlertRule, "id"> & { id?: string }) => {
+  const rule = cleanRule({ ...r, id: r.id ?? newId() })!;
+  const i = rules.findIndex((x) => x.id === rule.id);
+  return setRules(i < 0 ? [...rules, rule] : rules.map((x) => (x.id === rule.id ? rule : x)));
+};
+export const deleteRule = (id: string) => setRules(rules.filter((x) => x.id !== id));
+export const toggleRule = (id: string) => setRules(rules.map((x) => (x.id === id ? { ...x, on: !x.on } : x)));
+
+/**
+ * Con l'accesso: le strategie dell'account sostituiscono quelle del telefono, salvo modifiche del telefono
+ * non ancora arrivate all'account (o account vuoto): allora vanno su quelle del telefono.
+ */
+export async function syncRules(): Promise<void> {
+  if (!hasStoredSession()) return;
+  try {
+    if (!(await getSession())) return;
+    if (isDirty()) { if (await saveRemote(rules)) setDirty(false); return; }
+    const { data, error } = await (await supa()).from("ta_user_data").select("value").eq("kind", "alert").eq("key", "rules").maybeSingle();
+    if (error) return;
+    const remote = (data?.value as { rules?: unknown[] } | undefined)?.rules;
+    if (Array.isArray(remote)) { rules = remote.map(cleanRule).filter((x): x is AlertRule => !!x); writeLocal(rules); emit(); }
+    else if (rules.length && await saveRemote(rules)) setDirty(false);
+  } catch { /* senza rete restano quelle del telefono */ }
+}
+
+export function useRules(): AlertRule[] {
+  const [, force] = useState(0);
+  useEffect(() => { const f = () => force((x) => x + 1); subs.add(f); return () => { subs.delete(f); }; }, []);
+  return rules;
+}
+
+// ---------------------------------------------------------------------------
+// Notifiche
+// ---------------------------------------------------------------------------
+export type PushState = "unsupported" | "ios-browser" | "denied" | "off" | "on";
+
+const isIos = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const standalone = () => matchMedia?.("(display-mode: standalone)").matches || (navigator as { standalone?: boolean }).standalone === true;
+
+/** Su iPhone le notifiche arrivano solo all'app aggiunta alla schermata Home. */
+export async function pushState(): Promise<PushState> {
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return isIos() && !standalone() ? "ios-browser" : "unsupported";
+  if (Notification.permission === "denied") return "denied";
+  const reg = await navigator.serviceWorker.getRegistration();
+  const sub = await reg?.pushManager.getSubscription();
+  return sub && Notification.permission === "granted" ? "on" : "off";
+}
+
+const keyBytes = (s: string) => {
+  const t = atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4));
+  return Uint8Array.from(t, (c) => c.charCodeAt(0));
+};
+const deviceName = () => {
+  const ua = navigator.userAgent;
+  return /iPhone/.test(ua) ? "iPhone" : /iPad/.test(ua) ? "iPad" : /Android/.test(ua) ? "Android" : /Windows/.test(ua) ? "PC Windows" : /Mac/.test(ua) ? "Mac" : "Dispositivo";
+};
+
+/** Chiede il permesso, crea l'abbonamento e lo salva sull'account. Restituisce un messaggio d'errore o null. */
+export async function enablePush(): Promise<string | null> {
+  const s = await getSession().catch(() => null);
+  if (!s) return "Accedi per ricevere le notifiche: il server deve sapere a chi mandarle.";
+  const perm = await Notification.requestPermission();
+  if (perm !== "granted") return "Notifiche non permesse. Puoi attivarle dalle impostazioni del telefono o del browser.";
+  const reg = await navigator.serviceWorker.ready;
+  let sub = await reg.pushManager.getSubscription();
+  sub ??= await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: keyBytes(VAPID_PUBLIC) as unknown as BufferSource });
+  const j = sub.toJSON() as { endpoint: string; keys?: { p256dh?: string; auth?: string } };
+  if (!j.keys?.p256dh || !j.keys.auth) return "Il browser non ha dato le chiavi della notifica: riprova.";
+  const { error } = await (await supa()).from("ta_push_subs").upsert(
+    { endpoint: j.endpoint, user_id: s.user.id, p256dh: j.keys.p256dh, auth: j.keys.auth, device: deviceName() }, { onConflict: "endpoint" });
+  if (error) return `Salvataggio non riuscito: ${error.message}`;
+  await saveRemote(rules);
+  return null;
+}
+
+export async function disablePush(): Promise<void> {
+  const reg = await navigator.serviceWorker.getRegistration();
+  const sub = await reg?.pushManager.getSubscription();
+  if (!sub) return;
+  try { await (await supa()).from("ta_push_subs").delete().eq("endpoint", sub.endpoint); } catch { /* il server lo toglie al primo invio fallito */ }
+  await sub.unsubscribe();
+}
+
+/** Notifica di prova su tutti i dispositivi dell'account. */
+export async function testPush(): Promise<string> {
+  const s = await getSession();
+  if (!s) return "Accedi per provare le notifiche.";
+  try {
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/ta-alerts`, {
+      method: "POST", headers: { "content-type": "application/json", authorization: `Bearer ${s.access_token}` }, body: JSON.stringify({ mode: "test" }),
+    });
+    const j = await res.json() as { devices?: number; sent?: number; error?: string };
+    if (!res.ok) return j.error ?? `Errore ${res.status}`;
+    return j.sent ? `Notifica di prova mandata a ${j.sent === 1 ? "1 dispositivo" : `${j.sent} dispositivi`}.` : "Nessun dispositivo raggiunto: riattiva le notifiche.";
+  } catch { return "Collegamento non riuscito: controlla la rete."; }
+}
+
+export interface SentAlert { rule_name: string; match_id: number; text: string; sent_at: string }
+/** Ultimi avvisi mandati dal server (solo con l'accesso). */
+export async function recentAlerts(): Promise<SentAlert[]> {
+  if (!hasStoredSession() || !(await getSession().catch(() => null))) return [];
+  const { data } = await (await supa()).from("ta_alerts_sent").select("rule_name,match_id,text,sent_at").order("sent_at", { ascending: false }).limit(20);
+  return (data as SentAlert[] | null) ?? [];
+}

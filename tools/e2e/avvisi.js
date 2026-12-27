@@ -1,0 +1,128 @@
+// 1.26 · Avvisi: strategia da un modello, partita in diretta che la rispetta, modifica, spegnimento, salvataggio sull'account.
+const { chromium, devices } = require('playwright');
+const path = require('path'), fs = require('fs');
+const DATA = path.resolve('e2e/data'), FILE = 'file://' + path.resolve('e2e/TradingAnalytics.html');
+const ICON = fs.readFileSync(path.join(process.env.REPO || '/home/user/Trading-sport', 'app/public/icon.svg'));
+const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
+const now = Math.floor(Date.now() / 1000);
+const jwt = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: 'u1', email: 'test@example.com', role: 'authenticated', aud: 'authenticated', exp: now + 3600, iat: now })}.c2ln`;
+const session = { access_token: jwt, token_type: 'bearer', expires_in: 3600, expires_at: now + 3600, refresh_token: 'r', user: { id: 'u1', aud: 'authenticated', role: 'authenticated', email: 'test@example.com', app_metadata: {}, user_metadata: {}, created_at: new Date().toISOString() } };
+(async () => {
+  const b = await chromium.launch(), errors = [], fails = [], out = {};
+  for (const [tag, opts] of [['mob', { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } }], ['desk', { viewport: { width: 1360, height: 900 } }]]) {
+    let live = { v: 1, at: '2026-11-08T15:11:30Z', m: {} };
+    const db = new Map(), ctx = await b.newContext(opts), o = out[tag] = {};
+    const ok = (k, v) => { o[k] = v; if (!v) fails.push(`${tag}: ${k}`); };
+    await ctx.addInitScript(() => localStorage.setItem('ta.fulvio.on', 'false'));
+    await ctx.route('https://r2.thesportsdb.com/**', (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: ICON }));
+    await ctx.route('https://cqfxjvrpspvycocvxghv.supabase.co/**', async (route) => {
+      const req = route.request(), u = new URL(req.url()), H = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+      if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: H });
+      const m = u.pathname.match(/ta-data\/(.*)$/);
+      if (m && m[1] === 'v1/live.json') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(live), headers: H });
+      if (m && fs.existsSync(path.join(DATA, m[1]))) return route.fulfill({ status: 200, contentType: 'application/json', body: fs.readFileSync(path.join(DATA, m[1])), headers: H });
+      if (u.pathname.startsWith('/auth/v1/token')) return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(session), headers: H });
+      if (u.pathname.startsWith('/auth/v1/')) return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(session.user), headers: H });
+      if (u.pathname === '/rest/v1/ta_user_data') {
+        if (req.method() === 'GET') {
+          const kind = (u.searchParams.get('kind') || '').replace(/^eq\./, ''), key = (u.searchParams.get('key') || '').replace(/^eq\./, '');
+          const rows = [...db.values()].filter((r) => (!kind || r.kind === kind) && (!key || r.key === key));
+          if ((req.headers()['accept'] || '').includes('vnd.pgrst.object')) return route.fulfill({ status: rows.length ? 200 : 406, contentType: 'application/json', body: JSON.stringify(rows[0] ?? { code: 'PGRST116', message: 'no rows' }), headers: H });
+          return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(rows), headers: H });
+        }
+        if (req.method() === 'POST') { for (const r of [].concat(JSON.parse(req.postData()))) db.set(`${r.kind}|${r.key}`, r); return route.fulfill({ status: 201, contentType: 'application/json', body: '[]', headers: H }); }
+      }
+      if (u.pathname === '/rest/v1/ta_alerts_sent') return route.fulfill({ status: 200, contentType: 'application/json', headers: H,
+        body: JSON.stringify([{ rule_name: 'Favorita sotto', match_id: 1, text: 'Roma–Lecce 0-1 al 52\' · tiri in porta 6 · corner 4', sent_at: '2026-11-07T15:40:00Z' }]) });
+      return route.fulfill({ status: 200, contentType: 'application/json', body: '[]', headers: H });
+    });
+    // pagina nuova; l'orologio fermo serve solo per trovare la partita del giorno di prova
+    const open = async (url, fixed) => {
+      const p = await ctx.newPage();
+      p.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+      p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push('console: ' + m.text().slice(0, 200)); });
+      p.on('dialog', (d) => d.accept());
+      if (fixed) await p.clock.setFixedTime(new Date('2026-11-08T15:12:00Z'));
+      await p.goto(FILE + url);
+      return p;
+    };
+    // la partita: Napoli–Lazio dell'8 novembre
+    let page = await open('#/?d=2026-11-08', true); await page.waitForSelector('a.mrow');
+    const link = await page.$eval('a.mrow:has-text("Napoli")', (a) => a.getAttribute('href'));
+    const id = Number(link.match(/partita\/(\d+)/)[1]);
+    ok('voce di menu', await page.locator('aside.side a[href="#/avvisi"]').count() === 1);
+    await page.close();
+    // 62', 0-0, 7 tiri in porta in tutto, 7 corner
+    live = { v: 1, at: '2026-11-08T15:11:30Z', m: { [id]: {
+      eid: '1', ko: '2026-11-08T14:00Z', st: 'in', ht: false, status: 'STATUS_SECOND_HALF', period: 2, clock: "62'", h: 0, a: 0, rh: 0, ra: 0,
+      sh: { sh: 12, sot: 4, co: 5, poss: 58, fo: 9 }, sa: { sh: 7, sot: 3, co: 2, poss: 42, fo: 13 }, ev: [],
+    } } };
+    page = await open('#/personale', false); await page.waitForSelector('input[type=email]');
+    await page.fill('input[type=email]', 'test@example.com'); await page.fill('input[type=password]', 'segreta123'); await page.click('form button.primary');
+    for (let i = 0; i < 80 && !(await page.evaluate(() => Object.keys(localStorage).some((k) => k.endsWith('-auth-token')))); i++) await page.waitForTimeout(250);
+    // attese controllate a mano, fino a 30 secondi
+    const until = async (sel) => { for (let i = 0; i < 120 && !(await page.locator(sel).count()); i++) await page.waitForTimeout(250); };
+    const wide = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
+    await page.goto(FILE + '#/avvisi'); await page.waitForSelector('.al-tpl-b');
+    // l'accesso è pronto quando compaiono gli avvisi già mandati (solo con l'accesso)
+    await until('.card:has-text("Ultimi avvisi")');
+    ok('ultimi avvisi', /Roma–Lecce 0-1/.test(await page.locator('.card:has-text("Ultimi avvisi")').innerText().catch(() => '')));
+    ok('nessuna attiva', /Nessuna strategia attiva/.test(await page.locator('.card:has-text("Adesso in diretta")').innerText()));
+    ok('quattro modelli', await page.locator('.al-tpl-b').count() === 4);
+    ok('larghezza vuota', await wide());
+    await page.screenshot({ path: `e2e/shots/avvisi-${tag}-vuota.png`, fullPage: true });
+    // modello "0-0 con tanti tiri": 55'–70', 0-0, almeno 6 tiri in porta
+    await page.locator('.al-tpl-b:has-text("0-0 con tanti tiri")').click();
+    await page.waitForSelector('.al-form');
+    ok('modulo compilato', (await page.locator('.al-form input.input').first().inputValue()) === '0-0 con tanti tiri' && (await page.locator('.al-form select').inputValue()) === 'nil');
+    ok('larghezza modulo', await wide());
+    await page.locator('.al-form').screenshot({ path: `e2e/shots/avvisi-${tag}-modulo.png` });
+    await page.locator('.al-form button.primary').click();
+    await page.waitForSelector('.al-rules li');
+    for (let i = 0; i < 40 && !db.get('alert|rules'); i++) await page.waitForTimeout(250);
+    const sum = await page.locator('.al-rules li').first().innerText(); o.riassunto = sum.replace(/\s+/g, ' ');
+    ok('riassunto', /dal 55' al 70'/.test(sum) && /ancora 0-0/.test(sum) && /almeno 6 tiri in porta/.test(sum) && /tutti i campionati/.test(sum));
+    const saved = db.get('alert|rules');
+    ok('salvata sull\'account', !!saved && saved.value.rules.length === 1 && saved.value.rules[0].sotMin === 6);
+    ok('salvata sul telefono', await page.evaluate(() => JSON.parse(localStorage.getItem('ta.alerts.rules') || '[]').length === 1));
+    await until('.al-hits li');
+    const hit = (await page.locator('.card:has-text("Adesso in diretta") .al-hits').innerText().catch(() => '')).replace(/\s+/g, ' ');
+    o.adesso = hit;
+    ok('partita che la rispetta', /Napoli/.test(hit) && /0-0/.test(hit) && /62'/.test(hit) && /0-0 con tanti tiri/.test(hit));
+    ok('link alla diretta', /tab=minuti/.test(await page.locator('.al-hits a').first().getAttribute('href')));
+    ok('larghezza piena', await wide());
+    await page.screenshot({ path: `e2e/shots/avvisi-${tag}.png`, fullPage: true });
+    // 8 tiri in porta: non più rispettata
+    await page.locator('.al-rules li button:has-text("Modifica")').click();
+    await page.waitForSelector('.al-form');
+    await page.locator('.al-form label:has-text("Tiri in porta") input').fill('8');
+    await page.waitForTimeout(300);
+    await page.locator('.al-form button.primary').click();
+    for (let i = 0; i < 40 && db.get('alert|rules')?.value.rules[0].sotMin !== 8; i++) await page.waitForTimeout(250);
+    ok('modifica', db.get('alert|rules').value.rules[0].sotMin === 8 && /almeno 8 tiri in porta/.test(await page.locator('.al-rules li').innerText()));
+    ok('non più rispettata', /Nessuna partita rispetta/.test(await page.locator('.card:has-text("Adesso in diretta")').innerText()));
+    // minuto di inizio dopo quello di fine: non si salva
+    await page.locator('.al-rules li button:has-text("Modifica")').click();
+    await page.waitForSelector('.al-form');
+    await page.locator('.al-form label:has-text("Dal minuto") input').fill('80'); await page.waitForTimeout(200);
+    ok('controllo minuti', /dopo quello di fine/.test(await page.locator('.al-form').innerText()) && await page.locator('.al-form button.primary').isDisabled());
+    await page.locator('.al-form button:has-text("Annulla")').click();
+    // spenta
+    await page.locator('.al-switch input').click();
+    for (let i = 0; i < 40 && db.get('alert|rules').value.rules[0].on !== false; i++) await page.waitForTimeout(250);
+    ok('spenta', db.get('alert|rules').value.rules[0].on === false && await page.locator('.al-rules li.off').count() === 1);
+    // cambiata da un altro dispositivo: tornando nella pagina si vede quella dell'account
+    const other = db.get('alert|rules'); other.value = { rules: [{ ...other.value.rules[0], name: 'Dal computer' }] };
+    await page.goto(FILE + '#/'); await page.waitForSelector('a.mrow, .card'); await page.goto(FILE + '#/avvisi');
+    for (let i = 0; i < 40 && !/Dal computer/.test(await page.locator('.al-rules').innerText().catch(() => '')); i++) await page.waitForTimeout(250);
+    ok('dall\'account', /Dal computer/.test(await page.locator('.al-rules').innerText()));
+    // eliminata
+    await page.locator('.al-rules li button:has-text("Elimina")').click();
+    for (let i = 0; i < 40 && db.get('alert|rules').value.rules.length; i++) await page.waitForTimeout(250);
+    ok('eliminata', db.get('alert|rules').value.rules.length === 0 && await page.locator('.al-rules li').count() === 0);
+    o.notifiche = (await page.locator('.card:has-text("Notifiche su questo dispositivo")').innerText()).replace(/\s+/g, ' ').slice(0, 200);
+    await ctx.close();
+  }
+  await b.close();
+  console.log(JSON.stringify({ out, fails, errors }, null, 1));
+})();
