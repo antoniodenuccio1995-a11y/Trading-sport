@@ -1,4 +1,4 @@
--- Trading Analytics 1.27 · quote Pinnacle salvate a parte, solo come prezzo di riferimento (non per giocarci).
+-- Trading Analytics · quote Pinnacle salvate a parte, solo come prezzo di riferimento (non per giocarci).
 -- ps_* = Pinnacle al momento del file (PSH/PSD/PSA, P>2.5, P<2.5), pc_* = Pinnacle di chiusura (PSCH..., PC>2.5, PC<2.5).
 -- Arrivano da football-data come le altre quote; ta_ingest le conserva e ta_snapshot le pubblica per l'app.
 alter table public.ta_matches

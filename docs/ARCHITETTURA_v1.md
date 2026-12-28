@@ -365,6 +365,13 @@ Revisione completa (calcoli, modello, registro, dati, sicurezza, privacy, grafic
 - "Back e lay nelle partite simili": una sola tabella con quattro gruppi (1 X 2, Gol: Over/Under 0,5–3,5 e Goal/No goal, 1° tempo, 2° tempo). Colonne: Uscita, Back da quota, Lay fino a (commissione della quota di oggi), Oggi, Passato su 100 € (solo 1 X 2 e Over/Under 2,5, gli unici con le quote del passato). Per i tempi contano solo le partite con il risultato all'intervallo. Le fonti delle quote di oggi stanno in una riga sotto la tabella.
 - Verifica: `tests/quote-oggi.test.ts` (mercati contati a mano).
 
+### v1.34 · Quote Pinnacle come prezzo di riferimento
+- Pinnacle (bookmaker "sharp") salvata a parte, **solo come riferimento, non per giocarci**: colonne `ps_h/ps_d/ps_a/ps_o25/ps_u25` (quota al momento del file: `PSH`, `PSD`, `PSA`, `P>2.5`, `P<2.5`) e `pc_*` (chiusura: `PSCH`…, `PC>2.5`, `PC<2.5`) in `ta_matches` (migrazione `ta_pinnacle`), lette da `fdRow` e pubblicate da `ta_snapshot` con le chiavi `ph pd pa po pu` e `pch pcd pca pco pcu` (campi facoltativi di `Match`).
+- `pinnacleFair(m, when)` in `app/src/stats/pinnacle.ts`: probabilità senza margine (metodo proporzionale) `{ home, draw, away, over, under }`, chiusura se c'è, altrimenti apertura; `null` se mancano tutte. Il gruppo deve essere completo.
+- **Copertura:** storico dal 2021/22 recuperato il 28/12/2026, 26.571 partite con la chiusura 1X2. football-data **non pubblica più Pinnacle** dopo ottobre 2025 – gennaio 2026 (secondo il campionato), né in `fixtures.csv`: sulle partite di oggi `pinnacleFair` dà `null`. Danimarca, Romania, Austria: solo chiusura 1X2. Per le partite di oggi servirebbe un'altra fonte (es. The Odds API, regione `eu`).
+- Controllo indipendente (SQL sulle 26.571 partite): margine medio di chiusura 3,2% per Pinnacle contro 5,8% della media dei bookmaker; vittoria in casa stimata contro vera per fasce di 10 punti, es. 44,8% → 44,6%, 54,6% → 55,6%, 74,4% → 77,5% (le favorite nette vincono un po' più di quanto dica il metodo proporzionale).
+- Verifica: `tests/pinnacle.test.ts` (ricalcolo a mano), `tests/parse.test.ts`.
+
 ## Cosa manca (prossime fasi)
 
 - Scanner dei mercati, strategie e backtest, validazione cronologica.

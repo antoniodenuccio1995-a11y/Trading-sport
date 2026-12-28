@@ -53,6 +53,7 @@ Aggiornato al 28 dicembre 2026, versione **1.28**. Da leggere all'inizio di una 
 | 1.30 | Strategie su questa partita (scheda "Partite simili"): quali si applicano, vincita/perdita con 10 € alla quota di oggi, passato nelle simili e con le due squadre (`stats/matchStrategies.ts`) |
 | 1.31 | Quote di oggi: la più recente tra scaricata e scritta a mano, quota per quota (`data/currentOdds.ts`), in Sintesi e Partite simili |
 | 1.32 | Value su stima e partite simili nella scheda Mercati; partite simili con più mercati (gol, tempi) |
+| 1.34 | Quote Pinnacle come riferimento (`ps_*`, `pc_*`, `stats/pinnacle.ts`); football-data non le pubblica più da gennaio 2026, quindi solo storico |
 | 1.23 | Stadio 3D nella scheda Minuto per minuto al posto dell'onda: le torri sul campo sono le probabilità (esito, prossimo gol, risultati), con squadre che giocano, pubblico e tabellone; tabella "entro quando arriva il gol" provata su circa 11.800 partite. Piano di uscita dal trade: obiettivo, stop e minuto massimo con gli euro accanto, domanda "Hai seguito il piano?" a trade chiuso e confronto dei rendimenti nella control room. Etichette più leggibili nei temi chiari |
 
 ## Decisioni già prese dal proprietario
@@ -81,7 +82,7 @@ Aggiornato al 28 dicembre 2026, versione **1.28**. Da leggere all'inizio di una 
 - **Figma:** il proprietario deve ancora collegarlo (claude.ai → Personalizza → Connettori, poi una sessione nuova); l'host `mcp.figma.com` è già permesso nell'ambiente "Trading-sport".
 
 ## Supabase
-Il 27 dicembre 2026 è stata pubblicata la Edge Function `ta-sync` versione 9 (codice del repository, con la modalità `live`) e applicata la migrazione `ta_live`. Prima di ripubblicarla controllare che la versione attiva sia ancora la 9 (`get_edge_function`).
+Il 27 dicembre 2026 è stata pubblicata la Edge Function `ta-sync` versione 9 (codice del repository, con la modalità `live`) e applicata la migrazione `ta_live`. Il 28 dicembre 2026 è uscita la versione 10 (quote Pinnacle in `parse.ts`) con la migrazione `ta_pinnacle`. Prima di ripubblicarla controllare che la versione attiva sia ancora la 10 (`get_edge_function`).
 Il 28 dicembre 2026 è stata pubblicata la Edge Function `ta-alerts` (versione 1, `verify_jwt: false`, file `index.ts`, `rules.ts`, `webpush.ts`) e applicata la migrazione `ta_alerts`: `ta_live_tick` ora chiama anche gli avvisi. La chiave privata delle notifiche è nel Vault (`ta_vapid_private`); se si perde, generare una coppia nuova, aggiornare `VAPID_PUBLIC` in `config.ts` e in `ta-alerts`, e chi ha le notifiche attive deve riattivarle.
 
 ## Prossimi passi consigliati (in ordine)
