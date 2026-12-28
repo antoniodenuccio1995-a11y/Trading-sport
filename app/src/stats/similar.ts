@@ -23,8 +23,9 @@ export function groupOf(m: Match): Group | null {
 
 export interface OutcomeRow {
   k: Outcome; n: number; p: number; margin: number;
-  back: { n: number; roi: number; err: number; be: number | null } | null;
-  lay: { n: number; roi: number; err: number; be: number | null } | null;
+  /** p: quante volte la giocata è vincente (per ricalcolare la quota di pareggio con un'altra commissione) */
+  back: { n: number; roi: number; err: number; be: number | null; p: number } | null;
+  lay: { n: number; roi: number; err: number; be: number | null; p: number } | null;
   /** quota di oggi: back dalla media bookmaker, lay da Betfair (se ci sono) */
   nowBack: number | null; nowLay: number | null;
 }
@@ -59,8 +60,8 @@ export function similar(m: Match, all: Match[], league: string | null, commissio
     const pl = ls.length ? base.filter((x) => (layOdds(k, x) ?? 0) > 1 && !won(k, x)).length / ls.length : 0;
     return {
       k, n, p, margin: n ? 1.96 * Math.sqrt((p * (1 - p)) / n) : 0,
-      back: bs.length ? { ...roiOf(bs), be: breakEven("back", pb, 0) } : null,
-      lay: ls.length ? { ...roiOf(ls), be: breakEven("lay", pl, commission) } : null,
+      back: bs.length ? { ...roiOf(bs), be: breakEven("back", pb, 0), p: pb } : null,
+      lay: ls.length ? { ...roiOf(ls), be: breakEven("lay", pl, commission), p: pl } : null,
       nowBack: nowBackOf(k, m), nowLay: layOdds(k, m),
     };
   });
