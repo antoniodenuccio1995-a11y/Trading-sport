@@ -1556,6 +1556,13 @@ a.mrow:hover { color: inherit; }
 .lv-man-st input { width: 100%; max-width: 72px; min-height: 40px; text-align: center; }
 .lv-man-st .lv-man-auto { color: var(--muted); }
 .lv-man-st summary::before { content: "▸"; margin-right: 8px; color: var(--muted); } .lv-man-st[open] summary::before { content: "▾"; }
+/* Avvisi: filtri in percentuale (1.33) */
+.al-prob { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; align-items: end; margin-bottom: 8px; }
+.al-prob label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--muted); font-weight: 600; }
+.al-prob .btn { min-height: 40px; }
+.al-prob-add { margin-bottom: 4px; }
+.card-h a.btn { font-family: var(--font); font-style: normal; text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 600; }
+@media (max-width: 560px) { .al-prob { grid-template-columns: 1fr 1fr; padding-bottom: 8px; border-bottom: 1px solid var(--line); } .al-prob select { grid-column: 1 / -1; } .al-prob .btn { grid-column: 1 / -1; justify-self: start; } }
 .strat-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .strat-ready { margin-top: 22px; }
 .strat-cond { margin: -6px 0 8px; font-size: 13px; }
@@ -1582,6 +1589,8 @@ a.mrow:hover { color: inherit; }
 .mst-brief::after { content: " ›"; color: var(--muted); }
 .mst[open] .mst-brief::after { content: " ⌄"; }
 .mst[open] > summary { margin-bottom: 6px; }
+.al-hist { border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-bottom: 10px; display: grid; gap: 10px; }
+.al-hist .btn { justify-self: start; }
 
 /* Quote di oggi (1.31) */
 .sim-src { font-size: 10.5px; font-weight: 500; }

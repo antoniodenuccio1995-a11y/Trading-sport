@@ -1,4 +1,5 @@
 // 1.26 · Avvisi: strategia da un modello, partita in diretta che la rispetta, modifica, spegnimento, salvataggio sull'account.
+// 1.33 · strategie in Impostazioni, partite segnalate in Avvisi, filtri sulle probabilità del modello.
 const { chromium, devices } = require('playwright');
 const path = require('path'), fs = require('fs');
 const DATA = path.resolve('e2e/data'), FILE = 'file://' + path.resolve('e2e/TradingAnalytics.html');
@@ -63,18 +64,24 @@ const session = { access_token: jwt, token_type: 'bearer', expires_in: 3600, exp
     // attese controllate a mano, fino a 30 secondi
     const until = async (sel) => { for (let i = 0; i < 120 && !(await page.locator(sel).count()); i++) await page.waitForTimeout(250); };
     const wide = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
-    await page.goto(FILE + '#/avvisi'); await page.waitForSelector('.al-tpl-b');
+    const SET = FILE + '#/impostazioni', AV = FILE + '#/avvisi';
+    const nowTxt = async () => (await page.locator('.card:has-text("Adesso in diretta")').innerText().catch(() => '')).replace(/\s+/g, ' ');
+    await page.goto(AV); await page.waitForSelector('.card:has-text("Adesso in diretta")');
     // l'accesso è pronto quando compaiono gli avvisi già mandati (solo con l'accesso)
     await until('.card:has-text("Ultimi avvisi")');
     ok('ultimi avvisi', /Roma–Lecce 0-1/.test(await page.locator('.card:has-text("Ultimi avvisi")').innerText().catch(() => '')));
-    ok('nessuna attiva', /Nessuna strategia attiva/.test(await page.locator('.card:has-text("Adesso in diretta")').innerText()));
-    ok('quattro modelli', await page.locator('.al-tpl-b').count() === 4);
-    ok('larghezza vuota', await wide());
+    ok('nessuna attiva', /Nessuna strategia attiva/.test(await nowTxt()));
+    ok('avvisi senza modulo', await page.locator('.al-tpl-b, .al-form, .al-rules').count() === 0);
+    ok('link alle impostazioni', await page.locator('.card:has-text("Adesso in diretta") a[href="#/impostazioni"]').count() >= 1);
+    ok('larghezza avvisi vuota', await wide());
     await page.screenshot({ path: `e2e/shots/avvisi-${tag}-vuota.png`, fullPage: true });
+    await page.goto(SET); await until('.al-tpl-b');
+    ok('quattro modelli in impostazioni', await page.locator('.al-tpl-b').count() === 4);
+    ok('larghezza impostazioni', await wide());
     // modello "0-0 con tanti tiri": 55'–70', 0-0, almeno 6 tiri in porta
     await page.locator('.al-tpl-b:has-text("0-0 con tanti tiri")').click();
     await page.waitForSelector('.al-form');
-    ok('modulo compilato', (await page.locator('.al-form input.input').first().inputValue()) === '0-0 con tanti tiri' && (await page.locator('.al-form select').inputValue()) === 'nil');
+    ok('modulo compilato', (await page.locator('.al-form input.input').first().inputValue()) === '0-0 con tanti tiri' && (await page.locator('.al-form select').first().inputValue()) === 'nil');
     ok('larghezza modulo', await wide());
     await page.locator('.al-form').screenshot({ path: `e2e/shots/avvisi-${tag}-modulo.png` });
     await page.locator('.al-form button.primary').click();
@@ -85,23 +92,86 @@ const session = { access_token: jwt, token_type: 'bearer', expires_in: 3600, exp
     const saved = db.get('alert|rules');
     ok('salvata sull\'account', !!saved && saved.value.rules.length === 1 && saved.value.rules[0].sotMin === 6);
     ok('salvata sul telefono', await page.evaluate(() => JSON.parse(localStorage.getItem('ta.alerts.rules') || '[]').length === 1));
-    await until('.al-hits li');
+    ok('nessun xg senza filtri', !db.get('alert|xg'));
+    await page.goto(AV); await until('.al-hits li');
     const hit = (await page.locator('.card:has-text("Adesso in diretta") .al-hits').innerText().catch(() => '')).replace(/\s+/g, ' ');
     o.adesso = hit;
     ok('partita che la rispetta', /Napoli/.test(hit) && /0-0/.test(hit) && /62'/.test(hit) && /0-0 con tanti tiri/.test(hit));
     ok('link alla diretta', /tab=minuti/.test(await page.locator('.al-hits a').first().getAttribute('href')));
     ok('larghezza piena', await wide());
     await page.screenshot({ path: `e2e/shots/avvisi-${tag}.png`, fullPage: true });
-    // 8 tiri in porta: non più rispettata
+    // filtro in percentuale: "Almeno un altro gol" almeno 1% → resta segnalata, con la percentuale
+    await page.goto(SET); await until('.al-rules li');
     await page.locator('.al-rules li button:has-text("Modifica")').click();
     await page.waitForSelector('.al-form');
+    await page.locator('.al-form button:has-text("filtro in percentuale")').click();
+    await page.locator('.al-prob select').selectOption('more');
+    await page.locator('.al-prob label:has-text("almeno") input').fill('1'); await page.waitForTimeout(200);
+    ok('larghezza filtro', await wide());
+    await page.locator('.al-form').screenshot({ path: `e2e/shots/avvisi-${tag}-filtro.png` });
+    await page.locator('.al-form button.primary').click();
+    for (let i = 0; i < 40 && !db.get('alert|rules')?.value.rules[0].probs?.length; i++) await page.waitForTimeout(250);
+    ok('filtro salvato', JSON.stringify(db.get('alert|rules').value.rules[0].probs) === JSON.stringify([{ k: 'more', min: 1, max: null }]));
+    ok('filtro nel riassunto', /almeno un altro gol almeno 1%/i.test(await page.locator('.al-rules li').innerText()));
+    for (let i = 0; i < 40 && !db.get('alert|xg'); i++) await page.waitForTimeout(250);
+    const xg = db.get('alert|xg'); o.xg = xg ? Object.keys(xg.value.m).length : null;
+    ok('gol attesi sull\'account', !!xg && typeof xg.value.m === 'object' && Object.values(xg.value.m).every((v) => v.length === 2 && v[0] > 0 && v[1] > 0));
+    await page.goto(AV); await until('.al-hits li');
+    const hit2 = (await nowTxt()); o.conFiltro = hit2;
+    ok('segnalata con la percentuale', /Napoli/.test(hit2) && /Almeno un altro gol \d+%/.test(hit2));
+    // filtro sul passato: Lay del pareggio in diretta, vincenti almeno 0% nelle partite simili → resta segnalata con i numeri
+    const hist = async (win, remove) => {
+      await page.goto(SET); await until('.al-rules li');
+      await page.locator('.al-rules li button:has-text("Modifica")').click();
+      await page.waitForSelector('.al-form');
+      if (remove) await page.locator('.al-hist button:has-text("Togli")').click();
+      else {
+        if (!(await page.locator('.al-hist').count())) await page.locator('.al-form button:has-text("filtro sul passato")').click();
+        await page.locator('.al-hist label:has-text("Strategia") select').selectOption('layDrawLive');
+        await page.locator('.al-hist label:has-text("Partite, almeno") input').fill('1');
+        await page.locator('.al-hist label:has-text("Vincenti") input').fill(String(win));
+      }
+      await page.waitForTimeout(200);
+      if (win === 0) { ok('larghezza filtro passato', await wide()); await page.locator('.al-form').screenshot({ path: `e2e/shots/avvisi-${tag}-passato.png` }); }
+      await page.locator('.al-form button.primary').click();
+      for (let i = 0; i < 40 && JSON.stringify(db.get('alert|rules').value.rules[0].hist?.win ?? null) !== JSON.stringify(remove ? null : win); i++) await page.waitForTimeout(250);
+      await page.goto(AV); await page.waitForSelector('.card:has-text("Adesso in diretta")'); await page.waitForTimeout(800);
+      return nowTxt();
+    };
+    const h0 = await hist(0); o.passato = h0;
+    ok('segnalata con il passato', /Napoli/.test(h0) && /Lay X con il punteggio in parità: \d+% vincenti su \d+ \(partite simili\)/.test(h0));
+    for (let i = 0; i < 40 && !db.get('alert|xg')?.value.h; i++) await page.waitForTimeout(250);
+    const hx = db.get('alert|xg').value.h, rid = db.get('alert|rules').value.rules[0].id;
+    o.passatoServer = hx && hx[rid] ? hx[rid].length : null;
+    ok('partite del passato sull\'account', !!hx && Array.isArray(hx[rid]));
+    ok('riassunto passato', /«Lay del pareggio in diretta» nelle partite simili: almeno 0% vincenti, almeno 1 partite/.test(await (async () => { await page.goto(SET); await until('.al-rules li'); return page.locator('.al-rules li').innerText(); })()));
+    ok('passato non rispettato', /Nessuna partita rispetta/.test(await hist(100)));
+    ok('passato tolto', /Napoli/.test(await hist(null, true)) && db.get('alert|rules').value.rules[0].hist === null);
+    // almeno 100%: il modello non ci arriva mai al 62'
+    await page.goto(SET); await until('.al-rules li');
+    await page.locator('.al-rules li button:has-text("Modifica")').click();
+    await page.waitForSelector('.al-prob');
+    await page.locator('.al-prob label:has-text("almeno") input').fill('100'); await page.waitForTimeout(200);
+    await page.locator('.al-form button.primary').click();
+    for (let i = 0; i < 40 && db.get('alert|rules').value.rules[0].probs[0].min !== 100; i++) await page.waitForTimeout(250);
+    await page.goto(AV); await page.waitForSelector('.card:has-text("Adesso in diretta")'); await page.waitForTimeout(500);
+    ok('filtro non rispettato', /Nessuna partita rispetta/.test(await nowTxt()));
+    // filtro senza numeri o con minimo sopra il massimo: non si salva
+    await page.goto(SET); await until('.al-rules li');
+    await page.locator('.al-rules li button:has-text("Modifica")').click();
+    await page.waitForSelector('.al-prob');
+    await page.locator('.al-prob label:has-text("al massimo") input').fill('50'); await page.waitForTimeout(200);
+    ok('controllo filtro', /il minimo è più alto del massimo/.test(await page.locator('.al-form').innerText()) && await page.locator('.al-form button.primary').isDisabled());
+    await page.locator('.al-prob button:has-text("Togli")').click();
     await page.locator('.al-form label:has-text("Tiri in porta") input').fill('8');
     await page.waitForTimeout(300);
     await page.locator('.al-form button.primary').click();
     for (let i = 0; i < 40 && db.get('alert|rules')?.value.rules[0].sotMin !== 8; i++) await page.waitForTimeout(250);
-    ok('modifica', db.get('alert|rules').value.rules[0].sotMin === 8 && /almeno 8 tiri in porta/.test(await page.locator('.al-rules li').innerText()));
-    ok('non più rispettata', /Nessuna partita rispetta/.test(await page.locator('.card:has-text("Adesso in diretta")').innerText()));
+    ok('modifica', db.get('alert|rules').value.rules[0].sotMin === 8 && db.get('alert|rules').value.rules[0].probs.length === 0 && /almeno 8 tiri in porta/.test(await page.locator('.al-rules li').innerText()));
+    await page.goto(AV); await page.waitForSelector('.card:has-text("Adesso in diretta")'); await page.waitForTimeout(500);
+    ok('non più rispettata', /Nessuna partita rispetta/.test(await nowTxt()));
     // minuto di inizio dopo quello di fine: non si salva
+    await page.goto(SET); await until('.al-rules li');
     await page.locator('.al-rules li button:has-text("Modifica")').click();
     await page.waitForSelector('.al-form');
     await page.locator('.al-form label:has-text("Dal minuto") input').fill('80'); await page.waitForTimeout(200);
@@ -113,7 +183,7 @@ const session = { access_token: jwt, token_type: 'bearer', expires_in: 3600, exp
     ok('spenta', db.get('alert|rules').value.rules[0].on === false && await page.locator('.al-rules li.off').count() === 1);
     // cambiata da un altro dispositivo: tornando nella pagina si vede quella dell'account
     const other = db.get('alert|rules'); other.value = { rules: [{ ...other.value.rules[0], name: 'Dal computer' }] };
-    await page.goto(FILE + '#/'); await page.waitForSelector('a.mrow, .card'); await page.goto(FILE + '#/avvisi');
+    await page.goto(FILE + '#/'); await page.waitForSelector('a.mrow, .card'); await page.goto(SET);
     for (let i = 0; i < 40 && !/Dal computer/.test(await page.locator('.al-rules').innerText().catch(() => '')); i++) await page.waitForTimeout(250);
     ok('dall\'account', /Dal computer/.test(await page.locator('.al-rules').innerText()));
     // eliminata
@@ -121,10 +191,11 @@ const session = { access_token: jwt, token_type: 'bearer', expires_in: 3600, exp
     for (let i = 0; i < 40 && db.get('alert|rules').value.rules.length; i++) await page.waitForTimeout(250);
     ok('eliminata', db.get('alert|rules').value.rules.length === 0 && await page.locator('.al-rules li').count() === 0);
     // precompilata dall'indirizzo (pagina Strategie → Crea un avviso)
-    await page.goto(FILE + '#/avvisi?nuova=' + encodeURIComponent(JSON.stringify({ name: 'Da Strategie', from: 60, to: 75, score: 'favAhead', favMax: 1.7 })));
+    await page.goto(FILE + '#/impostazioni?nuova=' + encodeURIComponent(JSON.stringify({ name: 'Da Strategie', from: 60, to: 75, score: 'favAhead', favMax: 1.7 })));
     await until('.al-form');
-    ok('precompilata', (await page.locator('.al-form input.input').first().inputValue()) === 'Da Strategie' && (await page.locator('.al-form select').inputValue()) === 'favAhead'
+    ok('precompilata', (await page.locator('.al-form input.input').first().inputValue()) === 'Da Strategie' && (await page.locator('.al-form select').first().inputValue()) === 'favAhead'
       && (await page.locator('.al-form label:has-text("Dal minuto") input').inputValue()) === '60');
+    ok('scorre al modulo', await page.evaluate(() => { const r = document.getElementById('strategie-avvisi').getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }));
     o.notifiche = (await page.locator('.card:has-text("Notifiche su questo dispositivo")').innerText()).replace(/\s+/g, ' ').slice(0, 200);
     await ctx.close();
   }

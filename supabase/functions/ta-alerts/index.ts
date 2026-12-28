@@ -5,7 +5,8 @@
 //   header Authorization: Bearer <accesso>, {mode:'test'}   notifica di prova sui dispositivi di chi chiama
 // Chiave privata delle notifiche: segreto VAPID_PRIVATE oppure, se manca, il Vault (ta_vapid_private, solo service_role).
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
-import { alertText, cleanRule, type AlertRule, type LiveLike, MAX_RULES, ruleMatches } from "./rules.ts";
+import { alertText, cleanRule, favSide, needsHist, needsModel, probValues, ruleMatches, ruleMinute, type AlertRule, type LiveLike, MAX_RULES, type ProbKey } from "./rules.ts";
+import { liveProbabilities } from "./model.ts";
 import { sendPush, type PushSub, type Vapid } from "./webpush.ts";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
@@ -52,6 +53,25 @@ async function tick(wait: number) {
   }
   if (!rules.size) return { subs: subs.length, live: ids.length, rules: 0 };
 
+  // lasciati dall'app (chiave 'xg'): gol attesi della vigilia (m) e partite che rispettano il filtro sul passato (h)
+  const xg = new Map<string, Record<string, [number, number]>>(), hist = new Map<string, Record<string, number[]>>();
+  const needXg = [...rules].filter(([, l]) => l.some((r) => needsModel(r) || needsHist(r))).map(([u]) => u);
+  if (needXg.length) {
+    const { data: xr } = await db.from("ta_user_data").select("user_id,value").eq("kind", "alert").eq("key", "xg").in("user_id", needXg);
+    for (const r of xr ?? []) {
+      const v = r.value as { at?: string; m?: unknown; h?: unknown } | null;
+      // dopo 8 giorni senza aprire l'app i dati sono vecchi: le strategie con filtri non scattano
+      if (!v || !(Date.now() - Date.parse(v.at ?? "") < 8 * 86400000)) continue;
+      if (v.m && typeof v.m === "object") xg.set(r.user_id, v.m as Record<string, [number, number]>);
+      if (v.h && typeof v.h === "object") hist.set(r.user_id, v.h as Record<string, number[]>);
+    }
+  }
+  const probsOf = (uid: string, id: number, row: LiveLike, fav: "h" | "a" | null): Record<ProbKey, number | null> | null => {
+    const l = xg.get(uid)?.[String(id)], min = ruleMinute(row);
+    if (!Array.isArray(l) || !(l[0] > 0) || !(l[1] > 0) || min === null) return null;
+    return probValues(liveProbabilities(Number(l[0]), Number(l[1]), { min, h: row.h, a: row.a }), fav);
+  };
+
   const { data: ms } = await db.from("ta_matches").select("id,league,home_id,away_id,o_h,o_a,c_h,c_a").in("id", ids);
   const teamIds = [...new Set((ms ?? []).flatMap((m) => [m.home_id, m.away_id]))];
   const { data: teams } = await db.from("ta_teams").select("id,name").in("id", teamIds.length ? teamIds : [0]);
@@ -63,8 +83,11 @@ async function tick(wait: number) {
     for (const m of ms ?? []) {
       const row = live.m[String(m.id)];
       const pre = { lg: m.league, oh: Number(m.o_h ?? m.c_h) || null, oa: Number(m.o_a ?? m.c_a) || null };
+      let probs: Record<ProbKey, number | null> | null | undefined;
       for (const rule of list) {
-        if (!ruleMatches(rule, row, pre)) continue;
+        if (needsModel(rule) && probs === undefined) probs = probsOf(uid, m.id, row, favSide(pre));
+        const h = hist.get(uid)?.[rule.id];
+        if (!ruleMatches(rule, row, pre, probs ?? null, Array.isArray(h) && h.includes(m.id))) continue;
         const text = alertText(row, tname.get(m.home_id) ?? "Casa", tname.get(m.away_id) ?? "Ospite");
         // una volta sola per strategia e partita: se la riga c'è già, l'avviso è partito
         const { data: fresh } = await db.from("ta_alerts_sent")

@@ -269,12 +269,12 @@ function builtinRule(id: StratId, f: Filters, minute: number): Rule {
   }
 }
 
-/** Collegamento alla pagina Avvisi con le condizioni già scritte (solo diretta). */
+/** Collegamento alle strategie degli avvisi (Impostazioni) con le condizioni già scritte (solo diretta). */
 function alertHref(r: Rule) {
-  const score = { level: "draw", nil: "nil", favBehind: "favBehind", homeLead: "home", awayLead: "away", any: "any", favLead: "any" }[r.score];
+  const score = { level: "draw", nil: "nil", favBehind: "favBehind", homeLead: "home", awayLead: "away", any: "any", favLead: "favAhead" }[r.score];
   const a: Record<string, unknown> = { name: r.name || "La mia strategia", from: r.minute, to: Math.min(90, r.minute + 10), score, leagues: r.league === "all" ? [] : [r.league] };
   if (r.favMax !== null) a.favMax = r.favMax;
-  return `#/avvisi?nuova=${encodeURIComponent(JSON.stringify(a))}`;
+  return `#/impostazioni?nuova=${encodeURIComponent(JSON.stringify(a))}`;
 }
 
 function RuleEditor({ rule, leagues, onSave, onCancel }: { rule: Rule; leagues: { code: string; name: string }[]; onSave: (r: Rule) => void; onCancel: () => void }) {
