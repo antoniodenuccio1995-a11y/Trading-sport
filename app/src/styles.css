@@ -1539,7 +1539,7 @@ a.mrow:hover { color: inherit; }
 .al-form .row { margin-top: 12px; }
 .note.err { color: var(--neg, #e5484d); }
 @media (max-width: 560px) { .form-grid .span2 { grid-column: 1 / -1; } .al-form .form-grid { grid-template-columns: 1fr 1fr; } }
-/* 1.27 · diretta scritta a mano */
+/* 1.28 · diretta scritta a mano */
 .lv-man-go { margin: 12px 0 4px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; } .lv-man-go .muted { font-size: 14px; flex: 1 1 220px; }
 .lv-man { margin: 10px 0 12px; padding: 10px 12px; border-left: 3px solid var(--accent); background: var(--surface-2); border-radius: var(--r-sm); }
 .lv-man h3 { margin: 0 0 2px; font-size: 15px; } .lv-man > p.muted { margin: 0 0 10px; font-size: 14px; }

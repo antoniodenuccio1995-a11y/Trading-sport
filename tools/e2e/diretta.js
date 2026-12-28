@@ -103,7 +103,7 @@ const seed = () => new Map(JSON.parse(fs.readFileSync('e2e/trades-big.json', 'ut
   const back = await page.waitForFunction(() => document.querySelector('[data-cid="partita.live"] .lv-min b')?.textContent === "67'", null, { timeout: 3000 }).then(() => true, () => false);
   o.minDopo = await page.locator('[data-cid="partita.live"] .lv-min b').innerText();
   ok('ritorno', back);
-  // 1.27 · correggere ESPN a mano
+  // 1.28 · correggere ESPN a mano
   await card.locator('button:has-text("Correggi a mano")').click(); await page.waitForSelector('.lv-man');
   ok('a mano: fonte', /Scritta da te/.test(await card.innerText()) && !/Fonte: ESPN/.test(await card.innerText()));
   await card.locator('button[aria-label="Gol Napoli: più uno"]').click(); await page.waitForTimeout(150);

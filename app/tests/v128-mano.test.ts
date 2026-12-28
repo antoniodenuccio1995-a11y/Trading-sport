@@ -4,7 +4,7 @@ import { manualCount, manualHalf, manualMinute, manualRow, manualSetMinute, mode
 const T0 = Date.UTC(2026, 11, 28, 18, 0);
 const min = (n: number) => n * 60000;
 
-describe("1.27 diretta scritta a mano", () => {
+describe("1.28 diretta scritta a mano", () => {
   it("senza ESPN il minuto si stima dal fischio d'inizio", () => {
     const ko = T0 / 60000;
     expect(manualMinute(startManual(null, ko, T0 - min(5)), T0 - min(5))).toBe(0);

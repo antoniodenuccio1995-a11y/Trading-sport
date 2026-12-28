@@ -86,7 +86,7 @@ export function useLiveFile(active: boolean): { file: LiveFile | null; err: bool
   return active ? { file, err: failed } : { file: null, err: false };
 }
 
-// --- diretta scritta a mano (1.27): per i campionati senza ESPN o per correggere ESPN. Solo su questo dispositivo. ---
+// --- diretta scritta a mano (1.28): per i campionati senza ESPN o per correggere ESPN. Solo su questo dispositivo. ---
 
 /** Stato scritto da chi guarda: il minuto riparte da `base` al momento `t` e corre da solo. */
 export interface Manual { base: number; t: number; ht?: boolean; p2?: boolean; h: number; a: number; rh: number; ra: number; sh: LiveStats; sa: LiveStats; ev: LiveEvent[] }

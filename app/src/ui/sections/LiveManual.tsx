@@ -1,4 +1,4 @@
-// Diretta scritta a mano (1.27): minuto, gol, espulsioni e statistiche inseriti da chi guarda la partita.
+// Diretta scritta a mano (1.28): minuto, gol, espulsioni e statistiche inseriti da chi guarda la partita.
 // Serve dove ESPN non arriva (Romania, Croazia) o quando è in ritardo. Resta solo su questo dispositivo.
 import { teamName } from "../../data/store";
 import type { Match } from "../../data/types";
