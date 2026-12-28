@@ -65,9 +65,47 @@ const ICON = fs.readFileSync(path.join(process.env.REPO || '/home/user/Trading-s
     ok('chip affidabilità', (await page.locator('.card .chip').count()) >= 5);
     await page.screenshot({ path: `e2e/shots/strategie-pre-${tag}.png`, fullPage: tag === 'mob' });
     ok('niente scorrimento orizzontale (prima)', await wide());
-    // le scelte restano dopo il riavvio
-    await page.reload(); await page.waitForSelector('h1:has-text("Strategie")');
-    ok('scelte ricordate', await page.locator('.seg button.on').innerText() === 'Prima del via');
+    // le scelte si salvano nella memoria del browser (il riavvio vero lo prova personalizza.js con un server locale:
+    // da file:// Chromium a volte perde la memoria al riavvio)
+    ok('scelte salvate', await page.evaluate(() => localStorage.getItem('ta.strat.kind')) === '"pre"');
+    // strategie tue: copia di una pronta, numeri uguali; nuova da zero; avviso; elimina
+    await page.click('.seg button:has-text("In diretta")');
+    const lay = page.locator('.card:has-text("Lay del pareggio in diretta")').last();
+    await lay.locator('input[type=checkbox]').uncheck().catch(() => {});
+    const origP = await lay.locator('.kpi b').first().innerText();
+    await lay.locator('select').selectOption('65');
+    const orig65 = await lay.locator('.kpi span').first().innerText();
+    await lay.locator('button:has-text("Copia e modifica")').click();
+    await page.waitForSelector('.card:has-text("Modifica la strategia")');
+    await page.click('.card:has-text("Modifica la strategia") button:has-text("Salva")');
+    const myc = page.locator('.card:has-text("(mia)")').first();
+    await myc.locator('.kpi').first().waitFor();
+    ok('copia con gli stessi numeri', (await myc.locator('.kpi span').first().innerText()) === orig65);
+    ok('link avviso', /#\/avvisi\?nuova=/.test(await myc.locator('a:has-text("Crea un avviso")').getAttribute('href')));
+    await myc.locator('a:has-text("Crea un avviso")').click();
+    await page.waitForTimeout(800);
+    ok('avviso precompilato', /avvisi/.test(page.url()) && await page.evaluate(() => [...document.querySelectorAll('input')].some((i) => i.value.includes('(mia)'))));
+    await page.goBack(); await page.waitForSelector('.card:has-text("(mia)") .kpi');
+    await page.click('button:has-text("+ Nuova")');
+    const ed = page.locator('.card:has-text("Nuova strategia")');
+    await ed.locator('label:has-text("Nome") input').fill('Over 1,5 sullo 0-0 al 55');
+    await ed.locator('label:has-text("Minuto") input').fill('55'); await ed.locator('label:has-text("Minuto") input').blur();
+    await ed.locator('label:has-text("Punteggio") select').selectOption('nil');
+    await ed.locator('label:has-text("Giocata") select').selectOption('back');
+    await ed.locator('label:has-text("Su cosa") select').selectOption('over');
+    await ed.locator('label:has-text("Linea") select').selectOption('1.5');
+    await ed.locator('label:has-text("La tua stima") input').fill('40'); await ed.locator('label:has-text("La tua stima") input').blur();
+    await ed.locator('button:has-text("Salva")').click();
+    const nw = page.locator('.card:has-text("Over 1,5 sullo 0-0 al 55")');
+    await nw.locator('.kpi').first().waitFor();
+    ok('nuova strategia', /Back Over 1,5 dal 55'/.test(await nw.innerText()) && /La tua stima: 40,0%/.test(await nw.innerText()));
+    await page.screenshot({ path: `e2e/shots/strategie-mie-${tag}.png`, fullPage: tag === 'mob' });
+    ok('niente scorrimento orizzontale (mie)', await wide());
+    ok('strategie salvate', await page.evaluate(() => JSON.parse(localStorage.getItem('ta.strat.mine') || '[]').length) === 2);
+    await page.locator('.card:has-text("Over 1,5 sullo 0-0 al 55") button:has-text("Elimina")').click();
+    await page.locator('.card:has-text("Over 1,5 sullo 0-0 al 55") button:has-text("Sì, elimina")').click();
+    ok('eliminata', (await page.locator('.card:has-text("Over 1,5 sullo 0-0 al 55")').count()) === 0 && await page.evaluate(() => JSON.parse(localStorage.getItem('ta.strat.mine') || '[]').length) === 1);
+    void origP;
     await ctx.close();
   }
   await b.close();

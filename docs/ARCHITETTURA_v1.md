@@ -339,6 +339,13 @@ Revisione completa (calcoli, modello, registro, dati, sicurezza, privacy, grafic
 - `ui/sections/LiveManual.tsx`: "Segui a mano" (partita nella finestra della diretta, senza ESPN) e "Correggi a mano" (in fondo alla scheda In diretta); pannello con minuto (−1', +1', Intervallo, 2° tempo), gol e rossi con + e −, statistiche in un riquadro chiuso. Le statistiche non entrano nelle stime (non verificate sullo storico).
 - Verifiche: `tests/v128-mano.test.ts`, `tools/e2e/diretta.js` (correzione di ESPN, ricarico, ritorno a ESPN, partita senza ESPN). `diretta.js` ora serve la pagina da un indirizzo finto (`http://ta.test`): con `file://` Chromium a volte perdeva localStorage, e quindi l'accesso, al cambio pagina (la prova falliva una volta su due anche sulla 1.24.1).
 
+### v1.29 · Strategie tue
+- Nella pagina Strategie, "Le tue strategie": **+ Nuova** o **Copia e modifica** sotto una strategia pronta. Regola (`Rule` in `app/src/stats/strategies.ts`): prima del via o in diretta al minuto 46–89, punteggio a quel minuto (qualsiasi, parità, 0-0, favorita avanti o sotto, casa o ospite avanti), favorita in casa/trasferta e quota da–a (chiusura), campionato, back o lay su 1, X, 2, favorita, sfavorita, Over/Under 0,5–4,5, almeno un altro gol, nessun altro gol.
+- Rendimento con le quote di chiusura solo dove l'archivio le ha (1X2 back bookmaker, lay Betfair; Over/Under 2,5 back); per il resto percentuale vincente e quota di pareggio, come in diretta.
+- "La tua stima (%)": probabilità scritta da chi gioca, mostrata accanto al passato con la sua quota di pareggio; non cambia i numeri misurati.
+- Le 8 strategie pronte riscritte come regole danno gli stessi numeri (test `strategie.test.ts`).
+- Salvate sul dispositivo (`ta.strat.mine`, massimo 30). In diretta, "Crea un avviso" apre `#/avvisi?nuova=…` con minuto, punteggio, quota massima della favorita e campionato.
+
 ## Cosa manca (prossime fasi)
 
 - Scanner dei mercati, strategie e backtest, validazione cronologica.
