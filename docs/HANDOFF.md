@@ -53,6 +53,7 @@ Aggiornato al 28 dicembre 2026, versione **1.28**. Da leggere all'inizio di una 
 | 1.30 | Strategie su questa partita (scheda "Partite simili"): quali si applicano, vincita/perdita con 10 € alla quota di oggi, passato nelle simili e con le due squadre (`stats/matchStrategies.ts`) |
 | 1.31 | Quote di oggi: la più recente tra scaricata e scritta a mano, quota per quota (`data/currentOdds.ts`), in Sintesi e Partite simili |
 | 1.32 | Value su stima e partite simili nella scheda Mercati; partite simili con più mercati (gol, tempi) |
+| 1.33 | Filtri in percentuale sugli avvisi (probabilità del modello; il server le calcola con i gol attesi caricati dall'app, `ta-alerts` v2 con `model.ts`); strategie degli avvisi in Impostazioni, Avvisi solo partite segnalate; filtro sui numeri del passato di una strategia (`matchStrategies`, calcolato dall'app, elenco partite nella riga `xg`) |
 | 1.23 | Stadio 3D nella scheda Minuto per minuto al posto dell'onda: le torri sul campo sono le probabilità (esito, prossimo gol, risultati), con squadre che giocano, pubblico e tabellone; tabella "entro quando arriva il gol" provata su circa 11.800 partite. Piano di uscita dal trade: obiettivo, stop e minuto massimo con gli euro accanto, domanda "Hai seguito il piano?" a trade chiuso e confronto dei rendimenti nella control room. Etichette più leggibili nei temi chiari |
 
 ## Decisioni già prese dal proprietario
