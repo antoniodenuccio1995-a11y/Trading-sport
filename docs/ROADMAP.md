@@ -47,6 +47,7 @@ Aggiornata al 22 dicembre 2026 (versione 1.23). Ordine = priorità proposta; si 
 | 1.32 | Mercati: value anche con le partite simili e segno "d'accordo"; quota più recente anche nella scheda Mercati; partite simili con Over/Under 0,5–3,5, Goal/No goal, 1° e 2° tempo, raggruppati |
 | 1.33 | Avvisi con filtri in percentuale sulle probabilità del modello in diretta (altro gol, Over, entrambe segnano, 1X2, favorita, prossimo gol) e sui numeri del passato di una strategia (% vincenti, rendimento, partite simili o squadre), anche nelle notifiche; strategie degli avvisi spostate in Impostazioni, pagina Avvisi solo con le partite segnalate |
 | 1.34 | Quote Pinnacle salvate come prezzo di riferimento (apertura e chiusura, 1X2 e Over/Under 2,5) e probabilità senza margine per l'app; storico dal 2021/22 fino a quando la fonte le ha pubblicate (fine 2025 – gennaio 2026) |
+| 1.34.1 | Scheda Mercati sul computer stretto (circa 800 px): le due caselle back e lay di nuovo allineate quando sotto c'è la quota più recente |
 | 1.35 | Riordino: Strategie nella barra in basso e menu ☰ in alto; partite in corso in cima alla pagina Partite; partita in corso che si apre su "In diretta"; Impostazioni in tre schede con le tue strategie (da provare sul passato e con avviso); meno scritte e spiegazioni più semplici |
 
 ## Prossimi passi
