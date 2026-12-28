@@ -346,6 +346,12 @@ Revisione completa (calcoli, modello, registro, dati, sicurezza, privacy, grafic
 - Le 8 strategie pronte riscritte come regole danno gli stessi numeri (test `strategie.test.ts`).
 - Salvate sul dispositivo (`ta.strat.mine`, massimo 30). In diretta, "Crea un avviso" apre `#/avvisi?nuova=…` con minuto, punteggio, quota massima della favorita e campionato.
 
+### v1.30 · Strategie su questa partita
+- Nella scheda "Partite simili" della partita, prima card: le 8 strategie pronte e quelle scritte da chi gioca (`ta.strat.mine`), applicate a questa partita (`matchStrategies` in `app/src/stats/matchStrategies.ts`, funzione pura usata anche per gli avvisi).
+- Per ognuna: se si applica (quote di oggi: chiusura, altrimenti l'ultima media; lay del pareggio su Betfair se c'è, altrimenti quota media del pareggio), se dipende dalla diretta, o perché no. Alla quota di oggi: vincita e perdita con 10 € di rischio e rendimento atteso con la percentuale vincente delle partite simili, con margine d'errore (variazione del rendimento per punto di probabilità × 1,96 · errore standard).
+- Passato: `runStrategy` (gli stessi conti della pagina Strategie) su tre gruppi di partite giocate prima: stesso campionato con la stessa favorita e fascia di quota (`groupOf`), squadra di casa in casa, ospite in trasferta. Sotto 30 trade "pochi"; colori solo quando il rendimento supera il margine.
+- Verifica: `tests/strategie-partita.test.ts` ricalcola a mano gruppi, rendimenti, rendimento atteso e margine.
+
 ## Cosa manca (prossime fasi)
 
 - Scanner dei mercati, strategie e backtest, validazione cronologica.
