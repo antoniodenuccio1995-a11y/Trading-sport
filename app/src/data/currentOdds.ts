@@ -1,0 +1,79 @@
+// Quota di oggi di una partita: quota per quota vale la più recente tra quella scaricata e quella scritta
+// da chi gioca (scheda Mercati). Le quote che non ha toccato restano quelle scaricate.
+// La quota scaricata vale "da quando è cambiata l'ultima volta" (lo ricorda questo dispositivo),
+// così una quota scritta a mano non viene sostituita a ogni aggiornamento se quella scaricata è sempre la stessa.
+import { played, type Match } from "./types";
+import type { MatchQuotes } from "./personal";
+
+export type OddKey = "1" | "X" | "2" | "o25" | "u25";
+export const ODD_KEYS: OddKey[] = ["1", "X", "2", "o25", "u25"];
+export interface OddNow {
+  v: number;
+  /** tua = scritta nella scheda Mercati; scaricata = media bookmaker o Betfair dall'archivio */
+  src: "tua" | "scaricata";
+  /** quando: scritta da te o comparsa con questo valore (ms); null se non si sa */
+  t: number | null;
+  /** commissione sulle vincite in % (exchange); 0 per i bookmaker */
+  comm: number;
+  /** nome breve della fonte */
+  from: string;
+}
+export interface CurrentOdds { back: Record<OddKey, OddNow | null>; lay: Record<"1" | "X" | "2", OddNow | null> }
+
+const EXN: Record<string, string> = { betfair: "Betfair", betflag: "Betflag", book: "bookmaker" };
+const DL_BACK: Record<OddKey, (m: Match) => number | null> = { "1": (m) => m.oh, X: (m) => m.od, "2": (m) => m.oa, o25: (m) => m.oo, u25: (m) => m.ou };
+const DL_LAY: Record<"1" | "X" | "2", (m: Match) => number | null> = { "1": (m) => m.bh, X: (m) => m.bd, "2": (m) => m.ba };
+
+/** Da quando la quota scaricata ha questo valore: { "b1": [valore, ms], ... } per partita, su questo dispositivo. */
+export type Seen = Record<string, [number, number]>;
+export function updateSeen(m: Match, seen: Seen, at: number): Seen {
+  const out: Seen = { ...seen };
+  for (const k of ODD_KEYS) { const v = DL_BACK[k](m); if (v && (!out[`b${k}`] || out[`b${k}`][0] !== v)) out[`b${k}`] = [v, at]; }
+  for (const k of ["1", "X", "2"] as const) { const v = DL_LAY[k](m); if (v && (!out[`l${k}`] || out[`l${k}`][0] !== v)) out[`l${k}`] = [v, at]; }
+  return out;
+}
+
+/** Ultima quota scritta a mano per un esito (bozza attuale o quote salvate), con ora e commissione. */
+function manual(q: MatchQuotes, key: string, side: "b" | "l"): OddNow | null {
+  let best: OddNow | null = null;
+  const take = (v: number | null | undefined, t: number, ex: string, comm: number) => {
+    if (!v || v <= 1) return;
+    if (!best || t >= (best.t ?? 0)) best = { v, src: "tua", t, comm: ex === "book" ? 0 : comm, from: EXN[ex] ?? ex };
+  };
+  for (const s of q.snaps) take(s.q[key]?.[side], s.t, s.ex, s.comm);
+  if (q.draft) take(q.draft[key]?.[side], q.draftT ?? 0, q.draftEx ?? "betfair", q.draftComm ?? 5);
+  return best;
+}
+
+/** Quote di oggi (solo partite non ancora giocate: per quelle giocate valgono le quote di chiusura). */
+export function currentOdds(m: Match, q: MatchQuotes, seen: Seen): CurrentOdds {
+  const pick = (dl: number | null, dlT: number | null, dlFrom: string, dlComm: number, mine: OddNow | null): OddNow | null => {
+    const d: OddNow | null = dl && dl > 1 ? { v: dl, src: "scaricata", t: dlT, comm: dlComm, from: dlFrom } : null;
+    if (played(m) || !mine) return d;
+    if (!d) return mine;
+    return (mine.t ?? 0) >= (d.t ?? 0) ? mine : d;
+  };
+  const back = {} as CurrentOdds["back"], lay = {} as CurrentOdds["lay"];
+  for (const k of ODD_KEYS) back[k] = pick(DL_BACK[k](m), seen[`b${k}`]?.[1] ?? null, "media", 0, manual(q, k, "b"));
+  for (const k of ["1", "X", "2"] as const) lay[k] = pick(DL_LAY[k](m), seen[`l${k}`]?.[1] ?? null, "Betfair", 5, manual(q, k, "l"));
+  return { back, lay };
+}
+
+const mine = (o: OddNow | null) => (o && o.src === "tua" ? o.v : null);
+/** La partita con le quote di oggi al posto di quelle scaricate (per i calcoli che usano la quota di oggi). */
+export function withCurrentOdds(m: Match, c: CurrentOdds): Match {
+  if (played(m)) return m;
+  return {
+    ...m, oh: c.back["1"]?.v ?? m.oh, od: c.back.X?.v ?? m.od, oa: c.back["2"]?.v ?? m.oa, oo: c.back.o25?.v ?? m.oo, ou: c.back.u25?.v ?? m.ou,
+    bh: c.lay["1"]?.v ?? m.bh, bd: c.lay.X?.v ?? m.bd, ba: c.lay["2"]?.v ?? m.ba,
+    // una quota tua vale anche al posto di un'eventuale chiusura già arrivata prima del via
+    ch: mine(c.back["1"]) ?? m.ch, cd: mine(c.back.X) ?? m.cd, ca: mine(c.back["2"]) ?? m.ca, co: mine(c.back.o25) ?? m.co, cu: mine(c.back.u25) ?? m.cu,
+  };
+}
+
+/** "tua, Betfair, 11:02" / "media bookmaker, 10:55" */
+export function oddSource(o: OddNow): string {
+  const when = o.t ? new Date(o.t).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" }) : null;
+  const day = o.t && new Date(o.t).toDateString() !== new Date().toDateString() ? new Date(o.t).toLocaleDateString("it-IT", { day: "numeric", month: "numeric" }) + " " : "";
+  return `${o.src === "tua" ? `tua, ${o.from}` : o.from}${when ? `, ${day}${when}` : ""}`;
+}

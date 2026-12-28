@@ -5,13 +5,13 @@ import { leagueName, teamName } from "../../data/store";
 import { played, type Match } from "../../data/types";
 import { BANDS as MIN_BANDS, goalTimes } from "../../stats/minutes";
 import { BANDS, groupOf, similar, type Outcome, type OutcomeRow } from "../../stats/similar";
-import { MIN_N } from "../../stats/strategies";
+import { MIN_N, breakEven } from "../../stats/strategies";
 import { MatchStrategies } from "./MatchStrategies";
+import { oddSource, type CurrentOdds, type OddNow } from "../../data/currentOdds";
 import { Card, PctTd, Seg, fmtOdd, usePref, useStore } from "../components/common";
 
 const nP = (n: number) => `${n.toLocaleString("it-IT")} ${n === 1 ? "partita" : "partite"}`;
 const n1 = (v: number) => v.toFixed(1).replace(".", ",");
-const sgn = (v: number) => `${v < 0 ? "−" : v > 0 ? "+" : ""}${n1(Math.abs(v))}%`;
 const OUT: Record<Outcome, string> = { "1": "1", X: "X", "2": "2", o25: "Over 2,5", u25: "Under 2,5" };
 
 /** Le partite in cui la squadra di casa vince, segna, ecc. (sempre dal punto di vista della partita: 1 = casa). */
@@ -29,7 +29,7 @@ function freq(list: Match[]): Freq {
 
 type Period = "all" | "season";
 
-export function SimilarTab({ m }: { m: Match }) {
+export function SimilarTab({ m, odds }: { m: Match; odds?: CurrentOdds }) {
   const s = useStore();
   const [period, setPeriod] = usePref<Period>("simili.periodo", "all");
   const [scope, setScope] = usePref<"lg" | "all">("simili.ambito", "lg");
@@ -42,8 +42,8 @@ export function SimilarTab({ m }: { m: Match }) {
     const home = (s.byTeam.get(m.h) ?? []).filter((x) => x.h === m.h && inPeriod(x));
     const away = (s.byTeam.get(m.a) ?? []).filter((x) => x.a === m.a && inPeriod(x));
     return { lg, home, away };
-  }, [m.id, s.matches, period]);
-  const sim = useMemo(() => similar(m, s.matches, scope === "lg" ? m.lg : null, comm), [m.id, s.matches, scope, comm]);
+  }, [m, s.matches, period]);
+  const sim = useMemo(() => similar(m, s.matches, scope === "lg" ? m.lg : null, comm), [m, s.matches, scope, comm]);
   const H = teamName(m.h), A = teamName(m.a);
   const bandTxt = g ? `${g.fav === "h" ? "favorita in casa" : "favorita in trasferta"}, quota ${BANDS[g.band].label}` : null;
   const F = [freq(cols.lg), freq(cols.home), freq(cols.away)];
@@ -52,7 +52,7 @@ export function SimilarTab({ m }: { m: Match }) {
   );
   return (
     <>
-      <MatchStrategies m={m} />
+      <MatchStrategies m={m} odds={odds} />
 
       <Card title="Campionato, casa e trasferta" cid="partita.simconfronto" right={<Seg<Period> label="Periodo" value={period} onChange={setPeriod} options={[["all", "Dal 2021"], ["season", "Stagione"]]} />}>
         <p class="note sim-intro">{g ? <>Partite di {leagueName(m.lg)} con la stessa situazione di quota ({bandTxt}), {H} in casa e {A} in trasferta. Sempre dal punto di vista della partita: 1 = vince {H}.</> : "Mancano le quote 1 e 2: si confrontano solo le due squadre."}</p>
@@ -71,40 +71,57 @@ export function SimilarTab({ m }: { m: Match }) {
       <ScoredByBand m={m} home={cols.home} away={cols.away} />
 
       <Card title="Back e lay nelle partite simili" cid="partita.simili" right={sim && <Seg<"lg" | "all"> label="Campionati" value={scope} onChange={setScope} options={[["lg", "Questo"], ["all", "Tutti"]]} />}>
-        {!sim ? <p class="empty">Mancano le quote 1 e 2 di questa partita.</p> : <SimTable rows={sim.rows} n={sim.n} band={bandTxt!} comm={comm} lg={scope === "lg" ? leagueName(m.lg) : "tutti i campionati"} />}
+        {!sim ? <p class="empty">Mancano le quote 1 e 2 di questa partita.</p> : <SimTable rows={sim.rows} n={sim.n} band={bandTxt!} comm={comm} odds={odds} lg={scope === "lg" ? leagueName(m.lg) : "tutti i campionati"} />}
       </Card>
     </>
   );
 }
 
-function SimTable({ rows, n, band, comm, lg }: { rows: OutcomeRow[]; n: number; band: string; comm: number; lg: string }) {
-  const verdict = (side: "back" | "lay", now: number | null, be: number | null) => {
-    if (!now || !be) return <td class="muted">—</td>;
-    const good = side === "back" ? now > be : now < be;
-    return <td class={good ? "pos" : "neg"} title={side === "back" ? "Nel back serve una quota sopra quella di pareggio" : "Nel lay serve una quota sotto quella di pareggio"}>{fmtOdd(now)}</td>;
+function SimTable({ rows, n, band, comm, lg, odds }: { rows: OutcomeRow[]; n: number; band: string; comm: number; lg: string; odds?: CurrentOdds }) {
+  // quota di oggi con la sua commissione: la quota di pareggio si ricalcola con quella (una quota tua di un exchange la paga anche nel back)
+  const today = (side: "back" | "lay", r: OutcomeRow): { v: number | null; o: OddNow | null; c: number } => {
+    const o = odds ? (side === "back" ? odds.back[r.k] : r.k === "1" || r.k === "X" || r.k === "2" ? odds.lay[r.k] : null) : null;
+    const v = o?.v ?? (side === "back" ? r.nowBack : r.nowLay);
+    return { v, o, c: side === "lay" ? (o && o.src === "tua" ? o.comm : comm) : o?.comm ?? 0 };
   };
+  const cell = (side: "back" | "lay", r: OutcomeRow) => {
+    const x = side === "back" ? r.back : r.lay, t = today(side, r);
+    const be = x ? breakEven(side, x.p, t.c) : null;
+    const good = t.v && be ? (side === "back" ? t.v > be : t.v < be) : null;
+    return (
+      <>
+        <td>{fmtOdd(be)}</td>
+        <td class={good === null ? "muted" : good ? "pos" : "neg"}>{t.v ? fmtOdd(t.v) : "—"}{t.o && <small class="muted sim-src"><br />{oddSource(t.o)}</small>}</td>
+      </>
+    );
+  };
+  const gain = (x: { roi: number; err: number } | null) => <td class={x ? (Math.abs(x.roi) <= x.err ? "muted" : x.roi > 0 ? "pos" : "neg") : ""}>{x ? `${x.roi < 0 ? "−" : x.roi > 0 ? "+" : ""}${n1(Math.abs(x.roi))} €` : "—"}</td>;
   return (
     <>
-      <p class="note sim-intro">{nP(n)} di {lg} con {band}. {n < MIN_N ? "Pochi dati: numeri da leggere con cautela." : ""}</p>
-      <div class="sub-h">Back</div>
+      <p class="note sim-intro">Le {nP(n)} di {lg} con {band}, come questa. Per ogni giocata: quante volte è uscita, quanto avresti guadagnato giocandola sempre, e se la quota di oggi conviene. {n < MIN_N ? "Sono poche: numeri da leggere con cautela." : ""}</p>
+      <div class="sub-h">Back (punti che esca)</div>
       <div class="tw"><table class="t sim-t">
-        <thead><tr><th class="l">Esito</th><th>Uscito</th><th>Rendimento</th><th>Pari a</th><th>Oggi</th></tr></thead>
+        <thead><tr><th class="l">Giocata</th><th>Uscita</th><th>Su 100 €</th><th>Quota minima</th><th>Quota di oggi</th></tr></thead>
         <tbody>{rows.map((r) => (
           <tr key={r.k}><td class="l">{OUT[r.k]}</td><td>{r.n ? `${Math.round(r.p * 100)}%` : "—"}<small class="muted"> ±{Math.round(r.margin * 100)}</small></td>
-            <td class={r.back ? (Math.abs(r.back.roi) <= r.back.err ? "muted" : r.back.roi > 0 ? "pos" : "neg") : ""}>{r.back ? sgn(r.back.roi) : "—"}</td>
-            <td>{fmtOdd(r.back?.be)}</td>{verdict("back", r.nowBack, r.back?.be ?? null)}</tr>
+            {gain(r.back)}{cell("back", r)}</tr>
         ))}</tbody>
       </table></div>
-      <div class="sub-h">Lay (Betfair, dal 2024/25)</div>
+      <div class="sub-h">Lay (banchi: vinci se non esce)</div>
       <div class="tw"><table class="t sim-t">
-        <thead><tr><th class="l">Esito</th><th>Partite</th><th>Rendimento</th><th>Pari a</th><th>Oggi</th></tr></thead>
+        <thead><tr><th class="l">Giocata</th><th>Partite</th><th>Su 100 €</th><th>Quota massima</th><th>Quota di oggi</th></tr></thead>
         <tbody>{rows.filter((r) => r.k === "1" || r.k === "X" || r.k === "2").map((r) => (
           <tr key={r.k}><td class="l">{OUT[r.k]}</td><td>{r.lay ? r.lay.n : 0}</td>
-            <td class={r.lay ? (Math.abs(r.lay.roi) <= r.lay.err ? "muted" : r.lay.roi > 0 ? "pos" : "neg") : ""}>{r.lay ? sgn(r.lay.roi) : "—"}</td>
-            <td>{fmtOdd(r.lay?.be)}</td>{verdict("lay", r.nowLay, r.lay?.be ?? null)}</tr>
+            {gain(r.lay)}{cell("lay", r)}</tr>
         ))}</tbody>
       </table></div>
-      <p class="note">Rendimento: ripetendo la giocata su tutte queste partite, con la quota di chiusura (media bookmaker per il back, Betfair con commissione {String(comm).replace(".", ",")}% per il lay). In grigio quando può essere caso. "Pari a": la quota alla quale si va in pari con la percentuale uscita. "Oggi" in verde se la quota di oggi sta dalla parte giusta (back sopra, lay sotto). Letture del passato, non previsioni.</p>
+      <ul class="note sim-help">
+        <li><b>Uscita</b>: in quante partite simili è uscito quel risultato; il ± dice quanto può sbagliare il numero perché le partite sono poche.</li>
+        <li><b>Su 100 €</b>: guadagno o perdita giocando sempre quella giocata in tutte queste partite, quanto avresti guadagnato (+) o perso (−) per ogni 100 € rischiati, con le quote di chiusura (media bookmaker per il back; Betfair dal 2024/25, commissione {String(comm).replace(".", ",")}%, per il lay). In grigio se può essere solo caso.</li>
+        <li><b>Quota minima</b> (back) e <b>quota massima</b> (lay): con quella percentuale di uscita, la quota alla quale vai in pari, commissione della quota di oggi compresa. Nel back conviene stare sopra la minima, nel lay sotto la massima.</li>
+        <li><b>Quota di oggi</b>: verde se conviene, rossa se no. È la tua se l'hai scritta nella scheda Mercati dopo l'ultima quota scaricata, altrimenti quella scaricata; sotto c'è da dove viene («media» = media dei bookmaker scaricata) e di che ora è.</li>
+        <li>Letture del passato, non previsioni.</li>
+      </ul>
     </>
   );
 }

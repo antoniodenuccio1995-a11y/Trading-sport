@@ -100,7 +100,11 @@ export function tradePL(t: Trade): number | null {
 
 // --- quote di mercato salvate per partita (bozza + istantanee) ---
 export interface QuoteSnap { t: number; label: string; ex: string; comm: number; q: Record<string, { b?: number | null; l?: number | null }> }
-export interface MatchQuotes { draft?: QuoteSnap["q"]; snaps: QuoteSnap[] }
+export interface MatchQuotes {
+  draft?: QuoteSnap["q"]; snaps: QuoteSnap[];
+  /** quando è stata scritta l'ultima quota della bozza, su quale mercato e con che commissione (dalla 1.31) */
+  draftT?: number; draftEx?: string; draftComm?: number;
+}
 
 const qKey = (id: number) => `ta.quotes.${id}`;
 export function localQuotes(id: number): MatchQuotes {

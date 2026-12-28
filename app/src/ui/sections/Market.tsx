@@ -54,11 +54,12 @@ export function MarketCompare({ m, fc }: { m: Match; fc: Forecast }) {
   }, [m.id]);
 
   const update = (next: MatchQuotes) => { setData(next); try { localStorage.setItem(`ta.quotes.${m.id}`, JSON.stringify(next)); } catch { /* memoria piena */ } };
-  const setQ = (key: string, side: "b" | "l", v: string) => update({ ...data, draft: { ...q, [key]: { ...q[key], [side]: num(v) } } });
+  const stamp = () => ({ draftT: Date.now(), draftEx: ex, draftComm: comms[ex] ?? EX[ex].comm });
+  const setQ = (key: string, side: "b" | "l", v: string) => update({ ...data, ...stamp(), draft: { ...q, [key]: { ...q[key], [side]: num(v) } } });
   const fill = (vals: Record<string, number | null>) => {
     const d = { ...q };
     for (const [k, v] of Object.entries(vals)) if (v) d[k] = { ...d[k], b: v };
-    update({ ...data, draft: d }); setVer(ver + 1);
+    update({ ...data, ...stamp(), draft: d }); setVer(ver + 1);
   };
   const save = async () => {
     if (!Object.values(q).some((x) => x?.b || x?.l)) { setMsg("Inserisci almeno una quota."); return; }

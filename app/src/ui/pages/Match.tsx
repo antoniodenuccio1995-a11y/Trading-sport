@@ -1,5 +1,6 @@
 import { useMemo, useState } from "preact/hooks";
 import { SimilarTab } from "../sections/Similar";
+import { useCurrentOdds } from "../components/useCurrentOdds";
 import { dateShort, dayLong, kickoffTime } from "../../data/dates";
 import { leagueName, matchById, teamName } from "../../data/store";
 import { played, type Match as M } from "../../data/types";
@@ -54,6 +55,8 @@ function Analysis({ m, tab }: { m: M; tab: string }) {
   const table = useMemo(() => standings(season, "all", m.d, teamName), [season, m.d]);
   const posH = table.find((r) => r.team === m.h), posA = table.find((r) => r.team === m.a);
   const live = useLive(m);
+  // quote di oggi: la più recente tra scaricata e scritta da te (scheda Mercati), per Sintesi e Partite simili
+  const cur = useCurrentOdds(m);
   const on = !done && live.row && live.row.st !== "pre" ? live.row : null;
   const tabs = useMemo(() => (on && on.st === "in" ? MATCH_TABS.map(([k, l]): [string, string] => [k, k === "minuti" ? "In diretta" : l]) : MATCH_TABS), [on?.st]);
 
@@ -77,9 +80,9 @@ function Analysis({ m, tab }: { m: M; tab: string }) {
       </Card>
       <Tabs tabs={tabs} active={tab} link={(k) => href(["partita", m.id], { tab: k })} />
       <SectionJump page="partita" tab={tab} />
-      {tab === "sintesi" && <><MatchSummary m={m} fc={fc} />{!played(m) && <KeyPoints m={m} fc={fc} />}</>}
+      {tab === "sintesi" && <><MatchSummary m={cur.m} fc={fc} />{!played(m) && <KeyPoints m={cur.m} fc={fc} />}</>}
       {tab === "mercati" && <Markets m={m} fc={fc} />}
-      {tab === "simili" && <SimilarTab m={m} />}
+      {tab === "simili" && <SimilarTab m={cur.m} odds={cur.odds} />}
       {tab === "minuti" && <>{fc && on && <LiveSignals m={m} fc={fc} live={on} at={live.at} manual={!!live.man}>{live.man ? <ManualPanel m={m} man={live.man} /> : <ManualStart m={m} espn={live.espn} />}</LiveSignals>}{!done && !on && <p class="note lv-soon">{NO_LIVE.has(m.lg) ? inLiveWindow(m.ko) ? "La diretta automatica non c'è per questo campionato (ESPN non lo copre): puoi seguirla a mano qui sotto." : "La diretta automatica non c'è per questo campionato (ESPN non lo copre). Dal fischio d'inizio potrai seguirla a mano qui." : inLiveWindow(m.ko) ? "La diretta si accende qui al fischio d'inizio, con punteggio, minuto, \"Entrare adesso?\" e \"Uscire adesso?\"." : `In diretta: dal fischio d'inizio (ore ${kickoffTime(m.ko)}) qui compaiono punteggio, minuto, "Entrare adesso?" e "Uscire adesso?". Si aggiorna da sola ogni minuto.`}</p>}{fc && !done && !on && inLiveWindow(m.ko) && <ManualStart m={m} espn={null} />}{fc ? <LiveMinute key={m.id} m={m} fc={fc} live={on} /> : <Card><p class="empty">Pochi dati per una stima minuto per minuto.</p></Card>}<MatchReaction m={m} /></>}
       {tab === "statistiche" && <><MatchProfiles m={m} /><Stats m={m} all={all} /></>}
       {tab === "tempi" && <><div data-tour="halves"><MatchHalves m={m} leagueAll={all} model={fc?.halves ?? null} /></div><div data-tour="minutes"><MatchMinutes m={m} /></div></>}
