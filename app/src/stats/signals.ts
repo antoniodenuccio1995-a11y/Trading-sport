@@ -33,6 +33,40 @@ export function breakEven(side: "back" | "lay", p: number, commPct = 5): number 
   return side === "back" ? 1 + (1 - p) / (p * (1 - c)) : 1 + ((1 - p) * (1 - c)) / p;
 }
 
+/**
+ * Margine del giudizio: 3 punti percentuali, l'errore tipico della stima in diretta sui gol (vedi ARCHITETTURA, 1.22).
+ * Dentro il margine la quota è "al limite": la differenza dalla stima può essere solo un errore del modello.
+ */
+export const EDGE = 0.03;
+export type Verdict = "value" | "thin" | "no";
+export interface ValueLine {
+  /** quota con resa attesa zero (commissione compresa) */
+  even: number | null;
+  /** da qui la quota è di valore anche se la stima sbagliasse di EDGE (back: da qui in su; lay: da qui in giù); null = mai */
+  value: number | null;
+  /** oltre questa la quota non è di valore nemmeno se la stima sbagliasse di EDGE a favore (back: da qui in giù; lay: da qui in su); null = mai */
+  none: number | null;
+}
+
+/** Le quote dove cambia il giudizio, per un back o un lay con probabilità p. */
+export function valueLine(side: "back" | "lay", p: number, commPct = 5): ValueLine {
+  const be = (x: number) => breakEven(side, x, commPct);
+  return side === "back"
+    ? { even: be(p), value: be(p - EDGE), none: be(p + EDGE) }
+    : { even: be(p), value: be(p + EDGE), none: be(p - EDGE) };
+}
+
+/** Di valore, al limite o no, alla quota q. */
+export function verdict(side: "back" | "lay", q: number, p: number, commPct = 5): Verdict {
+  const v = valueLine(side, p, commPct);
+  if (side === "back") {
+    if (v.value !== null && q >= v.value) return "value";
+    return v.none !== null && q <= v.none ? "no" : "thin";
+  }
+  if (v.value !== null && q <= v.value) return "value";
+  return v.none !== null && q >= v.none ? "no" : "thin";
+}
+
 /** Quanto puntare dalla parte opposta, alla quota di adesso, per avere lo stesso risultato su tutti gli esiti. */
 export function closeStake(t: Pick<Trade, "q" | "s">, now: number): number | null {
   const q = Number(t.q), s = Number(t.s);

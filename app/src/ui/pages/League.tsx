@@ -53,7 +53,7 @@ export function League({ route }: { route: Route }) {
       {tab === "classifica" && <div data-tour="standings"><Standings code={code} list={list} season={season} /></div>}
       {tab === "andamento" && <Trend code={code} list={list} season={season} />}
       {tab === "gol" && <div data-tour="leaguegoals"><LeagueDonuts list={list} /><GoalStats list={list} season={season} /></div>}
-      {tab === "tempi" && <><div data-tour="lhalves"><LeagueHalves list={list} season={season} /></div><GoalMinutes cid="lega.minuti" title={`Minuti dei gol · ${season}`} cols={[{ label: "Campionato", list }]} /></>}
+      {tab === "tempi" && <><div data-tour="lhalves"><LeagueHalves list={list} season={season} /></div><GoalMinutes cid="lega.minuti" season={season} cols={[{ label: "Campionato", list, wide: leagueAll(code) }]} /></>}
       {tab === "quote" && <div data-tour="moves"><LeagueMoves list={leagueAll(code)} name={leagueName(code)} /></div>}
       {tab === "forma" && <div data-tour="formtable"><FormTable list={list} season={season} /></div>}
       {tab === "risultati" && <Results tour="results" list={list.filter(played).reverse()} />}

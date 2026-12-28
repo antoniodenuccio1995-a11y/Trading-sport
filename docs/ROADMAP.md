@@ -49,6 +49,7 @@ Aggiornata al 22 dicembre 2026 (versione 1.23). Ordine = priorità proposta; si 
 | 1.34 | Quote Pinnacle salvate come prezzo di riferimento (apertura e chiusura, 1X2 e Over/Under 2,5) e probabilità senza margine per l'app; storico dal 2021/22 fino a quando la fonte le ha pubblicate (fine 2025 – gennaio 2026) |
 | 1.34.1 | Scheda Mercati sul computer stretto (circa 800 px): le due caselle back e lay di nuovo allineate quando sotto c'è la quota più recente |
 | 1.35 | Riordino: Strategie nella barra in basso e menu ☰ in alto; partite in corso in cima alla pagina Partite; partita in corso che si apre su "In diretta"; Impostazioni in tre schede con le tue strategie (da provare sul passato e con avviso); meno scritte e spiegazioni più semplici |
+| 1.36 | "Entrare adesso?" più chiaro sul telefono (di valore / al limite / non di valore, barra delle quote, da che quota conviene per tutti i mercati); "Partite come questa, adesso": come sono finite le partite dell'archivio con lo stesso punteggio allo stesso minuto; distribuzione dei gol fatti e subiti per quarto d'ora con periodo a scelta; minuti dei gol dal 2021/22; stima in diretta ritarata su 30.000 partite ("almeno un altro gol" non è più bassa di 2–3 punti) |
 
 ## Prossimi passi
 

@@ -20,8 +20,8 @@ describe("prossimo gol", () => {
     }
   });
   it("ricalcolo a parte: col punteggio fermo i gol seguono 1 − e^(−ritmo × minuti rimasti)", () => {
-    // 1-0 al 45': la casa rallenta (0,87), l'ospite spinge (1,09)
-    const st = { min: 45, h: 1, a: 0 }, r = LH * 0.87 + LA * 1.09, n = nextGoal(LH, LA, st);
+    // 1-0 al 45': dopo il primo gol il ritmo sale (× 1,08); la casa rallenta (0,90), l'ospite spinge (1,09)
+    const st = { min: 45, h: 1, a: 0 }, r = 1.08 * (LH * 0.9 + LA * 1.09), n = nextGoal(LH, LA, st);
     expect(n.marks[5].p).toBeCloseTo(1 - Math.exp(-r * shareLeft(45)), 2);
     expect(n.marks[3].p).toBeCloseTo(1 - Math.exp(-r * (shareLeft(45) - shareLeft(60))), 2);
   });
