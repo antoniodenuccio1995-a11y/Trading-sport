@@ -371,7 +371,13 @@ Revisione completa (calcoli, modello, registro, dati, sicurezza, privacy, grafic
 - "Back e lay nelle partite simili": una sola tabella con quattro gruppi (1 X 2, Gol: Over/Under 0,5–3,5 e Goal/No goal, 1° tempo, 2° tempo). Colonne: Uscita, Back da quota, Lay fino a (commissione della quota di oggi), Oggi, Passato su 100 € (solo 1 X 2 e Over/Under 2,5, gli unici con le quote del passato). Per i tempi contano solo le partite con il risultato all'intervallo. Le fonti delle quote di oggi stanno in una riga sotto la tabella.
 - Verifica: `tests/quote-oggi.test.ts` (mercati contati a mano).
 
-## Cosa manca (prossime fasi)
+### v1.34 · Riordino delle sezioni
+- Telefono: barra in basso Partite, Trade, Strategie, Schedina, Personale; il menu completo (Avvisi, Stato dei dati, Impostazioni, campionati) si apre dal tasto ☰ in alto a sinistra (`.top-menu`, al posto del marchio TA). Niente più "Altro".
+- Pagina Partite: le partite in corso del giorno stanno tutte insieme in cima ("In diretta ora", `LiveGroup` in `MatchList.tsx`) e non si ripetono nei gruppi dei campionati.
+- Partita in corso: "In diretta" è la prima scheda e si apre da sola se l'indirizzo non chiede un'altra scheda.
+- Impostazioni in tre schede (`?tab=strategie` predefinita, `vedere`, `altro`). In "Le tue strategie": "Da provare sul passato" (`ui/sections/MyStudyStrategies.tsx`, chiave `ta.strat.mine`, prima nella pagina Strategie) e "Con avviso in diretta" (`MyStrategies`). "Copia e modifica" nella pagina Strategie apre l'editor in Impostazioni (`openDraft`). Pezzi comuni in `ui/sections/stratParts.tsx`.
+- Pagina Strategie: solo teoria e numeri del passato; "Come funziona" chiuso di default; note più corte. Testi più semplici in Partite, Squadra (SoTR, PDO), Campionato, Registro, Control room, In diretta.
+
 
 - Scanner dei mercati, strategie e backtest, validazione cronologica.
 - Sezione Temi con scelta dei colori: i colori sono già variabili CSS e ora si possono scegliere chiaro, scuro o automatico.

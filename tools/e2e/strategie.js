@@ -89,7 +89,7 @@ const ICON = fs.readFileSync(path.join(process.env.REPO || '/home/user/Trading-s
     ok('avviso precompilato', /impostazioni/.test(page.url()) && await page.evaluate(() => [...document.querySelectorAll('input')].some((i) => i.value.includes('(mia)'))));
     await page.goBack(); await page.waitForSelector('.card:has-text("(mia)") .kpi');
     await page.click('button:has-text("+ Nuova")');
-    const ed = page.locator('.card:has-text("Nuova strategia")');
+    const ed = page.locator('.card:has(.strat-form)');
     await ed.locator('label:has-text("Nome") input').fill('Over 1,5 sullo 0-0 al 55');
     await ed.locator('label:has-text("Minuto") input').fill('55'); await ed.locator('label:has-text("Minuto") input').blur();
     await ed.locator('label:has-text("Punteggio") select').selectOption('nil');
