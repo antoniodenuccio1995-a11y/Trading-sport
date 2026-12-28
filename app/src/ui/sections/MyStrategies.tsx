@@ -77,7 +77,7 @@ export function MyStrategies() {
     <div class="al-mine" id="strategie-avvisi">
       <PushCard session={!!session} count={rules.filter((r) => r.on).length} />
       {edit && <RuleEditor key={edit.id ?? "nuova"} value={edit} onSave={store} onCancel={() => setEdit(null)} leagues={s.leagues.filter((l) => !NO_LIVE.has(l.code)).map((l) => l.code)} />}
-      <Card title="Le tue strategie" right={!edit && rules.length < 20 ? <button type="button" class="btn primary" onClick={() => { setSaved(""); setEdit({ ...EMPTY_RULE, name: `Strategia ${rules.length + 1}` }); }}>Nuova strategia</button> : undefined}>
+      <Card title="Con avviso in diretta" right={!edit && rules.length < 20 ? <button type="button" class="btn primary" onClick={() => { setSaved(""); setEdit({ ...EMPTY_RULE, name: `Strategia ${rules.length + 1}` }); }}>Nuova strategia</button> : undefined}>
         {saved && <p class="note" role="status">{saved}</p>}
         {rules.length === 0 && <p class="muted">Ancora nessuna strategia. Parti da un modello e cambia i numeri come vuoi:</p>}
         {rules.length > 0 && (

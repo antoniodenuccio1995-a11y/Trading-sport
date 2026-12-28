@@ -49,8 +49,8 @@ const db = new Map(JSON.parse(fs.readFileSync('e2e/trades-big.json', 'utf8')).ma
   if (!desk) {
     ok('barra: 5 voci grandi', await page.evaluate(() => { const l = [...document.querySelectorAll('.bnav > *')]; return l.length === 5 && l.every((x) => x.offsetHeight >= 48 && x.scrollWidth <= x.clientWidth); }));
     ok('Rigio non copre la barra', await page.evaluate(() => { const f = document.querySelector('.fulvio-dock'), b = document.querySelector('.bnav'); return !f || f.getBoundingClientRect().bottom <= b.getBoundingClientRect().top + 1; }));
-    await page.locator('.bnav button').click(); await page.waitForTimeout(300);
-    ok('Altro apre il menu', await page.locator('.side.open').count() === 1);
+    await page.locator('.top-menu').click(); await page.waitForTimeout(300);
+    ok('il tasto menu apre il menu', await page.locator('.side.open').count() === 1);
     await page.keyboard.press('Escape'); await page.waitForTimeout(300);
     await page.locator('.search input').first().focus(); await page.waitForTimeout(100);
     ok('mentre si scrive la barra sparisce', !(await page.locator('.bnav').isVisible()));

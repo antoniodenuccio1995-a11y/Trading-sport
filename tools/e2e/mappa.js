@@ -131,7 +131,7 @@ fs.mkdirSync(SHOTS, { recursive: true });
 
     // stile del globo da Impostazioni
     if (tag === 'sito-desk') {
-      await page.goto(`${ROOT}${file}#/impostazioni`);
+      await page.goto(`${ROOT}${file}#/impostazioni?tab=altro`);
       await page.locator('.gstyle button', { hasText: 'Ologramma' }).click();
       check(tag, 'stile scelto', await page.locator('.gstyle button[aria-checked="true"]').innerText() === 'Ologramma');
       o.stile = await page.evaluate(() => localStorage.getItem('ta.globeStyle'));

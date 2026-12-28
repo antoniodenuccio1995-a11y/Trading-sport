@@ -378,6 +378,13 @@ Revisione completa (calcoli, modello, registro, dati, sicurezza, privacy, grafic
 - Controllo indipendente (SQL sulle 26.571 partite): margine medio di chiusura 3,2% per Pinnacle contro 5,8% della media dei bookmaker; vittoria in casa stimata contro vera per fasce di 10 punti, es. 44,8% → 44,6%, 54,6% → 55,6%, 74,4% → 77,5% (le favorite nette vincono un po' più di quanto dica il metodo proporzionale).
 - Verifica: `tests/pinnacle.test.ts` (ricalcolo a mano), `tests/parse.test.ts`.
 
+### v1.35 · Riordino delle sezioni
+- Telefono: barra in basso Partite, Trade, Strategie, Schedina, Personale; il menu completo (Avvisi, Stato dei dati, Impostazioni, campionati) si apre dal tasto ☰ in alto a sinistra (`.top-menu`, al posto del marchio TA). Niente più "Altro".
+- Pagina Partite: le partite in corso del giorno stanno tutte insieme in cima ("In diretta ora", `LiveGroup` in `MatchList.tsx`) e non si ripetono nei gruppi dei campionati.
+- Partita in corso: "In diretta" è la prima scheda e si apre da sola se l'indirizzo non chiede un'altra scheda.
+- Impostazioni in tre schede (`?tab=strategie` predefinita, `vedere`, `altro`). In "Le tue strategie": "Da provare sul passato" (`ui/sections/MyStudyStrategies.tsx`, chiave `ta.strat.mine`, prima nella pagina Strategie) e "Con avviso in diretta" (`MyStrategies`). "Copia e modifica" nella pagina Strategie apre l'editor in Impostazioni (`openDraft`). Pezzi comuni in `ui/sections/stratParts.tsx`.
+- Pagina Strategie: solo teoria e numeri del passato; "Come funziona" chiuso di default; note più corte. Testi più semplici in Partite, Squadra (SoTR, PDO), Campionato, Registro, Control room, In diretta.
+
 ## Cosa manca (prossime fasi)
 
 - Scanner dei mercati, strategie e backtest, validazione cronologica.

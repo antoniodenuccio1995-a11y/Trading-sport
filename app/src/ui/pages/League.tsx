@@ -178,7 +178,7 @@ function LeagueHalves({ list, season }: { list: Match[]; season: string }) {
             <td>{fmtPct(pct(L.s1, L.n))}</td><td>{fmtPct(pct(L.c1, L.n))}</td><td>{fmtPct(pct(L.s2, L.n))}</td><td>{fmtPct(pct(L.c2, L.n))}</td><td>{fmtPct(pct(L.more2, L.n))}</td></tr>
         </tbody>
       </table></div>
-      <p class="note" style="padding:0 14px 12px">2° tempo = finale − intervallo. Tocca le intestazioni per ordinare.</p>
+      <p class="note" style="padding:0 14px 12px">2° tempo: i gol segnati dopo l'intervallo. Tocca il nome di una colonna per ordinare.</p>
     </Card>
   );
 }

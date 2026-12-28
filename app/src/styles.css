@@ -826,7 +826,7 @@ tr.over td { background: color-mix(in srgb, var(--neg) 6%, transparent); }
 .brand small { font: 500 12px/1.2 var(--font); text-transform: none; letter-spacing: 0; color: var(--muted); margin-top: 4px; }
 .brand-mark { width: auto; height: auto; padding: 5px 10px 4px; border-radius: 0; box-shadow: none; background: var(--accent); color: var(--accent-text); transform: skewX(-12deg); display: inline-grid; place-items: center; flex: none; }
 .brand-mark b { font: italic 800 19px/1 var(--font-display); letter-spacing: .02em; }
-.top-brand { display: none; }
+.top-brand, .top-menu { display: none; }
 .top-brand:hover { color: inherit; }
 @media (max-width: 900px) { .top-brand { display: inline-flex; flex: none; align-items: center; padding: 0 2px; } .top-brand .brand-mark { padding: 4px 8px 3px; } .top-brand .brand-mark b { font-size: 16px; } }
 
@@ -1570,6 +1570,16 @@ a.mrow:hover { color: inherit; }
 .strat-form .strat-wide { grid-column: 1 / -1; }
 .btn.danger { border-color: var(--neg); color: var(--neg); }
 
+/* Riordino: menu in alto a sinistra sul telefono, partite in corso in cima */
+@media (max-width: 900px) {
+  .top-menu { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 44px; height: 44px; margin-left: -6px; border: 0; border-radius: var(--r-sm); background: none; color: var(--text); cursor: pointer; }
+  .top-menu.on, .top-menu:active { background: var(--surface-2); }
+}
+.lv-group { border-color: color-mix(in srgb, var(--pos) 45%, var(--line)); }
+.lv-group .card-h { gap: 8px; }
+.lv-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--pos); box-shadow: 0 0 0 0 color-mix(in srgb, var(--pos) 60%, transparent); animation: lv-pulse 1.8s ease-out infinite; }
+@keyframes lv-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--pos) 55%, transparent); } 100% { box-shadow: 0 0 0 8px transparent; } }
+@media (prefers-reduced-motion: reduce) { .lv-dot { animation: none; } }
 /* Strategie su questa partita (1.30) */
 .mst { border-left: 3px solid var(--c1); padding: 8px 0 4px 10px; margin: 10px 0 14px; }
 .mst.lay { border-left-color: var(--c2, var(--c1)); }

@@ -61,7 +61,7 @@ export function HiddenNote({ page, tab }: { page: PageKey; tab?: string }) {
         <span class="hn-text">{list.length === 1 ? `1 sezione nascosta: ${list[0].label}` : `${list.length} sezioni nascoste`}</span>
         <span class="hn-actions">
           <button type="button" class="btn" onClick={show}>{list.length === 1 ? "Mostra" : "Mostra tutte"}</button>
-          <a class="btn" href="#/impostazioni">Personalizza</a>
+          <a class="btn" href="#/impostazioni?tab=vedere">Personalizza</a>
         </span>
       </div>
       {fresh && (

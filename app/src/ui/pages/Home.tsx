@@ -1,6 +1,8 @@
 import { useEffect, useRef } from "preact/hooks";
 import { dayLong, dayToIso, isoToDay, relativeDay, todayDay } from "../../data/dates";
-import { MatchGroups } from "../components/MatchList";
+import { LiveGroup, MatchGroups } from "../components/MatchList";
+import { inLiveWindow, useLiveFile } from "../../data/live";
+import { played } from "../../data/types";
 import { Card, useStore, usePref } from "../components/common";
 import { InstallBanner } from "../components/Install";
 import { go, href, type Route } from "../router";
@@ -15,6 +17,10 @@ export function Home({ route }: { route: Route }) {
   const order = s.leagues.map((l) => l.code);
   const all = (s.byDay.get(day) ?? []).filter((m) => s.leagueByCode.has(m.lg));
   const list = onlyFav && fav.length ? all.filter((m) => fav.includes(m.lg)) : all;
+  // partite in corso: in cima, una volta sola
+  const lf = useLiveFile(day === today && list.some((m) => !played(m) && inLiveWindow(m.ko))).file;
+  const liveNow = lf ? list.filter((m) => !played(m) && lf.m[String(m.id)]?.st === "in") : [];
+  const rest = liveNow.length ? list.filter((m) => !liveNow.includes(m)) : list;
   const days = [-1, 0, 1, 2, 3, 4, 5, 6].map((x) => today + x);
   const nextDay = (dir: 1 | -1) => {
     // salta ai giorni con partite
@@ -45,10 +51,11 @@ export function Home({ route }: { route: Route }) {
         <span class="spacer" />
         {fav.length > 0 && <label class="row" style="gap:6px"><input type="checkbox" checked={onlyFav} onChange={(e) => setOnlyFav((e.target as HTMLInputElement).checked)} /> Solo campionati preferiti</label>}
       </div>
+      <LiveGroup matches={liveNow} />
       {list.length
-        ? <MatchGroups matches={list} order={order} />
+        ? <MatchGroups matches={rest} order={order} />
         : <Card><p class="empty">Nessuna partita per questo giorno{onlyFav && all.length ? " nei campionati preferiti" : ""}.</p></Card>}
-      <p class="note">1 X 2: probabilità stimate, sotto la quota media dei bookmaker. O2,5 e GG: quante volte è successo in stagione (casa in casa, ospite fuori), non la stima della partita. <a href="#/impostazioni">Scegli le colonne</a>.</p>
+      <p class="note">1 X 2: stima e, sotto, quota media. O2,5 e GG: quante volte è successo quest'anno (casa in casa, ospite fuori). <a href="#/impostazioni?tab=vedere">Scegli le colonne</a>.</p>
       <LeagueMap day={day} />
     </>
   );

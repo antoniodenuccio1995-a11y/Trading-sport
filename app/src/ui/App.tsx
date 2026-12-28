@@ -90,7 +90,7 @@ export function App() {
   }, []);
   useEffect(() => {
     if (!menu) return;
-    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { setMenu(false); document.querySelector<HTMLElement>(".bnav button")?.focus(); } };
+    const esc = (e: KeyboardEvent) => { if (e.key === "Escape") { setMenu(false); document.querySelector<HTMLElement>(".top-menu")?.focus(); } };
     addEventListener("keydown", esc);
     return () => removeEventListener("keydown", esc);
   }, [menu]);
@@ -166,7 +166,7 @@ export function App() {
       </aside>
       <div class="main">
         <header class="top">
-          <a class="top-brand" href="#/" aria-label="Trading Analytics: partite"><span class="brand-mark" aria-hidden="true"><b>TA</b></span></a>
+          <button type="button" class={`top-menu${menu ? " on" : ""}`} aria-expanded={menu} aria-label="Menu" onClick={() => setMenu(!menu)}><IcoMenu size={22} /></button>
           <Search />
           <RefreshButton />
           <span class={`status-pill${s.error ? " err" : ""}`} role="status">
@@ -178,9 +178,9 @@ export function App() {
       <nav class="bnav" aria-label="Sezioni principali">
         <a class={page === "" || page === "partita" || page === "lega" || page === "squadra" ? "on" : ""} aria-current={page === "" ? "page" : undefined} href="#/"><IcoBall size={22} /><span>Partite</span></a>
         <a class={page === "registro" ? "on" : ""} aria-current={page === "registro" ? "page" : undefined} href="#/registro"><IcoBook size={22} /><span>Trade</span></a>
+        <a class={page === "strategie" ? "on" : ""} aria-current={page === "strategie" ? "page" : undefined} href="#/strategie"><IcoStrategy size={22} /><span>Strategie</span></a>
         <a class={page === "schedina" ? "on" : ""} aria-current={page === "schedina" ? "page" : undefined} href="#/schedina"><IcoSlip size={22} /><span>Schedina</span>{legs.length > 0 && <i class="bn-n" aria-label={`${legs.length} scelte`}>{legs.length}</i>}</a>
         <a class={page === "personale" ? "on" : ""} aria-current={page === "personale" ? "page" : undefined} href="#/personale"><IcoUser size={22} /><span>Personale</span></a>
-        <button type="button" class={menu ? "on" : ""} aria-expanded={menu} onClick={() => setMenu(!menu)}><IcoMenu size={22} /><span>Altro</span></button>
       </nav>
       <ChartTips />
       <UpdateNotice />
