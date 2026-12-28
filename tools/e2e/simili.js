@@ -1,4 +1,4 @@
-// 1.25 · Partite simili (1.30: strategie sulla partita) nella pagina partita: confronto campionato/casa/trasferta, gol per fascia, back e lay; telefono e computer.
+// 1.25 · Partite simili (1.30: strategie sulla partita; 1.32: altri mercati, quote di oggi) nella pagina partita: confronto campionato/casa/trasferta, gol per fascia, back e lay; telefono e computer.
 const { chromium, devices } = require('playwright');
 const path = require('path'), fs = require('fs');
 const DATA = path.resolve('e2e/data'), FILE = 'file://' + path.resolve('e2e/TradingAnalytics.html');
@@ -51,9 +51,15 @@ const ICON = fs.readFileSync(path.join(process.env.REPO || '/home/user/Trading-s
     ok('gol per fascia', (await bands.count()) === 12);
     const sim = page.locator('[data-cid="partita.simili"]');
     const row1 = await sim.locator('tbody tr').first().innerText();
-    ok('quota tua nelle simili', /9,50/.test(row1) && /tua, Betfair/.test(row1));
-    ok('quota scaricata con la fonte', /media, /.test(await sim.locator('tbody tr').nth(1).innerText()));
-    ok('back e lay', (await sim.locator('tbody tr').count()) === 8 && /Quota minima/.test(await sim.innerText()));
+    const srcs = await sim.locator('.sim-srcs').innerText();
+    ok('quota tua nelle simili', /9,50/.test(row1) && /1: tua, Betfair/.test(srcs));
+    ok('quota scaricata con la fonte', /X, 2: media, /.test(srcs));
+    ok('back e lay', (await sim.locator('tbody tr').count()) === 3 && /da quota/.test(await sim.innerText()));
+    await sim.locator('.sim-grp .seg button:has-text("Gol")').click();
+    ok('altri mercati: gol', (await sim.locator('tbody tr').count()) >= 8 && /Over 0,5/.test(await sim.innerText()));
+    await sim.locator('.sim-grp .seg button:has-text("1° tempo")').click();
+    ok('altri mercati: 1° tempo', (await sim.locator('tbody tr').count()) >= 2);
+    await sim.locator('.sim-grp .seg button:has-text("1 X 2")').click();
     const n1 = await sim.locator('.sim-intro').innerText();
     await sim.locator('.seg button:has-text("Tutti")').click();
     ok('tutti i campionati', (await sim.locator('.sim-intro').innerText()) !== n1);

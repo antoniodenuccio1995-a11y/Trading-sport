@@ -359,6 +359,12 @@ Revisione completa (calcoli, modello, registro, dati, sicurezza, privacy, grafic
 - Tabella "Back e lay nelle partite simili" con parole più semplici (Uscita, Su 100 €, Quota minima/massima, Quota di oggi) e spiegazione a punti.
 - Verifica: `tests/quote-oggi.test.ts`.
 
+### v1.32 · Value su due fonti e altri mercati nelle partite simili
+- Scheda Mercati: per i conti vale la quota più recente (tua o scaricata, `currentOdds`); se il campo è vuoto mostra la quota scaricata in grigio, se ce n'è una più recente di quella scritta la mostra sotto il campo con fonte e ora.
+- Value back e lay: secondo la stima e, sotto, secondo la percentuale uscita nelle partite simili (stesso campionato, o tutti se sono meno di 30); "✓ d'accordo" quando danno value tutte e due, "≠ non d'accordo" quando la stima sì e le simili no. Pinnacle si aggiungerà come terza fonte.
+- "Back e lay nelle partite simili": una sola tabella con quattro gruppi (1 X 2, Gol: Over/Under 0,5–3,5 e Goal/No goal, 1° tempo, 2° tempo). Colonne: Uscita, Back da quota, Lay fino a (commissione della quota di oggi), Oggi, Passato su 100 € (solo 1 X 2 e Over/Under 2,5, gli unici con le quote del passato). Per i tempi contano solo le partite con il risultato all'intervallo. Le fonti delle quote di oggi stanno in una riga sotto la tabella.
+- Verifica: `tests/quote-oggi.test.ts` (mercati contati a mano).
+
 ## Cosa manca (prossime fasi)
 
 - Scanner dei mercati, strategie e backtest, validazione cronologica.
