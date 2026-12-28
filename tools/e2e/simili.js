@@ -1,4 +1,4 @@
-// 1.25 · Partite simili nella pagina partita: confronto campionato/casa/trasferta, gol per fascia, back e lay; telefono e computer.
+// 1.25 · Partite simili (1.30: strategie sulla partita) nella pagina partita: confronto campionato/casa/trasferta, gol per fascia, back e lay; telefono e computer.
 const { chromium, devices } = require('playwright');
 const path = require('path'), fs = require('fs');
 const DATA = path.resolve('e2e/data'), FILE = 'file://' + path.resolve('e2e/TradingAnalytics.html');
@@ -25,6 +25,16 @@ const ICON = fs.readFileSync(path.join(process.env.REPO || '/home/user/Trading-s
     const link = await page.$eval('a.mrow', (a) => a.getAttribute('href'));
     await page.goto(FILE + link.replace(/\?.*$/, '') + '?tab=simili');
     await page.waitForSelector('[data-cid="partita.simconfronto"] tbody tr');
+    const st = page.locator('[data-cid="partita.simstrategie"]');
+    ok('strategie sulla partita', (await st.locator('.mst').count()) >= 3);
+    ok('strategie: tre gruppi', (await st.locator('.mst').first().locator('thead th').count()) === 4);
+    ok('strategie: in diretta', (await st.locator('.mst .chip:has-text("In diretta")').count()) >= 3);
+    ok('strategie: chiuse', (await st.locator('details.mst[open]').count()) === 0);
+    await st.locator('.mst summary').first().click();
+    const stTxt = await st.innerText();
+    ok('strategie: quota di oggi', /se vince \+[\d,]+ €, se perde −10,00 €/.test(stTxt));
+    ok('strategie: non si applicano', (await st.locator('.mst-off li').count()) + (await st.locator('.mst').count()) === 8);
+    await st.screenshot({ path: `e2e/shots/simili-strategie-${tag}.png` });
     const conf = page.locator('[data-cid="partita.simconfronto"]');
     ok('confronto tre colonne', (await conf.locator('thead th').count()) === 4);
     ok('righe 1 X 2', /\d+%/.test(await conf.locator('tbody tr').first().innerText()));

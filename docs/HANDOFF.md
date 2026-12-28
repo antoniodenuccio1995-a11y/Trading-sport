@@ -49,6 +49,8 @@ Aggiornato al 28 dicembre 2026, versione **1.28**. Da leggere all'inizio di una 
 | 1.25 | Strategie: come funzionano 8 strategie e cosa è successo nel passato (rendimento con le quote di chiusura prima del via, quota di pareggio in diretta) |
 | 1.26 | Avvisi (`#/avvisi`): strategie con condizioni sulla diretta e notifica sul telefono anche con l'app chiusa (Edge Function `ta-alerts`) |
 | 1.28 | Diretta scritta a mano ("Segui a mano" / "Correggi a mano") per i campionati senza ESPN o quando ESPN è in ritardo; solo sul dispositivo, non arriva agli avvisi del server |
+| 1.29 | Strategie tue nella pagina Strategie: nuove o copiate, con la tua stima e "Crea un avviso" |
+| 1.30 | Strategie su questa partita (scheda "Partite simili"): quali si applicano, vincita/perdita con 10 € alla quota di oggi, passato nelle simili e con le due squadre (`stats/matchStrategies.ts`) |
 | 1.23 | Stadio 3D nella scheda Minuto per minuto al posto dell'onda: le torri sul campo sono le probabilità (esito, prossimo gol, risultati), con squadre che giocano, pubblico e tabellone; tabella "entro quando arriva il gol" provata su circa 11.800 partite. Piano di uscita dal trade: obiettivo, stop e minuto massimo con gli euro accanto, domanda "Hai seguito il piano?" a trade chiuso e confronto dei rendimenti nella control room. Etichette più leggibili nei temi chiari |
 
 ## Decisioni già prese dal proprietario

@@ -42,6 +42,7 @@ Aggiornata al 22 dicembre 2026 (versione 1.23). Ordine = priorità proposta; si 
 | 1.26 | Avvisi: strategie con condizioni sulla diretta (minuti, risultato, favorita, gol, tiri, corner, espulsioni, campionati), modelli pronti, partite che le rispettano adesso e notifica sul telefono anche con l'app chiusa, una volta per strategia e partita |
 | 1.28 | Diretta scritta a mano: "Segui a mano" dove ESPN non arriva (Romania, Croazia) e "Correggi a mano" quando è in ritardo; minuto che corre da solo, gol ed espulsioni con + e −, statistiche facoltative; le stime e il minuto per minuto seguono i dati scritti, salvati solo sul dispositivo |
 | 1.29 | Strategie tue: nuove o copiate da quelle pronte, con minuto, punteggio, quota della favorita, campionato e giocata; la tua stima accanto ai numeri del passato; "Crea un avviso" verso la pagina Avvisi |
+| 1.30 | Strategie su questa partita: nella scheda "Partite simili", quali strategie (pronte e tue) si applicano, vincita e perdita con 10 € alla quota di oggi, rendimento atteso con margine, e rendimento passato nelle partite simili, con la squadra di casa in casa e con l'ospite in trasferta |
 
 ## Prossimi passi
 
