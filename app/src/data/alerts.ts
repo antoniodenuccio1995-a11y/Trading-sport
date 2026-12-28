@@ -184,7 +184,7 @@ export function liveProbsFor(m: Match, row: LiveRow): Record<ProbKey, number | n
   return probValues(liveProbabilities(fc.lh, fc.la, { min, h: row.h, a: row.a }), favSide({ lg: m.lg, oh: m.oh ?? m.ch, oa: m.oa ?? m.ca }));
 }
 
-// ---- filtro sui numeri del passato (1.32): stessi numeri della pagina Strategie e della scheda Partite simili ----
+// ---- filtro sui numeri del passato (1.33): stessi numeri della pagina Strategie e della scheda Partite simili ----
 const pref = <T,>(k: string, d: T): T => { try { const v = localStorage.getItem(`ta.${k}`); return v === null ? d : ((JSON.parse(v) as T | null) ?? d); } catch { return d; } };
 /** Le strategie che si possono scegliere: le 8 pronte e quelle scritte nella pagina Strategie (salvate sul dispositivo). */
 export function histChoices(): { id: string; name: string }[] {
@@ -212,7 +212,7 @@ export const HIST_MIN_N = MIN_N;
 const XG_AT = "ta.alerts.xgAt";
 /**
  * Il server non ha il modello della vigilia: l'app gli lascia sull'account i gol attesi (casa, ospite) delle partite
- * dei prossimi 7 giorni, così può calcolare le stesse probabilità in diretta, e (1.32) per ogni strategia con il filtro
+ * dei prossimi 7 giorni, così può calcolare le stesse probabilità in diretta, e (1.33) per ogni strategia con il filtro
  * sul passato l'elenco delle partite che lo rispettano. Al massimo ogni 6 ore, e solo se serve a una strategia attiva.
  */
 export async function syncModelInputs(matches: Match[], force = false): Promise<number | null> {

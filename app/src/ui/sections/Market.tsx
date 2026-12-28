@@ -1,11 +1,15 @@
 // Confronto quote di mercato (Betfair, Betflag, bookmaker) con il modello.
-import { useEffect, useRef, useState } from "preact/hooks";
-import { localQuotes, mergeSnaps, remoteQuotes, saveQuotes, type MatchQuotes, type QuoteSnap } from "../../data/personal";
+import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { ODD_KEYS, currentOdds, oddSource, withCurrentOdds, type OddKey, type OddNow } from "../../data/currentOdds";
+import { readQuotes, syncSeen } from "../components/useCurrentOdds";
+import { similar } from "../../stats/similar";
+import { MIN_N } from "../../stats/strategies";
+import { mergeSnaps, remoteQuotes, saveQuotes, type MatchQuotes, type QuoteSnap } from "../../data/personal";
 import type { Match } from "../../data/types";
 import { agreement, evBack, evLay, marketProbs, maxLay, minBack, verdict, type Quote } from "../../stats/market";
 import { GAP_NOTE } from "../../stats/insights";
 import type { Forecast } from "../../stats/poisson";
-import { Card, DecimalInput, Seg, fmtOdd, fmtPct, usePref } from "../components/common";
+import { Card, DecimalInput, Seg, fmtOdd, fmtPct, usePref, useStore } from "../components/common";
 import { hasStoredSession } from "../../data/personal";
 import { DEFAULT_SETTINGS, currentBalance, loadTrades, marketLabel, saveTrade, type Trade } from "../../data/trades";
 import { dayToIso } from "../../data/dates";
@@ -40,7 +44,7 @@ const ev = (v: number | null) => (v === null ? "—" : `${signed(v * 100)}%`);
 export function MarketCompare({ m, fc }: { m: Match; fc: Forecast }) {
   const [ex, setEx] = usePref<Ex>("mkt.ex", "betfair");
   const [comms, setComms] = usePref<Record<Ex, number>>("mkt.comm", { betfair: 5, betflag: 5, book: 0 });
-  const [data, setData] = useState<MatchQuotes>(() => localQuotes(m.id));
+  const [data, setData] = useState<MatchQuotes>(() => readQuotes(m.id));
   const [label, setLabel] = useState("mattina");
   const [msg, setMsg] = useState("");
   const [ver, setVer] = useState(0); // cambia quando le quote vengono caricate dall'esterno
@@ -48,7 +52,7 @@ export function MarketCompare({ m, fc }: { m: Match; fc: Forecast }) {
   const c = (comms[ex] ?? EX[ex].comm) / 100;
 
   useEffect(() => {
-    setData(localQuotes(m.id));
+    setData(readQuotes(m.id));
     setVer((v) => v + 1);
     remoteQuotes(m.id).then((snaps) => { if (snaps && snaps.length) setData((d) => ({ ...d, snaps: mergeSnaps(d.snaps, snaps) })); });
   }, [m.id]);
@@ -91,6 +95,28 @@ export function MarketCompare({ m, fc }: { m: Match; fc: Forecast }) {
   };
   const G = groups(fc);
   const diffs: number[] = [];
+  const st = useStore();
+  // quote di oggi: la più recente tra la tua e quella scaricata (1, X, 2, Over/Under 2,5)
+  const at = st.generatedAt ? Date.parse(st.generatedAt) : Date.now();
+  const cur = useMemo(() => currentOdds(m, data, syncSeen(m, at)), [m, data, at]);
+  // partite simili (stesso campionato, favorita e fascia di quota con le quote di oggi): quante volte esce ogni esito
+  const simP = useMemo(() => {
+    // poche partite nel campionato: si allarga a tutti i campionati
+    const mx = withCurrentOdds(m, cur);
+    let r = similar(mx, st.matches, m.lg, 5);
+    if (r && r.n < 30) r = similar(mx, st.matches, null, 5);
+    const out: Partial<Record<string, { p: number; n: number }>> = {};
+    if (r) for (const x of r.rows) if (x.n >= 30) out[x.k] = { p: x.p, n: x.n };
+    return out;
+  }, [m, cur, st.matches]);
+  /** Quota usata per i conti: la più recente (tua o scaricata) dove c'è, altrimenti quella scritta. */
+  const eff = (key: string, side: "b" | "l"): { v: number | null; c: number; o: OddNow | null } => {
+    const typed = q[key]?.[side] ?? null;
+    const o = (ODD_KEYS as string[]).includes(key) ? (side === "b" ? cur.back[key as OddKey] : key === "1" || key === "X" || key === "2" ? cur.lay[key] : null) : null;
+    if (!o) return { v: typed, c, o: null };
+    // una quota tua di questa bozza usa la commissione scelta qui; le altre la loro (media bookmaker: nessuna)
+    return { v: o.v, c: o.src === "tua" && o.v === typed ? c : o.comm / 100, o: o.v === typed ? null : o };
+  };
   return (
     <Card title="Confronta con il mercato" cid="partita.mercato">
       <div class="mkt-head">
@@ -108,11 +134,12 @@ export function MarketCompare({ m, fc }: { m: Match; fc: Forecast }) {
         <thead><tr><th class="l">Mercato</th><th>Stima</th><th>Quota equa</th><th>Back</th><th>Lay</th><th>Mercato</th><th>Scarto</th><th class="l">Lettura</th><th title="Value per 1 € a rischio, al netto della commissione">Value back</th><th title="Value per 1 € a rischio, al netto della commissione">Value lay</th><th></th></tr></thead>
         <tbody>
           {G.map((g) => {
-            const mp = marketProbs(g.rows.map((r) => (q[r.key] ?? {}) as Quote));
+            const mp = marketProbs(g.rows.map((r) => ({ b: eff(r.key, "b").v, l: eff(r.key, "l").v }) as Quote));
             return [
               <tr class="grp" key={g.title}><td colSpan={11}>{g.title}{mp.margin !== null ? ` · margine ${(mp.margin * 100).toFixed(1).replace(".", ",")}%` : ""}</td></tr>,
               ...g.rows.map((r, i) => {
-                const b = q[r.key]?.b ?? null, l = q[r.key]?.l ?? null, mk = mp.probs[i];
+                const eb = eff(r.key, "b"), el = eff(r.key, "l"), b = eb.v, l = ex === "book" ? null : el.v, mk = mp.probs[i];
+                const sp = simP[r.key] ?? null;
                 const vd = r.p !== null && mk !== null ? verdict(r.p, mk) : null;
                 if (vd) diffs.push(vd.diff);
                 return (
@@ -120,13 +147,13 @@ export function MarketCompare({ m, fc }: { m: Match; fc: Forecast }) {
                     <td class="l m-name">{r.label}</td>
                     <td class="m-v" data-l="stima"><b>{r.p === null ? "—" : fmtPct(r.p * 100)}</b></td>
                     <td class="m-v" data-l="equa">{r.p ? fmtOdd(1 / r.p) : "—"}</td>
-                    <td class="m-q" data-l="Back"><input key={`b${ver}`} class="q" inputMode="decimal" aria-label={`Quota back ${r.label}`} defaultValue={b ? String(b).replace(".", ",") : ""} placeholder="—" onInput={(e) => setQ(r.key, "b", (e.target as HTMLInputElement).value)} /></td>
-                    <td class="m-q" data-l="Lay"><input key={`l${ver}`} class="q" inputMode="decimal" aria-label={`Quota lay ${r.label}`} defaultValue={l ? String(l).replace(".", ",") : ""} placeholder="—" disabled={ex === "book"} onInput={(e) => setQ(r.key, "l", (e.target as HTMLInputElement).value)} /></td>
+                    <td class="m-q" data-l="Back"><input key={`b${ver}`} class="q" inputMode="decimal" aria-label={`Quota back ${r.label}`} defaultValue={q[r.key]?.b ? String(q[r.key]!.b).replace(".", ",") : ""} placeholder={eb.o && !q[r.key]?.b ? fmtOdd(eb.o.v) : "—"} onInput={(e) => setQ(r.key, "b", (e.target as HTMLInputElement).value)} />{eb.o && <Newer o={eb.o} typed={!!q[r.key]?.b} />}</td>
+                    <td class="m-q" data-l="Lay"><input key={`l${ver}`} class="q" inputMode="decimal" aria-label={`Quota lay ${r.label}`} defaultValue={q[r.key]?.l ? String(q[r.key]!.l).replace(".", ",") : ""} placeholder={el.o && !q[r.key]?.l ? fmtOdd(el.o.v) : "—"} disabled={ex === "book"} onInput={(e) => setQ(r.key, "l", (e.target as HTMLInputElement).value)} />{el.o && ex !== "book" && <Newer o={el.o} typed={!!q[r.key]?.l} />}</td>
                     <td class={`m-x${mk === null ? " nil" : ""}`} data-l="mercato">{mk === null ? "—" : fmtPct(mk * 100)}</td>
                     <td class={`m-x ${vd ? "" : "nil"}`} data-l="scarto">{vd ? `${signed(vd.diff * 100)} pt` : "—"}</td>
                     <td class="l m-read">{vd ? <Reading v={vd.v} p={r.p!} c={c} /> : r.p !== null ? <span class="muted" title="Quote a cui la stima va in pari, commissione compresa">in pari: back {fmtOdd(minBack(r.p, c))} · lay {fmtOdd(maxLay(r.p, c))}</span> : <span class="muted">dati 1° tempo assenti</span>}</td>
-                    <td class={`m-x ${b && r.p !== null ? (evBack(r.p, b, c) >= 0 ? "" : "neg") : "nil"}`} data-l="value back">{b && r.p !== null ? ev(evBack(r.p, b, c)) : "—"}</td>
-                    <td class={`m-x ${l && r.p !== null && ex !== "book" ? (evLay(r.p, l, c) >= 0 ? "" : "neg") : "nil"}`} data-l="value lay">{l && r.p !== null && ex !== "book" ? ev(evLay(r.p, l, c)) : "—"}</td>
+                    <ValueCell label="value back" model={b && r.p !== null ? evBack(r.p, b, eb.c) : null} sim={b && sp ? { v: evBack(sp.p, b, eb.c), n: sp.n } : null} />
+                    <ValueCell label="value lay" model={l && r.p !== null ? evLay(r.p, l, el.c) : null} sim={l && sp ? { v: evLay(sp.p, l, el.c), n: sp.n } : null} />
                     <td class="m-add"><button type="button" class="mini-btn add" title="Registra questo trade" onClick={() => startTrade(r.key, r.p)}>＋ Trade</button></td>
                   </tr>
                 );
@@ -166,8 +193,27 @@ export function MarketCompare({ m, fc }: { m: Match; fc: Forecast }) {
           ))}
         </div>
       )}
-      <p class="note">«In pari»: la quota a cui la stima non vince e non perde, commissione compresa. Il value dice quanto la tua quota si scosta dalla stima, non quanto guadagni: {GAP_NOTE.charAt(0).toLowerCase() + GAP_NOTE.slice(1)}</p>
+      <p class="note">Value: quanto guadagni in media per 1 € rischiato, secondo la stima e (sotto) secondo quante volte l'esito è uscito nelle partite simili. «✓ d'accordo» quando danno value tutte e due. Per i conti vale la quota più recente, la tua o quella scaricata. «In pari»: la quota a cui la stima non vince e non perde, commissione compresa. Il value dice quanto la tua quota si scosta dalla stima, non quanto guadagni: {GAP_NOTE.charAt(0).toLowerCase() + GAP_NOTE.slice(1)}</p>
     </Card>
+  );
+}
+
+/** Quota più recente di quella scritta (o al posto del campo vuoto): da dove viene e di che ora è. */
+function Newer({ o, typed }: { o: OddNow; typed: boolean }) {
+  return <small class="mkt-newer" title="Per i conti vale la quota più recente">{typed ? <>vale {fmtOdd(o.v)} · </> : null}{oddSource(o)}</small>;
+}
+
+/** Value secondo la stima e secondo le partite simili; un segno quando sono d'accordo o no. */
+function ValueCell({ label, model, sim }: { label: string; model: number | null; sim: { v: number; n: number } | null }) {
+  if (model === null) return <td class="m-x nil" data-l={label}>—</td>;
+  const vs = [model, ...(sim ? [sim.v] : [])];
+  const agree = vs.length > 1 && model > 0 ? (vs.every((x) => x > 0) ? "yes" : "no") : null;
+  return (
+    <td class={`m-x m-val ${model >= 0 ? "" : "neg"}`} data-l={label}>
+      {ev(model)}
+      {sim && <small class={`mkt-sim ${sim.v >= 0 ? "pos" : "neg"}`} title={`Con la percentuale uscita in ${sim.n} partite simili${sim.n < MIN_N ? " (poche)" : ""}`}>simili {ev(sim.v)}</small>}
+      {agree && <span class={`mkt-agree ${agree}`} title={agree === "yes" ? "Stima e partite simili danno entrambe value" : "La stima dà value, le partite simili no"}>{agree === "yes" ? "✓ d'accordo" : "≠ non d'accordo"}</span>}
+    </td>
   );
 }
 

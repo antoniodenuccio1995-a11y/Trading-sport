@@ -4,15 +4,19 @@ import { useMemo } from "preact/hooks";
 import { leagueName, teamName } from "../../data/store";
 import { played, type Match } from "../../data/types";
 import { BANDS as MIN_BANDS, goalTimes } from "../../stats/minutes";
-import { BANDS, groupOf, similar, type Outcome, type OutcomeRow } from "../../stats/similar";
+import { BANDS, OUTCOME_GROUPS, groupOf, similar, type Outcome, type OutcomeRow } from "../../stats/similar";
 import { MIN_N, breakEven } from "../../stats/strategies";
 import { MatchStrategies } from "./MatchStrategies";
-import { oddSource, type CurrentOdds, type OddNow } from "../../data/currentOdds";
+import { oddSource, type CurrentOdds, type OddKey, type OddNow } from "../../data/currentOdds";
 import { Card, PctTd, Seg, fmtOdd, usePref, useStore } from "../components/common";
 
 const nP = (n: number) => `${n.toLocaleString("it-IT")} ${n === 1 ? "partita" : "partite"}`;
 const n1 = (v: number) => v.toFixed(1).replace(".", ",");
-const OUT: Record<Outcome, string> = { "1": "1", X: "X", "2": "2", o25: "Over 2,5", u25: "Under 2,5" };
+const OUT: Record<Outcome, string> = {
+  "1": "1", X: "X", "2": "2", o05: "Over 0,5", u05: "Under 0,5", o15: "Over 1,5", u15: "Under 1,5", o25: "Over 2,5", u25: "Under 2,5",
+  o35: "Over 3,5", u35: "Under 3,5", gg: "Goal (GG)", ng: "No goal (NG)", o05h1: "Over 0,5", u05h1: "Under 0,5", o15h1: "Over 1,5", u15h1: "Under 1,5",
+  o05h2: "Over 0,5", u05h2: "Under 0,5", o15h2: "Over 1,5", u15h2: "Under 1,5",
+};
 
 /** Le partite in cui la squadra di casa vince, segna, ecc. (sempre dal punto di vista della partita: 1 = casa). */
 interface Freq { n: number; one: number; x: number; two: number; hs: number; as: number; gg: number; o25: number; cleanH: number; cleanA: number }
@@ -78,52 +82,64 @@ export function SimilarTab({ m, odds }: { m: Match; odds?: CurrentOdds }) {
 }
 
 function SimTable({ rows, n, band, comm, lg, odds }: { rows: OutcomeRow[]; n: number; band: string; comm: number; lg: string; odds?: CurrentOdds }) {
+  const [grp, setGrp] = usePref<string>("simili.gruppo", "esito");
+  const G = OUTCOME_GROUPS.find((g) => g.id === grp) ?? OUTCOME_GROUPS[0];
   // quota di oggi con la sua commissione: la quota di pareggio si ricalcola con quella (una quota tua di un exchange la paga anche nel back)
   const today = (side: "back" | "lay", r: OutcomeRow): { v: number | null; o: OddNow | null; c: number } => {
-    const o = odds ? (side === "back" ? odds.back[r.k] : r.k === "1" || r.k === "X" || r.k === "2" ? odds.lay[r.k] : null) : null;
+    const k = r.k as string;
+    const o = !odds ? null : side === "back" ? (odds.back[k as OddKey] !== undefined ? odds.back[k as OddKey] : odds.other(k, "b"))
+      : k === "1" || k === "X" || k === "2" ? odds.lay[k] : odds.other(k, "l");
     const v = o?.v ?? (side === "back" ? r.nowBack : r.nowLay);
     return { v, o, c: side === "lay" ? (o && o.src === "tua" ? o.comm : comm) : o?.comm ?? 0 };
   };
-  const cell = (side: "back" | "lay", r: OutcomeRow) => {
-    const x = side === "back" ? r.back : r.lay, t = today(side, r);
-    const be = x ? breakEven(side, x.p, t.c) : null;
-    const good = t.v && be ? (side === "back" ? t.v > be : t.v < be) : null;
-    return (
-      <>
-        <td>{fmtOdd(be)}</td>
-        <td class={good === null ? "muted" : good ? "pos" : "neg"}>{t.v ? fmtOdd(t.v) : "—"}{t.o && <small class="muted sim-src"><br />{oddSource(t.o)}</small>}</td>
-      </>
-    );
-  };
-  const gain = (x: { roi: number; err: number } | null) => <td class={x ? (Math.abs(x.roi) <= x.err ? "muted" : x.roi > 0 ? "pos" : "neg") : ""}>{x ? `${x.roi < 0 ? "−" : x.roi > 0 ? "+" : ""}${n1(Math.abs(x.roi))} €` : "—"}</td>;
+  const pBack = (r: OutcomeRow) => r.back?.p ?? r.p, pLay = (r: OutcomeRow) => r.lay?.p ?? 1 - r.p;
+  const shown = rows.filter((r) => G.keys.includes(r.k) && r.n > 0);
+  // da dove vengono le quote di oggi, in una riga: "1 tua, Betfair 11:21 · le altre media, 06/11 07:55"
+  const srcs = new Map<string, string[]>();
+  for (const r of shown) for (const side of ["back", "lay"] as const) {
+    const o = today(side, r).o;
+    if (o) { const k = oddSource(o), l = srcs.get(k) ?? srcs.set(k, []).get(k)!; l.push(`${side === "lay" ? "lay " : ""}${OUT[r.k]}`); }
+  }
+  const srcLine = [...srcs.entries()].map(([k, l]) => `${l.join(", ")}: ${k}`).join(" · ");
   return (
     <>
-      <p class="note sim-intro">Le {nP(n)} di {lg} con {band}, come questa. Per ogni giocata: quante volte è uscita, quanto avresti guadagnato giocandola sempre, e se la quota di oggi conviene. {n < MIN_N ? "Sono poche: numeri da leggere con cautela." : ""}</p>
-      <div class="sub-h">Back (punti che esca)</div>
-      <div class="tw"><table class="t sim-t">
-        <thead><tr><th class="l">Giocata</th><th>Uscita</th><th>Su 100 €</th><th>Quota minima</th><th>Quota di oggi</th></tr></thead>
-        <tbody>{rows.map((r) => (
-          <tr key={r.k}><td class="l">{OUT[r.k]}</td><td>{r.n ? `${Math.round(r.p * 100)}%` : "—"}<small class="muted"> ±{Math.round(r.margin * 100)}</small></td>
-            {gain(r.back)}{cell("back", r)}</tr>
-        ))}</tbody>
+      <p class="note sim-intro">{nP(n)} di {lg} con {band}, come questa.{n < MIN_N ? " Sono poche: numeri da leggere con cautela." : ""}</p>
+      <div class="sim-grp"><Seg<string> label="Mercati" value={G.id} onChange={setGrp} options={OUTCOME_GROUPS.map((g) => [g.id, g.label])} /></div>
+      <div class="tw"><table class="t sim-t sim-bl">
+        <thead><tr><th class="l">Giocata</th><th>Uscita</th><th>Back<small>da quota</small></th><th>Lay<small>fino a</small></th><th>Oggi</th><th>Passato<small>su 100 €</small></th></tr></thead>
+        <tbody>{shown.map((r) => {
+          const tb = today("back", r), tl = today("lay", r);
+          const bb = breakEven("back", pBack(r), tb.c), bl = breakEven("lay", pLay(r), tl.c);
+          const gb = tb.v && bb ? tb.v > bb : null, gl = tl.v && bl ? tl.v < bl : null;
+          return (
+            <tr key={r.k}>
+              <td class="l">{OUT[r.k]}</td>
+              <td>{Math.round(r.p * 100)}%<small class="muted"> ±{Math.round(r.margin * 100)}</small></td>
+              <td>{fmtOdd(bb)}</td>
+              <td>{fmtOdd(bl)}</td>
+              <td class="sim-now">
+                {tb.v || tl.v ? <>
+                  {tb.v ? <span class={gb === null ? "muted" : gb ? "pos" : "neg"}>{fmtOdd(tb.v)}</span> : null}
+                  {tl.v ? <small class="muted"><br />lay <span class={gl === null ? "muted" : gl ? "pos" : "neg"}>{fmtOdd(tl.v)}</span></small> : null}
+                </> : <span class="muted">—</span>}
+              </td>
+              <td class="sim-past">{r.back ? <Gain x={r.back} /> : <span class="muted">—</span>}{r.lay && <small class="muted"><br />lay <Gain x={r.lay} /></small>}</td>
+            </tr>
+          );
+        })}</tbody>
       </table></div>
-      <div class="sub-h">Lay (banchi: vinci se non esce)</div>
-      <div class="tw"><table class="t sim-t">
-        <thead><tr><th class="l">Giocata</th><th>Partite</th><th>Su 100 €</th><th>Quota massima</th><th>Quota di oggi</th></tr></thead>
-        <tbody>{rows.filter((r) => r.k === "1" || r.k === "X" || r.k === "2").map((r) => (
-          <tr key={r.k}><td class="l">{OUT[r.k]}</td><td>{r.lay ? r.lay.n : 0}</td>
-            {gain(r.lay)}{cell("lay", r)}</tr>
-        ))}</tbody>
-      </table></div>
+      {srcLine && <p class="note sim-srcs">Quote di oggi · {srcLine}</p>}
       <ul class="note sim-help">
-        <li><b>Uscita</b>: in quante partite simili è uscito quel risultato; il ± dice quanto può sbagliare il numero perché le partite sono poche.</li>
-        <li><b>Su 100 €</b>: guadagno o perdita giocando sempre quella giocata in tutte queste partite, quanto avresti guadagnato (+) o perso (−) per ogni 100 € rischiati, con le quote di chiusura (media bookmaker per il back; Betfair dal 2024/25, commissione {String(comm).replace(".", ",")}%, per il lay). In grigio se può essere solo caso.</li>
-        <li><b>Quota minima</b> (back) e <b>quota massima</b> (lay): con quella percentuale di uscita, la quota alla quale vai in pari, commissione della quota di oggi compresa. Nel back conviene stare sopra la minima, nel lay sotto la massima.</li>
-        <li><b>Quota di oggi</b>: verde se conviene, rossa se no. È la tua se l'hai scritta nella scheda Mercati dopo l'ultima quota scaricata, altrimenti quella scaricata; sotto c'è da dove viene («media» = media dei bookmaker scaricata) e di che ora è.</li>
-        <li>Letture del passato, non previsioni.</li>
+        <li><b>Back da quota</b> / <b>Lay fino a</b>: le quote alle quali vai in pari con quella percentuale di uscita, commissione compresa. <b>Oggi</b> in verde se la quota conviene, in rosso se no.</li>
+        <li><b>Su 100 €</b>: euro guadagnati (+) o persi (−) ogni 100 €, giocandola sempre in queste partite. C'è solo per 1 X 2 e Over/Under 2,5, gli unici mercati con le quote del passato. In grigio se può essere caso.</li>
+        <li>Quota di oggi: la più recente tra la tua (scheda Mercati) e quella scaricata. Letture del passato, non previsioni.</li>
       </ul>
     </>
   );
+}
+
+function Gain({ x }: { x: { roi: number; err: number } }) {
+  return <span class={Math.abs(x.roi) <= x.err ? "muted" : x.roi > 0 ? "pos" : "neg"}>{`${x.roi < 0 ? "−" : x.roi > 0 ? "+" : ""}${n1(Math.abs(x.roi))}`}</span>;
 }
 
 /** In quante partite la squadra segna almeno un gol in ogni fascia: casa in casa, ospite in trasferta. */

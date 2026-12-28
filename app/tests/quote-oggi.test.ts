@@ -62,3 +62,23 @@ describe("quota di oggi: la più recente, quota per quota", () => {
     expect(breakEven("back", 0.17, 5)!).toBeGreaterThan(breakEven("back", 0.17, 0)!);
   });
 });
+
+import { similar } from "../src/stats/similar";
+describe("partite simili: altri mercati", () => {
+  it("Over/Under, Goal e tempi contati a mano (senza intervallo: fuori dai tempi)", () => {
+    const P = (fh: number, fa: number, hh: number | null, ha: number | null) => m(fh, fa, { ch: 1.4, ca: 6, hh, ha });
+    const past = [P(2, 1, 1, 0), P(0, 0, 0, 0), P(3, 2, 0, 2), P(1, 0, null, null)];
+    const now = m(null, null, { oh: 1.45, oa: 6.5 });
+    const r = similar(now, [...past, now], null, 5)!;
+    const get = (k: string) => r.rows.find((x) => x.k === k)!;
+    expect(get("o15").p).toBeCloseTo(2 / 4);   // 3 e 5 gol
+    expect(get("o05").p).toBeCloseTo(3 / 4);
+    expect(get("gg").p).toBeCloseTo(2 / 4);    // 2-1 e 3-2
+    expect(get("o05h1").n).toBe(3);            // l'ultima non ha l'intervallo
+    expect(get("o05h1").p).toBeCloseTo(2 / 3); // 1-0 e 0-2
+    expect(get("o15h1").p).toBeCloseTo(1 / 3); // 0-2
+    expect(get("o15h2").p).toBeCloseTo(2 / 3); // 2° tempo: 2 gol (2-1 da 1-0) e 3 gol (3-2 da 0-2)
+    expect(get("o15").back).toBeNull();        // niente quote del passato per l'Over 1,5
+    expect(get("o25").back).toBeNull();        // queste partite non hanno la quota Over 2,5
+  });
+});
