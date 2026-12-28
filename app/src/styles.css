@@ -1562,7 +1562,7 @@ a.mrow:hover { color: inherit; }
 .al-prob .btn { min-height: 40px; }
 .al-prob-add { margin-bottom: 4px; }
 .card-h a.btn { font-family: var(--font); font-style: normal; text-transform: none; letter-spacing: 0; font-size: 14px; font-weight: 600; }
-@media (max-width: 560px) { .al-prob { grid-template-columns: 1fr 1fr; } .al-prob select { grid-column: 1 / -1; } }
+@media (max-width: 560px) { .al-prob { grid-template-columns: 1fr 1fr; padding-bottom: 8px; border-bottom: 1px solid var(--line); } .al-prob select { grid-column: 1 / -1; } .al-prob .btn { grid-column: 1 / -1; justify-self: start; } }
 .strat-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
 .strat-ready { margin-top: 22px; }
 .strat-cond { margin: -6px 0 8px; font-size: 13px; }

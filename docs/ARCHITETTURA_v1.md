@@ -344,7 +344,12 @@ Revisione completa (calcoli, modello, registro, dati, sicurezza, privacy, grafic
 - Rendimento con le quote di chiusura solo dove l'archivio le ha (1X2 back bookmaker, lay Betfair; Over/Under 2,5 back); per il resto percentuale vincente e quota di pareggio, come in diretta.
 - "La tua stima (%)": probabilità scritta da chi gioca, mostrata accanto al passato con la sua quota di pareggio; non cambia i numeri misurati.
 - Le 8 strategie pronte riscritte come regole danno gli stessi numeri (test `strategie.test.ts`).
-- Salvate sul dispositivo (`ta.strat.mine`, massimo 30). In diretta, "Crea un avviso" apre `#/avvisi?nuova=…` con minuto, punteggio, quota massima della favorita e campionato.
+- Salvate sul dispositivo (`ta.strat.mine`, massimo 30). In diretta, "Crea un avviso" apre `#/avvisi?nuova=…` con minuto, punteggio, quota massima della favorita e campionato (dalla 1.30 `#/impostazioni?nuova=…`).
+
+### v1.30 · Avvisi con filtri in percentuale, strategie in Impostazioni
+- Le strategie degli avvisi (notifiche, elenco, modelli, modulo) stanno in Impostazioni (`ui/sections/MyStrategies.tsx`, `id="strategie-avvisi"`); la pagina Avvisi mostra solo le partite segnalate adesso e gli ultimi avvisi, con il link "Imposta le strategie". Il precompilato arriva da `#/impostazioni?nuova=<JSON>`.
+- Filtri sulle probabilità del modello minuto per minuto (al massimo 4 per strategia, minimo e/o massimo in %): almeno un altro gol, Over 1,5/2,5/3,5, entrambe segnano, 1, X, 2, vince la favorita, prossimo gol casa/ospite/favorita. Si confronta il numero arrotondato, come lo vede l'app; se manca (niente gol attesi, niente favorita) la strategia non scatta.
+- Il server non ha il modello della vigilia: l'app carica in `ta_user_data` (kind `alert`, key `xg`) i gol attesi `[casa, ospite]` delle partite da 3 ore fa a 7 giorni avanti, al massimo ogni 6 ore e subito dopo il salvataggio di una strategia con filtri, solo se una strategia attiva ne ha. `ta-alerts` legge quella riga e calcola le stesse probabilità con `model.ts`, copia generata da `tools/ta-alerts/gen-model.mjs` (da rigenerare se cambiano `live.ts` o `matrix` di `poisson.ts`; il test `v130-filtri-percentuale` controlla che coincidano, più un ricalcolo indipendente con Poisson semplice).
 
 ## Cosa manca (prossime fasi)
 
