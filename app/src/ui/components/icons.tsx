@@ -177,3 +177,11 @@ export const IcoStrategy = (p: P) => (
     <path d="M9 14c2.5-1 4-3 5-5.5M14 8.5h-2.2M14 8.5v2.2" />
   </Ico>
 );
+
+/** Campanella: avvisi delle strategie. */
+export const IcoBell = (p: P) => (
+  <Ico {...p}>
+    <path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15z" />
+    <path d="M10 20.5a2 2 0 0 0 4 0" />
+  </Ico>
+);
