@@ -40,7 +40,8 @@ Aggiornata al 22 dicembre 2026 (versione 1.23). Ordine = priorità proposta; si 
 | 1.24.1 | Diretta nella lista partite (minuto e punteggio al posto di ora e "vs") e riga che spiega dove compare la diretta prima del via |
 | 1.25 | Pagina Strategie: spiegazione semplice di 8 strategie (prima del via e in diretta, compreso il lay del pareggio al 65'), rendimento storico con le quote di chiusura, quota di pareggio per quelle in diretta, filtri per campionato e quota della favorita, etichette "Pochi dati" e "Può essere caso"; nella pagina partita la scheda Partite simili (campionato nella stessa fascia di quota, casa in casa, ospite in trasferta; gol per fascia di minuti; back e lay con quota di pareggio) |
 | 1.26 | Avvisi: strategie con condizioni sulla diretta (minuti, risultato, favorita, gol, tiri, corner, espulsioni, campionati), modelli pronti, partite che le rispettano adesso e notifica sul telefono anche con l'app chiusa, una volta per strategia e partita |
-| 1.27 | Strategie tue: nuove o copiate da quelle pronte, con minuto, punteggio, quota della favorita, campionato e giocata; la tua stima accanto ai numeri del passato; "Crea un avviso" verso la pagina Avvisi |
+| 1.28 | Diretta scritta a mano: "Segui a mano" dove ESPN non arriva (Romania, Croazia) e "Correggi a mano" quando è in ritardo; minuto che corre da solo, gol ed espulsioni con + e −, statistiche facoltative; le stime e il minuto per minuto seguono i dati scritti, salvati solo sul dispositivo |
+| 1.29 | Strategie tue: nuove o copiate da quelle pronte, con minuto, punteggio, quota della favorita, campionato e giocata; la tua stima accanto ai numeri del passato; "Crea un avviso" verso la pagina Avvisi |
 
 ## Prossimi passi
 

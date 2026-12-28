@@ -1,4 +1,5 @@
 // Diretta (1.24): partita vera mentre si gioca, quota equa adesso, entrare o uscire secondo il modello e il tuo piano.
+import type { ComponentChildren } from "preact";
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { teamName } from "../../data/store";
 import type { Match } from "../../data/types";
@@ -96,7 +97,7 @@ function OpenTrade({ t, p, minute, live, m }: { t: Trade; p: ReturnType<typeof l
   );
 }
 
-export function LiveSignals({ m, fc, live, at }: { m: Match; fc: Forecast; live: LiveRow; at: string | null }) {
+export function LiveSignals({ m, fc, live, at, manual, children }: { m: Match; fc: Forecast; live: LiveRow; at: string | null; manual?: boolean; children?: ComponentChildren }) {
   const H = teamName(m.h), A = teamName(m.a);
   const minute = modelMinute(live);
   const p = useMemo(() => liveProbabilities(fc.lh, fc.la, { min: minute, h: live.h, a: live.a }), [fc, minute, live.h, live.a]);
@@ -115,14 +116,18 @@ export function LiveSignals({ m, fc, live, at }: { m: Match; fc: Forecast; live:
         <span class="lv-clock">{liveClock(live)}</span>
         <span class="lv-sc"><span>{H}</span> <b>{live.h}–{live.a}</b> <span>{A}</span></span>
       </div>
-      <p class="note">{at ? `Aggiornato alle ${hhmm(at)}, ogni minuto circa. Fonte: ESPN.` : "Fonte: ESPN."}{old && live.st !== "post" ? " I dati non arrivano da qualche minuto: controlla il risultato sull'exchange." : ""}</p>
+      {manual
+        ? <p class="note">Scritta da te, solo su questo telefono o computer. Fonte: tu.</p>
+        : <p class="note">{at ? `Aggiornato alle ${hhmm(at)}, ogni minuto circa. Fonte: ESPN.` : "Fonte: ESPN."}{old && live.st !== "post" ? " I dati non arrivano da qualche minuto: controlla il risultato sull'exchange." : ""}</p>}
+      {manual && children}
       {live.ev.length > 0 && <ul class="lv-ev">{live.ev.map((e, i) => (
         <li key={i}><span class={`lv-ek ${e.k}`}>{e.k === "g" ? "Gol" : "Rosso"}</span> {e.min} {e.side === "h" ? H : e.side === "a" ? A : ""}{e.by ? ` · ${e.by}` : ""}{e.og ? " (autogol)" : e.pen ? " (rigore)" : ""}</li>
       ))}</ul>}
       {reds && <p class="lv-warn">Espulsione: {reds}. Le stime qui sotto non ne tengono conto, quindi per la squadra in inferiorità sono troppo alte.</p>}
-      <Stats h={live.sh} a={live.sa} H={H} A={A} />
+      {!manual && <Stats h={live.sh} a={live.sa} H={H} A={A} />}
       {live.st !== "post" && <Entry p={p} />}
       {live.st !== "post" && trades.length > 0 && <div class="lv-sig"><h3>Uscire adesso?</h3>{trades.map((t) => <OpenTrade key={t.id} t={t} p={p} minute={minute} live={live} m={m} />)}</div>}
+      {!manual && children}
       <p class="note">Le stime partono dalla forza delle squadre, dal minuto e dal punteggio. Non sanno di tiri, cambi ed espulsioni. Sui gol possono stare 3-6 punti sotto il vero. Sono una lettura dei numeri, non una previsione certa.</p>
     </Card>
   );

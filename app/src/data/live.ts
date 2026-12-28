@@ -86,10 +86,97 @@ export function useLiveFile(active: boolean): { file: LiveFile | null; err: bool
   return active ? { file, err: failed } : { file: null, err: false };
 }
 
-/** Diretta della partita, aggiornata ogni minuto mentre la pagina è aperta e la partita è nella finestra. */
-export function useLive(m: Match): { row: LiveRow | null; at: string | null; err: boolean } {
+// --- diretta scritta a mano (1.28): per i campionati senza ESPN o per correggere ESPN. Solo su questo dispositivo. ---
+
+/** Stato scritto da chi guarda: il minuto riparte da `base` al momento `t` e corre da solo. */
+export interface Manual { base: number; t: number; ht?: boolean; p2?: boolean; h: number; a: number; rh: number; ra: number; sh: LiveStats; sa: LiveStats; ev: LiveEvent[] }
+const noStats = (): LiveStats => ({ sh: null, sot: null, co: null, poss: null, fo: null });
+
+/** Minuto di adesso: corre un minuto ogni minuto e si ferma al 45' nel primo tempo, al 90' nel secondo; all'intervallo è 45. */
+export function manualMinute(x: Pick<Manual, "base" | "t" | "ht" | "p2">, now = Date.now()): number {
+  if (x.ht) return 45;
+  const v = x.base + Math.max(0, Math.floor((now - x.t) / 60000));
+  return x.p2 ? Math.min(90, Math.max(45, v)) : Math.min(45, Math.max(0, v));
+}
+
+/** La diretta scritta a mano con la stessa forma di quella di ESPN. */
+export function manualRow(x: Manual, now = Date.now()): LiveRow {
+  const min = manualMinute(x, now);
+  return {
+    eid: "manual", ko: "", st: "in", ht: !!x.ht, status: "MANUAL", period: x.p2 ? 2 : 1, clock: `${min}'`,
+    h: x.h, a: x.a, rh: x.rh, ra: x.ra, sh: x.sh, sa: x.sa, ev: x.ev,
+  };
+}
+
+/** Si parte da ESPN (per correggerlo) o da zero; senza ESPN il minuto si stima dal calcio d'inizio (intervallo di 15 minuti). */
+export function startManual(from: LiveRow | null, ko: number | null, now = Date.now()): Manual {
+  if (from && from.st !== "pre") {
+    const p2 = from.period >= 2 && !from.ht;
+    return { base: modelMinute(from), t: now, ht: from.ht, p2, h: from.h, a: from.a, rh: from.rh, ra: from.ra, sh: { ...from.sh }, sa: { ...from.sa }, ev: [...from.ev] };
+  }
+  const e = ko === null ? 0 : Math.floor(now / 60000 - ko);
+  const z = { h: 0, a: 0, rh: 0, ra: 0, sh: noStats(), sa: noStats(), ev: [] as LiveEvent[] };
+  if (e > 62) return { base: Math.min(90, e - 15), t: now, p2: true, ...z };
+  if (e > 47) return { base: 45, t: now, ht: true, ...z };
+  return { base: Math.max(0, Math.min(45, e)), t: now, ...z };
+}
+
+/** Minuto scritto a mano: da lì riparte a correre. Oltre il 45 è secondo tempo. */
+export function manualSetMinute(x: Manual, v: number, now = Date.now()): Manual {
+  const m = Math.max(0, Math.min(90, Math.round(v)));
+  const p2 = m > 45 ? true : m < 45 ? false : !!x.p2;
+  return { ...x, base: m, t: now, ht: false, p2 };
+}
+
+/** Intervallo, oppure via al secondo tempo (dal 45'). */
+export const manualHalf = (x: Manual, ht: boolean, now = Date.now()): Manual =>
+  ht ? { ...x, ht: true, p2: false, base: 45, t: now } : { ...x, ht: false, p2: true, base: 45, t: now };
+
+/** Gol o espulsione in più (con il minuto di adesso) o in meno (si toglie l'ultimo di quella squadra). */
+export function manualCount(x: Manual, k: "g" | "r", side: "h" | "a", d: 1 | -1, now = Date.now()): Manual {
+  const key = k === "g" ? side : side === "h" ? "rh" : "ra";
+  const cur = x[key as "h" | "a" | "rh" | "ra"];
+  if (d < 0 && cur === 0) return x;
+  if (d > 0 && (k === "r" ? cur >= 5 : cur >= 9)) return x;
+  let ev = x.ev;
+  if (d > 0) ev = [...ev, { k, min: `${manualMinute(x, now)}'`, side, by: "" }];
+  else { const i = ev.map((e) => e.k === k && e.side === side).lastIndexOf(true); if (i >= 0) ev = ev.filter((_, j) => j !== i); }
+  return { ...x, [key]: cur + d, ev };
+}
+
+const mKey = (id: number) => `ta.live.manual.${id}`;
+const mSubs = new Set<() => void>();
+function readManual(id: number): Manual | null {
+  try {
+    const v = localStorage.getItem(mKey(id));
+    const x = v ? (JSON.parse(v) as Manual) : null;
+    if (x && Date.now() - x.t > 6 * 3600000) { localStorage.removeItem(mKey(id)); return null; } // partita di ieri
+    return x;
+  } catch { return null; }
+}
+/** Salva (o cancella con null) la diretta scritta a mano di una partita. */
+export function saveManual(id: number, x: Manual | null) {
+  try { if (x) localStorage.setItem(mKey(id), JSON.stringify(x)); else localStorage.removeItem(mKey(id)); } catch { /* memoria piena: resta solo in pagina */ }
+  mSubs.forEach((f) => f());
+}
+/** La diretta scritta a mano, ridisegnata ogni 20 secondi perché il minuto corra. */
+export function useManual(id: number): Manual | null {
+  const [, force] = useState(0);
+  useEffect(() => {
+    const fn = () => force((n) => n + 1);
+    mSubs.add(fn);
+    const t = setInterval(fn, 20000);
+    return () => { mSubs.delete(fn); clearInterval(t); };
+  }, [id]);
+  return readManual(id);
+}
+
+/** Diretta della partita: quella scritta a mano se c'è, altrimenti ESPN (ogni minuto, con la partita nella finestra). */
+export function useLive(m: Match): { row: LiveRow | null; at: string | null; err: boolean; espn: LiveRow | null; man: Manual | null } {
   const { file: f, err } = useLiveFile(inLiveWindow(m.ko));
-  return { row: f?.m[String(m.id)] ?? null, at: f?.at ?? null, err };
+  const man = useManual(m.id);
+  const espn = f?.m[String(m.id)] ?? null;
+  return man ? { row: manualRow(man), at: null, err: false, espn, man } : { row: espn, at: f?.at ?? null, err, espn, man: null };
 }
 
 /** Campionati che ESPN non copre: niente diretta. */

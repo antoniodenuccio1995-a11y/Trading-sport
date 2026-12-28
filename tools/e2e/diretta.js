@@ -1,7 +1,8 @@
 // 1.24 · In diretta: partita vera (live.json simulato), quota equa adesso, entrare adesso, uscire con il piano.
 const { chromium, devices } = require('playwright');
 const path = require('path'), fs = require('fs');
-const DATA = path.resolve('e2e/data'), FILE = 'file://' + path.resolve('e2e/TradingAnalytics.html');
+// pagina servita da un indirizzo finto: con file:// Chromium a volte perde localStorage (e l'accesso) al cambio pagina
+const DATA = path.resolve('e2e/data'), FILE = 'http://ta.test/TradingAnalytics.html', HTML = fs.readFileSync(path.resolve('e2e/TradingAnalytics.html'));
 const ICON = fs.readFileSync(path.join(process.env.REPO || '/home/user/Trading-sport', 'app/public/icon.svg'));
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 const now = Math.floor(Date.now() / 1000);
@@ -18,6 +19,7 @@ const seed = () => new Map(JSON.parse(fs.readFileSync('e2e/trades-big.json', 'ut
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push('console: ' + m.text().slice(0, 200)); });
   page.on('dialog', (d) => d.accept());
+  await page.route('http://ta.test/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: HTML }));
   await page.route('https://r2.thesportsdb.com/**', (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: ICON }));
   await page.route('https://cqfxjvrpspvycocvxghv.supabase.co/**', async (route) => {
     const req = route.request(), u = new URL(req.url()), H = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
@@ -101,6 +103,33 @@ const seed = () => new Map(JSON.parse(fs.readFileSync('e2e/trades-big.json', 'ut
   const back = await page.waitForFunction(() => document.querySelector('[data-cid="partita.live"] .lv-min b')?.textContent === "67'", null, { timeout: 3000 }).then(() => true, () => false);
   o.minDopo = await page.locator('[data-cid="partita.live"] .lv-min b').innerText();
   ok('ritorno', back);
+  // 1.28 · correggere ESPN a mano
+  await card.locator('button:has-text("Correggi a mano")').click(); await page.waitForSelector('.lv-man');
+  ok('a mano: fonte', /Scritta da te/.test(await card.innerText()) && !/Fonte: ESPN/.test(await card.innerText()));
+  await card.locator('button[aria-label="Gol Napoli: più uno"]').click(); await page.waitForTimeout(150);
+  await card.locator('.lv-man-min input').fill('75'); await card.locator('.lv-man-min input').dispatchEvent('change'); await page.waitForTimeout(150);
+  ok('a mano: punteggio e minuto', /2–1/.test(await card.locator('.lv-sc').innerText()) && (await card.locator('.lv-clock').innerText()) === "75'");
+  ok('a mano: segue il minuto per minuto', (await page.locator('[data-cid="partita.live"] .lv-min b').innerText()) === "75'" && (await page.locator('[data-cid="partita.live"] .lv-score output').allInnerTexts()).join('-') === '2-1');
+  ok('a mano: evento', /Gol 67' Napoli/i.test(await card.locator('.lv-ev').innerText()));
+  ok('a mano: testa', /2 – 1/.test(await page.locator('.lv-big').innerText()));
+  await card.locator('.lv-man').screenshot({ path: `e2e/shots/diretta-${tag}-mano-chiuso.png` });
+  await card.locator('.lv-man-st summary').click();
+  await card.locator('input[aria-label^="Tiri Napoli"]').fill('15'); await card.locator('input[aria-label^="Tiri Napoli"]').dispatchEvent('change');
+  await card.locator('input[aria-label^="Possesso"]').fill('60'); await card.locator('input[aria-label^="Possesso"]').dispatchEvent('change'); await page.waitForTimeout(150);
+  ok('a mano: possesso complementare', (await card.locator('.lv-man-auto').innerText()) === '40');
+  ok('a mano: larghezza', await wide());
+  await card.screenshot({ path: `e2e/shots/diretta-${tag}-mano.png` });
+  await page.reload(); await page.waitForSelector('.lv-man');
+  ok('a mano: resta dopo il ricarico', (await page.locator('[data-cid="partita.diretta"] .lv-clock').innerText()) === "75'" && (await page.locator('input[aria-label^="Tiri Napoli"]').inputValue()) === '15');
+  await page.locator('button:has-text("Smetti di scrivere a mano")').click(); await page.waitForTimeout(150);
+  ok('a mano: torna a ESPN', (await page.locator('.lv-clock').innerText()) === "67'" && await page.locator('.lv-man').count() === 0);
+  // senza ESPN (es. Romania): si segue a mano dal fischio, minuto stimato 72 − 15 = 57'
+  const saved = live.m; live = { v: 1, at: '2026-11-08T15:11:30Z', m: {} };
+  await page.reload(); await page.waitForSelector('[data-cid="partita.live"]');
+  await page.locator('button:has-text("Segui a mano")').click(); await page.waitForSelector('.lv-man');
+  ok('senza ESPN: minuto stimato', (await page.locator('.lv-clock').innerText()) === "57'" && /0–0/.test(await page.locator('.lv-sc').innerText()));
+  await page.locator('.lv-man button:has-text("Smetti")').click();
+  live = { v: 1, at: '2026-11-08T15:11:30Z', m: saved };
   // intervallo e fine
   live.m[id] = { ...live.m[id], ht: true, period: 1, clock: "45'+2'", st: 'in' };
   live.at = '2026-11-08T15:12:00Z';
