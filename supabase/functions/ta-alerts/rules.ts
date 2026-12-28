@@ -24,9 +24,20 @@ export interface AlertRule {
   noRed: boolean;
   /** quota pre-partita della favorita al massimo (es. 1,80); null = qualsiasi partita */
   favMax: number | null;
-  /** filtri in percentuale sulle probabilità del modello in diretta (1.29); vuoto = nessuno */
+  /** filtri in percentuale sulle probabilità del modello in diretta (1.31); vuoto = nessuno */
   probs: ProbFilter[];
+  /** numeri del passato di una strategia della pagina Strategie (1.31); null = nessuno */
+  hist: HistFilter | null;
 }
+
+/**
+ * Filtro sul passato: la strategia (pronta o scritta da chi gioca) deve applicarsi alla partita e, nel gruppo scelto
+ * (partite simili, squadra di casa in casa, ospite in trasferta), avere almeno n partite, % vincente e rendimento minimi.
+ * Lo calcola l'app (che ha l'archivio); al server arriva l'elenco delle partite che lo rispettano.
+ */
+export type HistGroup = "sim" | "home" | "away";
+export interface HistFilter { s: string; g: HistGroup; n: number | null; win: number | null; roi: number | null }
+export const HIST_GROUP: Record<HistGroup, string> = { sim: "partite simili", home: "casa in casa", away: "ospite in trasferta" };
 
 /** Probabilità del modello minuto per minuto che si possono filtrare (in percentuale, 0–100). */
 export type ProbKey = "more" | "over15" | "over25" | "over35" | "btts" | "home" | "draw" | "away" | "fav" | "nextH" | "nextA" | "nextFav";
@@ -100,8 +111,9 @@ const atLeast = (v: number | null, min: number | null) => min === null || (v !==
  * La partita rispetta la strategia adesso? `probs` sono le probabilità del modello per questa partita in questo momento
  * (null se il modello non ha i gol attesi della partita: allora i filtri in percentuale non sono verificabili e non scatta).
  */
-export function ruleMatches(rule: AlertRule, live: LiveLike, pre: PreMatch, probs: Record<ProbKey, number | null> | null = null): boolean {
+export function ruleMatches(rule: AlertRule, live: LiveLike, pre: PreMatch, probs: Record<ProbKey, number | null> | null = null, histOk: boolean | null = null): boolean {
   if (!rule.on) return false;
+  if (rule.hist && histOk !== true) return false;
   if (rule.leagues.length && !rule.leagues.includes(pre.lg)) return false;
   const min = ruleMinute(live);
   if (min === null || min < rule.from || min > rule.to) return false;
@@ -141,6 +153,7 @@ export function ruleMatches(rule: AlertRule, live: LiveLike, pre: PreMatch, prob
 
 /** Ci sono filtri sulle probabilità del modello? (servono i gol attesi della partita) */
 export const needsModel = (r: AlertRule) => r.probs.length > 0;
+export const needsHist = (r: AlertRule) => r.hist !== null;
 
 /** Testo dell'avviso: "Inter–Milan 0-0 al 62' · tiri in porta 7 · corner 5". */
 export function alertText(live: LiveLike, home: string, away: string): string {
@@ -177,6 +190,12 @@ export function cleanRule(x: unknown): AlertRule | null {
       const min = num(x.min, 0, 100), max = num(x.max, 0, 100);
       return min === null && max === null ? [] : [{ k: x.k as ProbKey, min, max }];
     }).slice(0, 4) : [],
+    hist: (() => {
+      const h = o.hist as Record<string, unknown> | null | undefined;
+      if (!h || typeof h !== "object" || typeof h.s !== "string" || !h.s) return null;
+      const g = (typeof h.g === "string" && h.g in HIST_GROUP ? h.g : "sim") as HistGroup;
+      return { s: h.s.slice(0, 60), g, n: num(h.n, 1, 100000), win: num(h.win, 0, 100), roi: num(h.roi, -100, 1000) };
+    })(),
   };
 }
 

@@ -81,3 +81,43 @@ describe("filtri in percentuale", () => {
     expect(cleanRule({ id: "y" })!.probs).toEqual([]);
   });
 });
+
+import { histCheck } from "../src/data/alerts";
+import type { MatchStrats } from "../src/stats/matchStrategies";
+
+describe("filtro sui numeri del passato", () => {
+  const res = (n: number, p: number, roi: number | null) => ({ n, p, roi } as never);
+  const ms = (fit: "yes" | "live" | "no", sim = res(300, 0.555, 4.4)): MatchStrats => ({
+    nSim: 300, nHome: 20, nAway: 18,
+    list: [{ def: { id: "layDrawPre", short: "Lay X" }, fit, why: "", sim, home: res(20, 0.7, null), away: res(0, 0, null) } as never],
+  });
+  const h = (o = {}) => ({ s: "layDrawPre", g: "sim" as const, n: 150, win: 55, roi: 4, ...o });
+  it("soglie comprese, sul numero arrotondato", () => {
+    expect(histCheck(h(), ms("yes")).ok).toBe(true);
+    expect(histCheck(h({ win: 56 }), ms("yes")).ok).toBe(true); // 55,5% → 56
+    expect(histCheck(h({ win: 57 }), ms("yes")).ok).toBe(false);
+    expect(histCheck(h({ roi: 5 }), ms("yes")).ok).toBe(false);
+    expect(histCheck(h({ n: 301 }), ms("yes")).ok).toBe(false);
+  });
+  it("la strategia deve potersi applicare", () => {
+    expect(histCheck(h(), ms("no")).ok).toBe(false);
+    expect(histCheck(h(), ms("live")).ok).toBe(true);
+  });
+  it("senza rendimento o senza partite non passa; strategia sparita non passa", () => {
+    expect(histCheck(h({ g: "home", roi: 0, n: 10, win: null }), ms("yes")).ok).toBe(false);
+    expect(histCheck(h({ g: "home", roi: null, n: 10, win: 70 }), ms("yes")).ok).toBe(true);
+    expect(histCheck(h({ g: "away", roi: null, n: null, win: 0 }), ms("yes")).ok).toBe(false);
+    expect(histCheck(h({ s: "mia-boh" }), ms("yes")).ok).toBe(false);
+  });
+  it("testo leggibile", () => {
+    expect(histCheck(h(), ms("yes")).text).toBe("Lay X: 56% vincenti, rendimento +4% su 300 (partite simili)");
+  });
+  it("sul server: serve l'elenco dell'app, e cleanRule tiene il filtro", () => {
+    const r = rule({ hist: h() });
+    expect(ruleMatches(r, live(), pre, null, null)).toBe(false);
+    expect(ruleMatches(r, live(), pre, null, false)).toBe(false);
+    expect(ruleMatches(r, live(), pre, null, true)).toBe(true);
+    expect(cleanRule({ id: "x", hist: { s: "over25", g: "boh", win: 120, roi: -500 } })!.hist).toEqual({ s: "over25", g: "sim", n: null, win: 100, roi: -100 });
+    expect(cleanRule({ id: "x", hist: { g: "sim" } })!.hist).toBeNull();
+  });
+});

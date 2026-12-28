@@ -1556,7 +1556,7 @@ a.mrow:hover { color: inherit; }
 .lv-man-st input { width: 100%; max-width: 72px; min-height: 40px; text-align: center; }
 .lv-man-st .lv-man-auto { color: var(--muted); }
 .lv-man-st summary::before { content: "▸"; margin-right: 8px; color: var(--muted); } .lv-man-st[open] summary::before { content: "▾"; }
-/* Avvisi: filtri in percentuale (1.30) */
+/* Avvisi: filtri in percentuale (1.31) */
 .al-prob { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; align-items: end; margin-bottom: 8px; }
 .al-prob label { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: var(--muted); font-weight: 600; }
 .al-prob .btn { min-height: 40px; }
@@ -1569,3 +1569,25 @@ a.mrow:hover { color: inherit; }
 .strat-myp { margin: 0 0 6px; }
 .strat-form .strat-wide { grid-column: 1 / -1; }
 .btn.danger { border-color: var(--neg); color: var(--neg); }
+
+/* Strategie su questa partita (1.30) */
+.mst { border-left: 3px solid var(--c1); padding: 8px 0 4px 10px; margin: 10px 0 14px; }
+.mst.lay { border-left-color: var(--c2, var(--c1)); }
+.mst-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; font-size: 15px; }
+.mst-sub { font-size: 12.5px; margin: 2px 0 6px; }
+.mst-now { margin: 4px 0 8px; font-size: 13.5px; line-height: 1.45; }
+.mst-t th:first-child, .mst-t td:first-child { width: 28%; }
+.mst-t th { font-size: 12px; }
+.mst-note { margin-top: 4px; }
+.mst-off { margin: 6px 0 10px; font-size: 13.5px; }
+.mst-off summary { cursor: pointer; color: var(--muted); font-weight: 600; }
+.mst-off ul { margin: 6px 0 0; padding-left: 18px; }
+.mst-off li { margin: 3px 0; }
+.mst > summary { list-style: none; cursor: pointer; }
+.mst > summary::-webkit-details-marker { display: none; }
+.mst-brief { font-size: 13px; font-variant-numeric: tabular-nums; }
+.mst-brief::after { content: " ›"; color: var(--muted); }
+.mst[open] .mst-brief::after { content: " ⌄"; }
+.mst[open] > summary { margin-bottom: 6px; }
+.al-hist { border: 1px solid var(--line); border-radius: 10px; padding: 12px; margin-bottom: 10px; display: grid; gap: 10px; }
+.al-hist .btn { justify-self: start; }

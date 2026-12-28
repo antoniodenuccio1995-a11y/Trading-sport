@@ -1,5 +1,5 @@
 // 1.26 · Avvisi: strategia da un modello, partita in diretta che la rispetta, modifica, spegnimento, salvataggio sull'account.
-// 1.30 · strategie in Impostazioni, partite segnalate in Avvisi, filtri sulle probabilità del modello.
+// 1.31 · strategie in Impostazioni, partite segnalate in Avvisi, filtri sulle probabilità del modello.
 const { chromium, devices } = require('playwright');
 const path = require('path'), fs = require('fs');
 const DATA = path.resolve('e2e/data'), FILE = 'file://' + path.resolve('e2e/TradingAnalytics.html');
@@ -104,7 +104,7 @@ const session = { access_token: jwt, token_type: 'bearer', expires_in: 3600, exp
     await page.goto(SET); await until('.al-rules li');
     await page.locator('.al-rules li button:has-text("Modifica")').click();
     await page.waitForSelector('.al-form');
-    await page.locator('.al-form button:has-text("Aggiungi un filtro")').click();
+    await page.locator('.al-form button:has-text("filtro in percentuale")').click();
     await page.locator('.al-prob select').selectOption('more');
     await page.locator('.al-prob label:has-text("almeno") input').fill('1'); await page.waitForTimeout(200);
     ok('larghezza filtro', await wide());
@@ -119,6 +119,34 @@ const session = { access_token: jwt, token_type: 'bearer', expires_in: 3600, exp
     await page.goto(AV); await until('.al-hits li');
     const hit2 = (await nowTxt()); o.conFiltro = hit2;
     ok('segnalata con la percentuale', /Napoli/.test(hit2) && /Almeno un altro gol \d+%/.test(hit2));
+    // filtro sul passato: Lay del pareggio in diretta, vincenti almeno 0% nelle partite simili → resta segnalata con i numeri
+    const hist = async (win, remove) => {
+      await page.goto(SET); await until('.al-rules li');
+      await page.locator('.al-rules li button:has-text("Modifica")').click();
+      await page.waitForSelector('.al-form');
+      if (remove) await page.locator('.al-hist button:has-text("Togli")').click();
+      else {
+        if (!(await page.locator('.al-hist').count())) await page.locator('.al-form button:has-text("filtro sul passato")').click();
+        await page.locator('.al-hist label:has-text("Strategia") select').selectOption('layDrawLive');
+        await page.locator('.al-hist label:has-text("Partite, almeno") input').fill('1');
+        await page.locator('.al-hist label:has-text("Vincenti") input').fill(String(win));
+      }
+      await page.waitForTimeout(200);
+      if (win === 0) { ok('larghezza filtro passato', await wide()); await page.locator('.al-form').screenshot({ path: `e2e/shots/avvisi-${tag}-passato.png` }); }
+      await page.locator('.al-form button.primary').click();
+      for (let i = 0; i < 40 && JSON.stringify(db.get('alert|rules').value.rules[0].hist?.win ?? null) !== JSON.stringify(remove ? null : win); i++) await page.waitForTimeout(250);
+      await page.goto(AV); await page.waitForSelector('.card:has-text("Adesso in diretta")'); await page.waitForTimeout(800);
+      return nowTxt();
+    };
+    const h0 = await hist(0); o.passato = h0;
+    ok('segnalata con il passato', /Napoli/.test(h0) && /Lay X con il punteggio in parità: \d+% vincenti su \d+ \(partite simili\)/.test(h0));
+    for (let i = 0; i < 40 && !db.get('alert|xg')?.value.h; i++) await page.waitForTimeout(250);
+    const hx = db.get('alert|xg').value.h, rid = db.get('alert|rules').value.rules[0].id;
+    o.passatoServer = hx && hx[rid] ? hx[rid].length : null;
+    ok('partite del passato sull\'account', !!hx && Array.isArray(hx[rid]));
+    ok('riassunto passato', /«Lay del pareggio in diretta» nelle partite simili: almeno 0% vincenti, almeno 1 partite/.test(await (async () => { await page.goto(SET); await until('.al-rules li'); return page.locator('.al-rules li').innerText(); })()));
+    ok('passato non rispettato', /Nessuna partita rispetta/.test(await hist(100)));
+    ok('passato tolto', /Napoli/.test(await hist(null, true)) && db.get('alert|rules').value.rules[0].hist === null);
     // almeno 100%: il modello non ci arriva mai al 62'
     await page.goto(SET); await until('.al-rules li');
     await page.locator('.al-rules li button:has-text("Modifica")').click();

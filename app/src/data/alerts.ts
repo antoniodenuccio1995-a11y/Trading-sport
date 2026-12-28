@@ -1,7 +1,9 @@
 // Avvisi sulle partite (1.26): strategie salvate (telefono + account) e notifiche Web Push.
 import { useEffect, useState } from "preact/hooks";
 import { SUPABASE_URL, VAPID_PUBLIC } from "../config";
-import { cleanRule, favSide, MAX_RULES, needsModel, probValues, ruleMinute, type AlertRule, type ProbKey } from "../../../supabase/functions/ta-alerts/rules";
+import { cleanRule, favSide, HIST_GROUP, MAX_RULES, needsHist, needsModel, probValues, ruleMinute, type AlertRule, type HistFilter, type ProbKey } from "../../../supabase/functions/ta-alerts/rules";
+import { matchStrategies, type MatchStrat, type MatchStrats } from "../stats/matchStrategies";
+import { MIN_N, STRATS, type Rule } from "../stats/strategies";
 import { matchForecast } from "../stats/derived";
 import { liveProbabilities } from "../stats/live";
 import type { LiveRow } from "./live";
@@ -15,7 +17,7 @@ const newId = () => `r${Date.now().toString(36)}${Math.random().toString(36).sli
 
 export const EMPTY_RULE: Omit<AlertRule, "id"> = {
   name: "", on: true, leagues: [], from: 0, to: 90, score: "any",
-  gMin: null, gMax: null, sotMin: null, shMin: null, coMin: null, noRed: false, favMax: null, probs: [],
+  gMin: null, gMax: null, sotMin: null, shMin: null, coMin: null, noRed: false, favMax: null, probs: [], hist: null,
 };
 
 /** Modelli da cui partire: condizioni classiche del trading in diretta, da adattare. Non sono consigli. */
@@ -72,7 +74,7 @@ export async function setRules(list: AlertRule[]): Promise<boolean> {
   emit();
   const ok = await saveRemote(rules);
   if (ok) setDirty(false);
-  if (ok && onModelNeeded && rules.some((r) => r.on && needsModel(r))) onModelNeeded();
+  if (ok && onModelNeeded && rules.some((r) => r.on && (needsModel(r) || needsHist(r)))) onModelNeeded();
   return ok;
 }
 export const saveRule = (r: Omit<AlertRule, "id"> & { id?: string }) => {
@@ -182,25 +184,57 @@ export function liveProbsFor(m: Match, row: LiveRow): Record<ProbKey, number | n
   return probValues(liveProbabilities(fc.lh, fc.la, { min, h: row.h, a: row.a }), favSide({ lg: m.lg, oh: m.oh ?? m.ch, oa: m.oa ?? m.ca }));
 }
 
+// ---- filtro sui numeri del passato (1.31): stessi numeri della pagina Strategie e della scheda Partite simili ----
+const pref = <T,>(k: string, d: T): T => { try { const v = localStorage.getItem(`ta.${k}`); return v === null ? d : ((JSON.parse(v) as T | null) ?? d); } catch { return d; } };
+/** Le strategie che si possono scegliere: le 8 pronte e quelle scritte nella pagina Strategie (salvate sul dispositivo). */
+export function histChoices(): { id: string; name: string }[] {
+  return [...STRATS.map((d) => ({ id: d.id, name: d.name })), ...pref<Rule[]>("strat.mine", []).map((r) => ({ id: `mia-${r.id}`, name: r.name || "La mia strategia" }))];
+}
+/** Strategie della partita (calcolate una volta per partita, con la commissione della pagina Strategie). */
+export function matchStratsFor(m: Match, all: Match[]): MatchStrats {
+  return matchStrategies(m, all, { commission: pref<{ commission?: number }>("strat.f", {}).commission ?? 5, rules: pref<Rule[]>("strat.mine", []) });
+}
+export interface HistCheck { ok: boolean; x: MatchStrat | null; text: string }
+/** La partita rispetta il filtro sul passato? Con il testo da mostrare (es. "Lay X: 54% vincenti, ROI +3% su 230 partite simili"). */
+export function histCheck(h: HistFilter, ms: MatchStrats): HistCheck {
+  const x = ms.list.find((y) => y.def.id === h.s) ?? null;
+  if (!x) return { ok: false, x, text: "strategia non trovata su questo dispositivo" };
+  const r = x[h.g];
+  const pc = (v: number) => `${Math.round(v)}%`.replace("-", "−");
+  const text = `${x.def.short}: ${r.n ? `${pc(r.p * 100)} vincenti${r.roi !== null ? `, rendimento ${r.roi > 0 ? "+" : ""}${pc(r.roi)}` : ""} su ${r.n} (${HIST_GROUP[h.g]})` : `nessuna partita (${HIST_GROUP[h.g]})`}`;
+  const ok = x.fit !== "no" && r.n > 0 && r.n >= (h.n ?? 1)
+    && (h.win === null || Math.round(r.p * 100) >= h.win)
+    && (h.roi === null || (r.roi !== null && Math.round(r.roi) >= h.roi));
+  return { ok, x, text };
+}
+export const HIST_MIN_N = MIN_N;
+
 const XG_AT = "ta.alerts.xgAt";
 /**
  * Il server non ha il modello della vigilia: l'app gli lascia sull'account i gol attesi (casa, ospite) delle partite
- * dei prossimi 7 giorni, così può calcolare le stesse probabilità in diretta. Al massimo ogni 6 ore, e solo se
- * almeno una strategia attiva ha filtri in percentuale.
+ * dei prossimi 7 giorni, così può calcolare le stesse probabilità in diretta, e (1.31) per ogni strategia con il filtro
+ * sul passato l'elenco delle partite che lo rispettano. Al massimo ogni 6 ore, e solo se serve a una strategia attiva.
  */
 export async function syncModelInputs(matches: Match[], force = false): Promise<number | null> {
-  if (!rules.some((r) => r.on && needsModel(r)) || !hasStoredSession()) return null;
+  const histRules = rules.filter((r) => r.on && r.hist);
+  if (!rules.some((r) => r.on && needsModel(r)) && !histRules.length) return null;
+  if (!hasStoredSession()) return null;
   try { if (!force && Date.now() - Number(localStorage.getItem(XG_AT) ?? 0) < 6 * 3600000) return null; } catch { /* memoria non disponibile */ }
   const s = await getSession().catch(() => null);
   if (!s) return null;
-  const now = Date.now() / 60000, m: Record<string, [number, number]> = {};
+  const now = Date.now() / 60000, m: Record<string, [number, number]> = {}, h: Record<string, number[]> = {};
+  for (const r of histRules) h[r.id] = [];
   for (const x of matches) {
     if (x.ko === null || x.ko < now - 180 || x.ko > now + 7 * 1440 || x.fh !== null) continue;
     const fc = matchForecast(x);
     if (fc) m[String(x.id)] = [Math.round(fc.lh * 1000) / 1000, Math.round(fc.la * 1000) / 1000];
+    if (histRules.length) {
+      const ms = matchStratsFor(x, matches);
+      for (const r of histRules) if (histCheck(r.hist!, ms).ok) h[r.id].push(x.id);
+    }
   }
   const { error } = await (await supa()).from("ta_user_data").upsert(
-    { user_id: s.user.id, kind: "alert", key: "xg", value: { at: new Date().toISOString(), m }, updated_at: new Date().toISOString() },
+    { user_id: s.user.id, kind: "alert", key: "xg", value: { at: new Date().toISOString(), m, h }, updated_at: new Date().toISOString() },
     { onConflict: "user_id,kind,key" });
   if (error) return null;
   try { localStorage.setItem(XG_AT, String(Date.now())); } catch { /* memoria non disponibile */ }

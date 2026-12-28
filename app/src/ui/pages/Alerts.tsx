@@ -1,6 +1,6 @@
-// Avvisi (1.26; dalla 1.30 solo le partite segnalate e gli ultimi avvisi, le strategie stanno in Impostazioni).
+// Avvisi (1.26; dalla 1.31 solo le partite segnalate e gli ultimi avvisi, le strategie stanno in Impostazioni).
 import { useEffect, useMemo, useState } from "preact/hooks";
-import { liveProbsFor, pushState, recentAlerts, syncRules, useRules, type AlertRule, type PushState, type SentAlert } from "../../data/alerts";
+import { histCheck, liveProbsFor, matchStratsFor, pushState, recentAlerts, syncRules, useRules, type AlertRule, type PushState, type SentAlert } from "../../data/alerts";
 import { liveClock, NO_LIVE, useLiveFile } from "../../data/live";
 import { matchById, teamName } from "../../data/store";
 import { PROB_LABEL, ruleMatches } from "../../../../supabase/functions/ta-alerts/rules";
@@ -26,11 +26,13 @@ export function AlertsPage() {
       const m = matchById(Number(id));
       if (!m) continue;
       const pre = { lg: m.lg, oh: m.oh ?? m.ch, oa: m.oa ?? m.ca };
-      let probs: ReturnType<typeof liveProbsFor> | undefined;
+      let probs: ReturnType<typeof liveProbsFor> | undefined, ms: ReturnType<typeof matchStratsFor> | undefined;
       for (const r of rules) {
+        if (!r.on) continue;
         if (r.probs.length && probs === undefined) probs = liveProbsFor(m, row);
-        if (!ruleMatches(r, row, pre, probs ?? null)) continue;
-        out.push({ rule: r, id: m.id, probs: r.probs.map((f) => `${PROB_LABEL[f.k]} ${Math.round(probs![f.k]!)}%`) });
+        const hc = r.hist ? histCheck(r.hist, (ms ??= matchStratsFor(m, s.matches))) : null;
+        if (!ruleMatches(r, row, pre, probs ?? null, hc?.ok ?? null)) continue;
+        out.push({ rule: r, id: m.id, probs: [...r.probs.map((f) => `${PROB_LABEL[f.k]} ${Math.round(probs![f.k]!)}%`), ...(hc ? [hc.text] : [])] });
       }
     }
     return out;
