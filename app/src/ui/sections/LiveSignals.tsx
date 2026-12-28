@@ -128,7 +128,7 @@ export function LiveSignals({ m, fc, live, at, manual, children }: { m: Match; f
       {live.st !== "post" && <Entry p={p} />}
       {live.st !== "post" && trades.length > 0 && <div class="lv-sig"><h3>Uscire adesso?</h3>{trades.map((t) => <OpenTrade key={t.id} t={t} p={p} minute={minute} live={live} m={m} />)}</div>}
       {!manual && children}
-      <p class="note">Le stime partono dalla forza delle squadre, dal minuto e dal punteggio. Non sanno di tiri, cambi ed espulsioni. Sui gol possono stare 3-6 punti sotto il vero. Sono una lettura dei numeri, non una previsione certa.</p>
+      <p class="note">Le stime guardano forza delle squadre, minuto e punteggio. Non vedono tiri, cambi ed espulsioni. Sui gol di solito sono un po' basse (da 3 a 6 punti percentuali). Sono una lettura dei numeri, non una certezza.</p>
     </Card>
   );
 }

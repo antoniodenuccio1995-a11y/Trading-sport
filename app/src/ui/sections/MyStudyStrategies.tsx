@@ -24,7 +24,7 @@ export function MyStudyStrategies() {
       <Card title={`Le tue strategie${mine.length ? ` (${mine.length})` : ""}`} right={!edit && mine.length < 30 && <button type="button" class="btn primary" onClick={() => setEdit(newRule())}>+ Nuova</button>}>
         {!mine.length
           ? <p class="empty">Nessuna strategia tua. Tocca <b>+ Nuova</b>, oppure <b>Copia e modifica</b> sotto una strategia pronta nella pagina <a href="#/strategie">Strategie</a>.</p>
-          : <p class="note sim-intro">Ognuna ha i suoi filtri (campionato e quota della favorita) ed è misurata sulle partite del passato. La tua stima resta separata dai numeri del passato. Commissione exchange {String(f.commission).replace(".", ",")}% (si cambia nella pagina <a href="#/strategie">Strategie</a>).</p>}
+          : <p class="note sim-intro">Ogni strategia ha i suoi filtri ed è provata sulle partite del passato. La tua stima resta a parte e non cambia quei numeri. Commissione exchange {String(f.commission).replace(".", ",")}% (si cambia nella pagina <a href="#/strategie">Strategie</a>).</p>}
       </Card>
       {edit && <RuleEditor key={edit.id} rule={edit} leagues={leagues} onSave={save} onCancel={() => setEdit(null)} />}
       {mine.map((r) => <MyCard key={r.id} rule={r} f={f} onEdit={() => { setEdit(r); setTimeout(() => document.querySelector(".strat-form")?.scrollIntoView({ block: "center" }), 50); }} onDelete={() => setMine(mine.filter((x) => x.id !== r.id))} />)}
@@ -91,7 +91,7 @@ function RuleEditor({ rule, leagues, onSave, onCancel }: { rule: Rule; leagues: 
         {sel("Campionato", r.league, [["all", "Tutti"], ...leagues.map((l) => [l.code, l.name] as [string, string])], (v) => up({ league: v }))}
         <label>La tua stima (%)<DecimalInput class="input" value={r.myP ?? null} placeholder="facoltativa" onValue={(v) => up({ myP: v === null ? null : Math.max(1, Math.min(99, v)) })} /></label>
       </div>
-      <p class="note">La tua stima è la probabilità che pensi abbia la giocata: l'app la mette accanto ai numeri del passato, senza cambiarli.</p>
+      <p class="note">La tua stima: quante volte su 100 pensi che la giocata sia vincente. La vedi accanto ai numeri del passato.</p>
       <div class="strat-actions"><button type="button" class="btn primary" onClick={() => onSave({ ...r, name: r.name.trim() })}>Salva</button><button type="button" class="btn" onClick={onCancel}>Annulla</button></div>
     </Card>
   );

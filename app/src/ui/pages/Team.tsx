@@ -78,13 +78,13 @@ export function Team({ route }: { route: Route }) {
       <div data-tour="profile"><TeamOverview team={id} list={dom} league={s.byLeagueSeason.get(`${domestic}|${season}`) ?? []} /></div>
       <Card title="Segnali" cid="squadra.segnali" right={<span class="muted">{leagueName(domestic ?? "")} · {season}</span>}>
         <Signals name={team.name} list={teamMatches(dom, id, "all")} team={id} agg={tot} color="h" />
-        <p class="note">Forma relativa: punti a partita nelle ultime 8 contro tutta la stagione. SoTR: quota dei tiri in porta. PDO: gol sui tiri in porta + parate × 1000; lontano da 1000 di solito rientra.</p>
+        <p class="note">Forma: punti a partita nelle ultime 8, rispetto a tutta la stagione. SoTR: su 100 tiri in porta nelle sue partite, quanti sono suoi. PDO: quanto rende sotto porta, in attacco e in difesa (1000 è la media); se è molto lontano da 1000, di solito ci ritorna.</p>
       </Card>
       <div class="grid2">
         <Card title="Statistiche" cid="squadra.statistiche" right={<PeriodSeg value={period} onChange={setPeriod} />}>
           <p class="muted" style="margin-top:0">{periodLabel(period, season, lgSeasons)} · {leagueName(domestic ?? "")}</p>
           <StatTable cols={[{ label: "Totale", agg: pTot, ref: L }, { label: "Casa", agg: pHome, ref: LH }, { label: "Trasferta", agg: pAway, ref: LA }]} refCol={{ label: "Media lega", agg: L }} />
-          <p class="note">▲▼ scarto dalla media del campionato, stessa sede e stesso periodo. Solo partite di {leagueName(domestic ?? "")}.</p>
+          <p class="note">▲▼ quanto è sopra o sotto la media del campionato (stesse partite in casa o fuori, stesso periodo). Solo partite di {leagueName(domestic ?? "")}.</p>
         </Card>
         <div>
           <Results title="Prossime partite" list={next} upcoming cid="squadra.prossime" />
@@ -102,7 +102,7 @@ export function Team({ route }: { route: Route }) {
               { label: `Totale ${season}`, agg: tot, ref: hTot }, { label: "Storico totale", agg: hTot, isRef: true },
               { label: `Casa ${season}`, agg: sHome, ref: hHome }, { label: `Trasferta ${season}`, agg: sAway, ref: hAway },
             ]} />
-            <p class="note">Storico: {histSeasons[0]} – {histSeasons[histSeasons.length - 1]} in {leagueName(domestic ?? "")}. ▲▼ scarto dallo storico della squadra, stessa sede.</p>
+            <p class="note">Storico: {histSeasons[0]} – {histSeasons[histSeasons.length - 1]} in {leagueName(domestic ?? "")}. ▲▼ quanto è sopra o sotto le sue stagioni passate (stesse partite in casa o fuori).</p>
           </>
         ) : <p class="muted">Nessuna stagione precedente in {leagueName(domestic ?? "")} in archivio.</p>}
       </Card>

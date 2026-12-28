@@ -27,6 +27,8 @@ const ICON = fs.readFileSync(path.join(process.env.REPO || '/home/user/Trading-s
     // menu: voce Strategie
     ok('voce di menu', await page.$('nav.nav a[href="#/strategie"]') !== null);
     const card = page.locator('.card:has-text("Lay del pareggio in diretta")');
+    ok('spiegazione chiusa', /Come funziona/.test(await card.innerText()) && !/Cosa fai/i.test(await card.innerText()));
+    await card.locator('summary:has-text("Come funziona")').click();
     const txt = await card.innerText();
     ok('spiegazione lay al 65', /Cosa fai/i.test(txt) && /65'/.test(txt) && /Come si esce/i.test(txt));
     const p65 = await card.locator('.kpi b').first().innerText();
@@ -56,7 +58,7 @@ const ICON = fs.readFileSync(path.join(process.env.REPO || '/home/user/Trading-s
     await page.waitForSelector('.card:has-text("Over 2,5 prima della partita") .kpi');
     const over = page.locator('.card:has-text("Over 2,5 prima della partita")');
     ok('rendimento prima', /rendimento sul rischio/.test(await over.innerText()));
-    await over.locator('summary').click();
+    await over.locator('summary:has-text("Stagione per stagione")').click();
     ok('stagioni', (await over.locator('tbody tr').count()) >= 3);
     const before = await over.locator('.kpi span').nth(3).innerText();
     await page.locator('label:has-text("Quota della favorita") select').selectOption('strong');

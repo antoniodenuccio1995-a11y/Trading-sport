@@ -167,7 +167,7 @@ function Register() {
               </div>
             );
           })}
-          <p class="note">Esito dal risultato in archivio, quota di chiusura dall'archivio se manca. Uscito prima (cash out)? Usa «Parziale…» e scrivi l'importo.</p>
+          <p class="note">L'esito arriva dal risultato finale. Sei uscito prima (cash out)? Tocca «Parziale…» e scrivi quanto hai incassato.</p>
         </Card>
       )}
 

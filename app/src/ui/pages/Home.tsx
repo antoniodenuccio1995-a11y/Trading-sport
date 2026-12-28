@@ -48,7 +48,7 @@ export function Home({ route }: { route: Route }) {
       {list.length
         ? <MatchGroups matches={list} order={order} />
         : <Card><p class="empty">Nessuna partita per questo giorno{onlyFav && all.length ? " nei campionati preferiti" : ""}.</p></Card>}
-      <p class="note">1 X 2: probabilità stimate, sotto la quota media dei bookmaker. O2,5 e GG: quante volte è successo in stagione (casa in casa, ospite fuori), non la stima della partita. <a href="#/impostazioni?tab=vedere">Scegli le colonne</a>.</p>
+      <p class="note">1 X 2: la nostra stima in percentuale, con sotto la quota media dei bookmaker. O2,5 e GG: quante volte è successo quest'anno (la squadra di casa nelle sue partite in casa, l'ospite in quelle fuori). <a href="#/impostazioni?tab=vedere">Scegli le colonne</a>.</p>
       <LeagueMap day={day} />
     </>
   );

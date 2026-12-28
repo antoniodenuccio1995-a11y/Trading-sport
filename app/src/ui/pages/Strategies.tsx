@@ -112,7 +112,7 @@ export function StrategiesPage() {
           </label>
           <label>Commissione exchange (%)<DecimalInput class="input" value={f.commission} onValue={(v) => set({ commission: v === null ? 5 : Math.max(0, Math.min(20, v)) })} /></label>
         </div>
-        <p class="note">La favorita si guarda dalle quote 1 e 2 di chiusura. La commissione vale per le giocate su exchange (Betfair, Betflag); i bookmaker hanno già il margine nella quota.</p>
+        <p class="note">La favorita è la squadra con la quota più bassa poco prima del via. La commissione conta solo sugli exchange (Betfair, Betflag): sui bookmaker il loro guadagno è già dentro la quota.</p>
       </Card>
 
       <Card title="Le tue strategie" right={<a class="btn" href="#/impostazioni?tab=strategie">{mine.length ? "Apri" : "+ Nuova"}</a>}>
@@ -131,9 +131,9 @@ export function StrategiesPage() {
 
       <p class="note">
         {kind === "live"
-          ? "In diretta: l'archivio ha i minuti dei gol (stagione in corso in quasi tutti i campionati, più le stagioni passate di Austria e Danimarca) ma non le quote in diretta. Per questo si misura quanto spesso la giocata è vincente e la quota di pareggio: confrontala con la quota che trovi sull'exchange."
-          : "Prima della partita: quote di chiusura dell'archivio, dal 2021/22 (Betfair dal 2024/25)."}
-        {" "}Ogni trade vale 1 di rischio ed è tenuto fino alla fine, senza uscite a metà. Sono letture del passato: non dicono cosa succederà. Più filtri provi, più è facile trovare un risultato positivo per caso.
+          ? "In diretta: abbiamo i minuti dei gol (di questa stagione in quasi tutti i campionati), ma non le quote durante la partita. Per questo vedi quante volte la giocata è vincente e la quota minima per non perderci: confrontala con la quota che trovi sull'exchange."
+          : "Prima della partita: quote di poco prima del via, dal 2021/22 (Betfair dal 2024/25)."}
+        {" "}Ogni trade rischia la stessa cifra ed è tenuto fino alla fine. Sono numeri del passato, non dicono cosa succederà. Attenzione: più filtri provi, più è facile trovare un risultato positivo solo per fortuna.
       </p>
       {f.league !== "all" && <p class="note">Campionato: {leagueName(f.league)}.</p>}
     </>
@@ -148,6 +148,8 @@ function StratCard({ def, f, onMinute, onNil, onCopy }: { def: StratDef; f: Filt
   return (
     <Card title={def.name} right={<TrustChip r={r} />}>
       <p class="strat-short">{def.short}{def.kind === "live" ? ` dal ${f.minute}'` : ""}</p>
+      <details class="strat-more strat-howbox">
+        <summary>Come funziona</summary>
       <dl class="strat-how">
         <div><dt>Cosa fai</dt><dd>{ex.what}</dd></div>
         <div><dt>Vincente se</dt><dd>{ex.win}</dd></div>
@@ -155,6 +157,7 @@ function StratCard({ def, f, onMinute, onNil, onCopy }: { def: StratDef; f: Filt
         <div><dt>Come si esce</dt><dd>{ex.trade}</dd></div>
         <div><dt>Attenzione</dt><dd>{ex.watch}</dd></div>
       </dl>
+      </details>
       {def.kind === "live" && (
         <div class="strat-ctl">
           <label>Minuto di entrata

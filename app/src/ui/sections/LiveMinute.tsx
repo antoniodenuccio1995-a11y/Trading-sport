@@ -95,9 +95,9 @@ function ScoreTable({ p }: { p: LiveProb }) {
 }
 
 const VIEW_NOTE: Record<StageView, string> = {
-  esito: "Sulle torri ogni tacca vale 10 punti.",
-  gol: "Le torri dicono quante volte su 100 il gol è già arrivato a quel minuto, divise tra le due squadre. Ogni tacca vale 10 punti. Il 90' comprende il recupero.",
-  risultati: "Ogni torre è un finale possibile da qui. Ogni tacca vale 5 punti.",
+  esito: "Sulle torri ogni tacca vale 10%.",
+  gol: "Le torri dicono quante volte su 100 il gol è già arrivato a quel minuto, divise tra le due squadre. Ogni tacca vale 10%. Il 90' comprende il recupero.",
+  risultati: "Ogni torre è un finale possibile da qui. Ogni tacca vale 5%.",
 };
 
 /** Minuto e punteggio a scelta: stadio, tabella e curva si aggiornano insieme. */
@@ -165,8 +165,8 @@ export function LiveMinute({ m, fc, live }: { m: Match; fc: Forecast; live?: Liv
         </div>
       </div>}
       {what === "gol"
-        ? <p class="note">Provato su circa 11.800 partite: dal fischio d'inizio la stima è vicina al vero (1-2 punti). Nella ripresa il gol arriva più spesso di quanto stimato, da 3 a 7 punti. Se una squadra è molto più forte dell'altra, la divisione tra le due è un po' esagerata.</p>
-        : <p class="note">Gol attesi da qui alla fine: {fmtNum(p.left, 1)}. Conta minuto, punteggio e forza delle squadre. Non sa di espulsioni, cambi e di come sta andando la partita: per quello guarda il campo. Provato su circa 11.800 partite: sui gol può stare più basso del vero di 3-6 punti.</p>}
+        ? <p class="note">Controllata su circa 11.800 partite: a inizio gara la stima sbaglia di poco (1-2 punti percentuali). Nella ripresa il gol arriva un po' più spesso di quanto dice (da 3 a 7 punti). Se una squadra è molto più forte, la stima la favorisce un po' troppo.</p>
+        : <p class="note">Gol attesi da qui alla fine: {fmtNum(p.left, 1)}. La stima guarda minuto, punteggio e forza delle squadre. Non vede espulsioni, cambi e come sta andando la partita: per quello guarda il campo. Sui gol di solito è un po' bassa (da 3 a 6 punti percentuali).</p>}
     </Card>
   );
 }
@@ -221,7 +221,7 @@ export function MatchReaction({ m }: { m: Match }) {
         <ul class="rx-facts">{back(H, d.h)}{back(A, d.a)}</ul>
       </>}
       {ht && <div class="grid2">{block("Avanti all'intervallo", d.hh.lead, d.ha.lead, d.hl.lead)}{block("Sotto all'intervallo", d.hh.behind, d.ha.behind, d.hl.behind)}</div>}
-      <p class="note">{mins ? `Primo gol: stagione ${m.s}, tutte le competizioni, dove la fonte dice chi ha segnato (${d.h.n} e ${d.a.n} partite). ` : "Chi ha segnato per primo non è disponibile per queste squadre. "}{ht ? `Intervallo: ${leagueName(m.lg)}, ${d.seasons.join(" e ")}. ` : ""}Con meno di {FEW} casi si vede il numero, non la percentuale. Le squadre forti rimontano di più anche perché sono forti.</p>
+      <p class="note">{mins ? `Primo gol: stagione ${m.s}, tutte le competizioni, dove la fonte dice chi ha segnato (${d.h.n} e ${d.a.n} partite). ` : "Chi ha segnato per primo non è disponibile per queste squadre. "}{ht ? `Intervallo: ${leagueName(m.lg)}, ${d.seasons.join(" e ")}. ` : ""}Con meno di {FEW} casi vedi quante volte è successo, non la percentuale. Le squadre forti rimontano di più anche solo perché sono più forti.</p>
     </Card>
   );
 }
