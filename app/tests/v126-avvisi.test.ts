@@ -51,6 +51,8 @@ describe("condizioni", () => {
     expect(ruleMatches(rule({ score: "favBehind" }), live({ h: 1 }), { lg: "I1", oh: 4, oa: 1.9 })).toBe(true);
     expect(ruleMatches(rule({ score: "favNotAhead" }), live(), pre)).toBe(true);
     expect(ruleMatches(rule({ score: "favNotAhead" }), live({ h: 1 }), pre)).toBe(false);
+    expect(ruleMatches(rule({ score: "favAhead" }), live({ h: 1 }), pre)).toBe(true);
+    expect(ruleMatches(rule({ score: "favAhead" }), live(), pre)).toBe(false);
     // senza quote le condizioni sulla favorita non scattano
     expect(ruleMatches(rule({ score: "favBehind" }), live({ a: 1 }), { lg: "I1", oh: null, oa: null })).toBe(false);
   });

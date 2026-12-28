@@ -64,3 +64,12 @@ revoke all on function public.ta_live_tick() from public, anon, authenticated;
 
 -- Pulizia: avvisi più vecchi di 60 giorni.
 select cron.schedule('ta-alerts-cleanup', '25 3 * * *', $$delete from public.ta_alerts_sent where sent_at < now() - interval '60 days'$$);
+
+-- Chiave privata delle notifiche (Web Push): sta nel Vault col nome 'ta_vapid_private', inserita a mano
+-- (select vault.create_secret('<chiave>', 'ta_vapid_private');), mai nel repository. La legge solo la Edge Function.
+create or replace function public.ta_vapid_private() returns text
+language sql stable security definer set search_path = '' as $$
+  select decrypted_secret from vault.decrypted_secrets where name = 'ta_vapid_private' limit 1;
+$$;
+revoke all on function public.ta_vapid_private() from public, anon, authenticated;
+grant execute on function public.ta_vapid_private() to service_role;

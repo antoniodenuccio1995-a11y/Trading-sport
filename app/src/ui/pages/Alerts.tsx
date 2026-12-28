@@ -3,10 +3,10 @@ import { useEffect, useMemo, useState } from "preact/hooks";
 import { deleteRule, disablePush, EMPTY_RULE, enablePush, pushState, recentAlerts, saveRule, syncRules, TEMPLATES, testPush, toggleRule, useRules, type AlertRule, type PushState, type SentAlert } from "../../data/alerts";
 import { liveClock, NO_LIVE, useLiveFile } from "../../data/live";
 import { leagueName, matchById, teamName } from "../../data/store";
-import { ruleMatches, SCORE_LABEL, type ScoreRule } from "../../../../supabase/functions/ta-alerts/rules";
+import { cleanRule, ruleMatches, SCORE_LABEL, type ScoreRule } from "../../../../supabase/functions/ta-alerts/rules";
 import { Card, DecimalInput, fmtOdd, useStore } from "../components/common";
 import { useSession } from "../components/session";
-import { href } from "../router";
+import { href, type Route } from "../router";
 
 /** Le condizioni della strategia in parole, nell'ordine in cui si leggono. */
 export function ruleSummary(r: AlertRule): string {
@@ -29,11 +29,24 @@ const pre = (id: number) => {
   return m ? { lg: m.lg, oh: m.oh ?? m.ch, oa: m.oa ?? m.ca } : null;
 };
 
-export function AlertsPage() {
+/** Strategia da precompilare dall'indirizzo (#/avvisi?nuova=<JSON>), es. dalla pagina Strategie. */
+function fromLink(q: URLSearchParams): Omit<AlertRule, "id"> | null {
+  const raw = q.get("nuova");
+  if (!raw) return null;
+  try {
+    const r = cleanRule({ ...EMPTY_RULE, ...JSON.parse(raw), id: "x" });
+    if (!r) return null;
+    const { id: _id, ...rest } = r;
+    return { ...rest, on: true };
+  } catch { return null; }
+}
+
+export function AlertsPage({ route }: { route: Route }) {
   const s = useStore();
   const rules = useRules();
   const session = useSession();
-  const [edit, setEdit] = useState<(Omit<AlertRule, "id"> & { id?: string }) | null>(null);
+  const [edit, setEdit] = useState<(Omit<AlertRule, "id"> & { id?: string }) | null>(() => fromLink(route.q));
+  useEffect(() => { const r = fromLink(route.q); if (r) setEdit(r); }, [route.q.get("nuova")]);
   const [saved, setSaved] = useState("");
   useEffect(() => { if (session) syncRules(); }, [session?.user.id]);
 

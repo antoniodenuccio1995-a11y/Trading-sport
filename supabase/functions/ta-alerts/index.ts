@@ -3,14 +3,15 @@
 // Chiamate (POST JSON):
 //   header x-ta-token, {mode:'tick', wait?:secondi}   dal cron ta-live, ogni minuto in cui si gioca
 //   header Authorization: Bearer <accesso>, {mode:'test'}   notifica di prova sui dispositivi di chi chiama
-// Segreti: VAPID_PUBLIC, VAPID_PRIVATE (chiave privata, solo qui), VAPID_SUBJECT (facoltativo).
+// Chiave privata delle notifiche: segreto VAPID_PRIVATE oppure, se manca, il Vault (ta_vapid_private, solo service_role).
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 import { alertText, cleanRule, type AlertRule, type LiveLike, MAX_RULES, ruleMatches } from "./rules.ts";
 import { sendPush, type PushSub, type Vapid } from "./webpush.ts";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
+// chiave pubblica: la stessa di app/src/config.ts (VAPID_PUBLIC)
 const vapid: Vapid = {
-  publicKey: Deno.env.get("VAPID_PUBLIC") ?? "",
+  publicKey: Deno.env.get("VAPID_PUBLIC") ?? "BAuw8pO9w0HFmqMUcdGOp68tkXjaUoBhz9DWtuuJ63vBzFrAK6pLM70dEqLDWBzv5Fb7C1EJV2sTh8QKbx_Tec8",
   privateKey: Deno.env.get("VAPID_PRIVATE") ?? "",
   subject: Deno.env.get("VAPID_SUBJECT") ?? "https://antoniodenuccio1995-a11y.github.io/Trading-sport/",
 };
@@ -84,7 +85,11 @@ Deno.serve(async (req) => {
   });
   if (req.method === "OPTIONS") return json({});
   if (req.method !== "POST") return json({ error: "usa POST" }, 405);
-  if (!vapid.publicKey || !vapid.privateKey) return json({ error: "chiavi delle notifiche mancanti" }, 500);
+  if (!vapid.privateKey) {
+    const { data } = await db.rpc("ta_vapid_private");
+    vapid.privateKey = typeof data === "string" ? data : "";
+  }
+  if (!vapid.privateKey) return json({ error: "chiavi delle notifiche mancanti" }, 500);
   let body: { mode?: string; wait?: number } = {};
   try { body = await req.json(); } catch { /* corpo vuoto */ }
   try {

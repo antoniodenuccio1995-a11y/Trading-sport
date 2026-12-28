@@ -1,7 +1,7 @@
 // Avvisi sulle partite (1.26): le strategie di chi usa l'app e il controllo su una partita in diretta.
 // Usato sia dall'app (lista "Adesso in diretta") sia dalla Edge Function ta-alerts (notifiche): nessuna dipendenza.
 
-export type ScoreRule = "any" | "draw" | "nil" | "close" | "home" | "away" | "favBehind" | "favNotAhead";
+export type ScoreRule = "any" | "draw" | "nil" | "close" | "home" | "away" | "favBehind" | "favNotAhead" | "favAhead";
 
 export interface AlertRule {
   id: string;
@@ -44,6 +44,7 @@ export const SCORE_LABEL: Record<ScoreRule, string> = {
   away: "Ospite in vantaggio",
   favBehind: "Favorita in svantaggio",
   favNotAhead: "Favorita non in vantaggio",
+  favAhead: "Favorita in vantaggio",
 };
 
 /** Minuto per il controllo: intervallo = 45, recupero del 1° tempo = 45, del 2° = 90; null fuori dai 90 minuti. */
@@ -75,7 +76,7 @@ export function ruleMatches(rule: AlertRule, live: LiveLike, pre: PreMatch): boo
   if (rule.gMax !== null && g > rule.gMax) return false;
   const fav = favSide(pre);
   const favOdds = fav === "h" ? pre.oh : fav === "a" ? pre.oa : null;
-  const needsFav = rule.favMax !== null || rule.score === "favBehind" || rule.score === "favNotAhead";
+  const needsFav = rule.favMax !== null || rule.score === "favBehind" || rule.score === "favNotAhead" || rule.score === "favAhead";
   if (needsFav && (fav === null || favOdds === null)) return false;
   if (rule.favMax !== null && favOdds! > rule.favMax) return false;
   const favDiff = fav === "h" ? diff : -diff;
@@ -87,6 +88,7 @@ export function ruleMatches(rule: AlertRule, live: LiveLike, pre: PreMatch): boo
     case "away": if (diff >= 0) return false; break;
     case "favBehind": if (favDiff >= 0) return false; break;
     case "favNotAhead": if (favDiff > 0) return false; break;
+    case "favAhead": if (favDiff <= 0) return false; break;
   }
   if (!atLeast(tot(live.sh.sot, live.sa.sot), rule.sotMin)) return false;
   if (!atLeast(tot(live.sh.sh, live.sa.sh), rule.shMin)) return false;

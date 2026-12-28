@@ -120,6 +120,11 @@ const session = { access_token: jwt, token_type: 'bearer', expires_in: 3600, exp
     await page.locator('.al-rules li button:has-text("Elimina")').click();
     for (let i = 0; i < 40 && db.get('alert|rules').value.rules.length; i++) await page.waitForTimeout(250);
     ok('eliminata', db.get('alert|rules').value.rules.length === 0 && await page.locator('.al-rules li').count() === 0);
+    // precompilata dall'indirizzo (pagina Strategie → Crea un avviso)
+    await page.goto(FILE + '#/avvisi?nuova=' + encodeURIComponent(JSON.stringify({ name: 'Da Strategie', from: 60, to: 75, score: 'favAhead', favMax: 1.7 })));
+    await until('.al-form');
+    ok('precompilata', (await page.locator('.al-form input.input').first().inputValue()) === 'Da Strategie' && (await page.locator('.al-form select').inputValue()) === 'favAhead'
+      && (await page.locator('.al-form label:has-text("Dal minuto") input').inputValue()) === '60');
     o.notifiche = (await page.locator('.card:has-text("Notifiche su questo dispositivo")').innerText()).replace(/\s+/g, ' ').slice(0, 200);
     await ctx.close();
   }

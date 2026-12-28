@@ -110,7 +110,7 @@ export function App() {
   else if (page === "partita") body = <MatchPage route={route} />;
   else if (page === "dati") body = <DataStatus />;
   else if (page === "schedina") body = <Schedina />;
-  else if (page === "avvisi") body = <AlertsPage />;
+  else if (page === "avvisi") body = <AlertsPage route={route} />;
   else body = <Home route={route} />;
 
   const active = (p: string, code?: string) => (page === p && (!code || route.path[1] === code) ? "active" : "");
