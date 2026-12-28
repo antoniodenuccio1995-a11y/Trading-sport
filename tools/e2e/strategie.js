@@ -1,0 +1,75 @@
+// 1.25 · Strategie: spiegazioni, numeri del passato, filtri, minuto di entrata, quota scritta; telefono e computer.
+const { chromium, devices } = require('playwright');
+const path = require('path'), fs = require('fs');
+const DATA = path.resolve('e2e/data'), FILE = 'file://' + path.resolve('e2e/TradingAnalytics.html');
+const ICON = fs.readFileSync(path.join(process.env.REPO || '/home/user/Trading-sport', 'app/public/icon.svg'));
+(async () => {
+  const b = await chromium.launch(), errors = [], fails = [], out = {};
+  fs.mkdirSync('e2e/shots', { recursive: true });
+  for (const [tag, opts] of [['mob', { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } }], ['desk', { viewport: { width: 1360, height: 900 } }]]) {
+    const ctx = await b.newContext(opts), page = await ctx.newPage(), o = out[tag] = {};
+    const ok = (k, v) => { o[k] = v; if (!v) fails.push(`${tag}: ${k}`); };
+    await ctx.addInitScript(() => localStorage.setItem('ta.fulvio.on', 'false'));
+    page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+    page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push('console: ' + m.text().slice(0, 200)); });
+    await page.route('https://r2.thesportsdb.com/**', (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: ICON }));
+    await page.route('https://cqfxjvrpspvycocvxghv.supabase.co/**', async (route) => {
+      const req = route.request(), u = new URL(req.url()), H = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+      if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: H });
+      const m = u.pathname.match(/ta-data\/(.*)$/);
+      if (m && fs.existsSync(path.join(DATA, m[1]))) return route.fulfill({ status: 200, contentType: 'application/json', body: fs.readFileSync(path.join(DATA, m[1])), headers: H });
+      return route.fulfill({ status: 200, contentType: 'application/json', body: '[]', headers: H });
+    });
+    const wide = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
+    await page.goto(FILE + '#/strategie');
+    await page.waitForSelector('h1:has-text("Strategie")', { timeout: 20000 });
+    await page.waitForSelector('.card:has-text("Lay del pareggio in diretta") .kpi');
+    // menu: voce Strategie
+    ok('voce di menu', await page.$('nav.nav a[href="#/strategie"]') !== null);
+    const card = page.locator('.card:has-text("Lay del pareggio in diretta")');
+    const txt = await card.innerText();
+    ok('spiegazione lay al 65', /Cosa fai/i.test(txt) && /65'/.test(txt) && /Come si esce/i.test(txt));
+    const p65 = await card.locator('.kpi b').first().innerText();
+    ok('percentuale vincente', /^\d+%$/.test(p65));
+    ok('quota di pareggio', /\d,\d\d/.test(await card.locator('.kpi').nth(1).innerText()));
+    ok('gol dopo il 65', /dopo il 65'/.test(txt));
+    // quota scritta: 1,50 nel lay deve dare un rendimento più alto di 3,00
+    const inp = card.locator('.strat-ctl input.input');
+    await inp.fill('1,5'); await inp.blur();
+    const r1 = await card.locator('.strat-mine b').innerText();
+    await inp.fill('3'); await inp.blur();
+    const r2 = await card.locator('.strat-mine b').innerText();
+    const num = (s) => Number(s.replace('−', '-').replace('+', '').replace('%', '').replace(',', '.'));
+    ok('rendimento alla quota scritta', num(r1) > num(r2) && /%$/.test(r1));
+    // minuto di entrata e solo 0-0
+    await card.locator('select').selectOption('75');
+    ok('minuto cambiato', /dal 75'/.test(await card.innerText()));
+    const n75 = await card.locator('.kpi span').first().innerText();
+    await card.locator('input[type=checkbox]').check();
+    const nNil = await card.locator('.kpi span').first().innerText();
+    const cnt = (s) => Number((s.match(/su ([\d.]+)/) || [])[1]?.replace(/\./g, ''));
+    ok('solo 0-0 riduce le partite', cnt(nNil) > 0 && cnt(nNil) < cnt(n75));
+    await page.screenshot({ path: `e2e/shots/strategie-live-${tag}.png`, fullPage: tag === 'mob' });
+    ok('niente scorrimento orizzontale (diretta)', await wide());
+    // prima della partita
+    await page.click('.seg button:has-text("Prima del via")');
+    await page.waitForSelector('.card:has-text("Over 2,5 prima della partita") .kpi');
+    const over = page.locator('.card:has-text("Over 2,5 prima della partita")');
+    ok('rendimento prima', /rendimento sul rischio/.test(await over.innerText()));
+    await over.locator('summary').click();
+    ok('stagioni', (await over.locator('tbody tr').count()) >= 3);
+    const before = await over.locator('.kpi span').nth(3).innerText();
+    await page.locator('label:has-text("Quota della favorita") select').selectOption('strong');
+    const after = await over.locator('.kpi span').nth(3).innerText();
+    ok('filtro favorita', before !== after);
+    ok('chip affidabilità', (await page.locator('.card .chip').count()) >= 5);
+    await page.screenshot({ path: `e2e/shots/strategie-pre-${tag}.png`, fullPage: tag === 'mob' });
+    ok('niente scorrimento orizzontale (prima)', await wide());
+    // le scelte restano dopo il riavvio
+    await page.reload(); await page.waitForSelector('h1:has-text("Strategie")');
+    ok('scelte ricordate', await page.locator('.seg button.on').innerText() === 'Prima del via');
+    await ctx.close();
+  }
+  await b.close();
+  console.log(JSON.stringify({ out, fails, errors }, null, 1));
+})();

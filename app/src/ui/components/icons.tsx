@@ -168,6 +168,16 @@ export const IcoTrash = (p: P) => (
   </Ico>
 );
 
+/** Strategie: lavagna con il percorso di gioco (cerchio, croce, freccia). */
+export const IcoStrategy = (p: P) => (
+  <Ico {...p}>
+    <rect x="3" y="4" width="18" height="16" rx="1.5" />
+    <circle cx="7.5" cy="15.5" r="1.6" />
+    <path d="M15 7.5l2.5 2.5M17.5 7.5L15 10" />
+    <path d="M9 14c2.5-1 4-3 5-5.5M14 8.5h-2.2M14 8.5v2.2" />
+  </Ico>
+);
+
 /** Campanella: avvisi delle strategie. */
 export const IcoBell = (p: P) => (
   <Ico {...p}>

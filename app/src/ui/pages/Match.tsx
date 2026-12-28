@@ -1,4 +1,5 @@
 import { useMemo, useState } from "preact/hooks";
+import { SimilarTab } from "../sections/Similar";
 import { dateShort, dayLong, kickoffTime } from "../../data/dates";
 import { leagueName, matchById, teamName } from "../../data/store";
 import { played, type Match as M } from "../../data/types";
@@ -77,6 +78,7 @@ function Analysis({ m, tab }: { m: M; tab: string }) {
       <SectionJump page="partita" tab={tab} />
       {tab === "sintesi" && <><MatchSummary m={m} fc={fc} />{!played(m) && <KeyPoints m={m} fc={fc} />}</>}
       {tab === "mercati" && <Markets m={m} fc={fc} />}
+      {tab === "simili" && <SimilarTab m={m} />}
       {tab === "minuti" && <>{fc && on && <LiveSignals m={m} fc={fc} live={on} at={live.at} />}{!done && !on && <p class="note lv-soon">{NO_LIVE.has(m.lg) ? "La diretta non c'è per questo campionato: la fonte gratuita (ESPN) non lo copre." : inLiveWindow(m.ko) ? "La diretta si accende qui al fischio d'inizio, con punteggio, minuto, \"Entrare adesso?\" e \"Uscire adesso?\"." : `In diretta: dal fischio d'inizio (ore ${kickoffTime(m.ko)}) qui compaiono punteggio, minuto, "Entrare adesso?" e "Uscire adesso?". Si aggiorna da sola ogni minuto.`}</p>}{fc ? <LiveMinute key={m.id} m={m} fc={fc} live={on} /> : <Card><p class="empty">Pochi dati per una stima minuto per minuto.</p></Card>}<MatchReaction m={m} /></>}
       {tab === "statistiche" && <><MatchProfiles m={m} /><Stats m={m} all={all} /></>}
       {tab === "tempi" && <><div data-tour="halves"><MatchHalves m={m} leagueAll={all} model={fc?.halves ?? null} /></div><div data-tour="minutes"><MatchMinutes m={m} /></div></>}

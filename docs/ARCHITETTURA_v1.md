@@ -314,6 +314,20 @@ Revisione completa (calcoli, modello, registro, dati, sicurezza, privacy, grafic
 - Nella lista partite, per le partite in corso, al posto dell'ora c'è il minuto (verde) e al posto di "vs" il punteggio (giallo); a fine partita "Fine" e il risultato. Una sola lettura del file per tutta l'app (`useLiveFile` in `data/live.ts`).
 - Nella scheda "Minuto per minuto" di una partita da giocare, una riga spiega che la diretta compare lì dal fischio d'inizio (o che manca per Romania e Croazia).
 
+### v1.25 · Strategie
+- Pagina **Strategie** (`#/strategie`, voce nel menu): per ogni strategia cosa fai, quando è vincente o perdente, come si esce di solito e a cosa stare attenti, poi i numeri del passato. Glossario: back, lay, ROI, edge, hedge, quota di pareggio, pattern, commissione.
+- Calcolo in `app/src/stats/strategies.ts` (test `app/tests/strategie.test.ts`). Ogni trade vale 1 di rischio (back: puntata 1; lay: responsabilità 1) ed è tenuto fino alla fine.
+- **Prima del via** (Over 2,5, Under 2,5, lay X su Betfair, favorita in casa fino a 1,80, X nelle partite equilibrate): quote di chiusura dell'archivio; rendimento con margine d'errore (circa 95%), metà e metà, stagione per stagione, serie peggiore. Etichetta "Pochi dati" sotto 150 trade, "Può essere caso" se il rendimento sta dentro il margine.
+- **In diretta** (lay X in parità al minuto scelto, Over 0,5 sullo 0-0, nessun altro gol): l'archivio non ha le quote live, quindi si mostra la percentuale vincente, la **quota di pareggio** (lay: 1 + p(1−c)/(1−p); back: 1 + (1−p)/(p(1−c))) con la forchetta, e il rendimento alla quota scritta da chi gioca. Minuti dei gol: circa 4.500 partite (stagione in corso, più Austria e Danimarca dal 2021).
+- Filtri ricordati sul dispositivo: campionato, quota della favorita (chiusura 1 e 2), commissione dell'exchange.
+- Ricalcolo indipendente in SQL sul database (27/12/2026, tutti i campionati): Over 2,5 −4,7% su 28.853 partite; Under 2,5 −7,1%; lay X Betfair −0,8% su 14.197 (con il 5%, a prezzo back: il lay reale è un po' peggio); favorita in casa −1,8% su 8.664; X equilibrate −3,0% su 8.476. Parità al 65': 1.375 partite su 4.485, finite non pari nel 50,5% (quota di pareggio del lay circa 1,97 con il 5%), almeno un gol dopo il 65' nel 60%.
+
+### v1.25 · Partite simili (pagina partita)
+- Scheda **Partite simili** (`?tab=simili`), tre sezioni nascondibili:
+  - **Campionato, casa e trasferta:** 1, X, 2, segna l'una e l'altra, GG, Over 2,5, porta inviolata, sempre dal punto di vista della partita (1 = vince la casa). Colonne: il campionato con la stessa favorita (casa o ospite) e la stessa fascia di quota (fino a 1,49; 1,50–1,99; 2,00–2,49; da 2,50), la squadra di casa in casa, l'ospite in trasferta. Dal 2021 o solo la stagione. Solo partite giocate prima di questa.
+  - **Gol fatti e subiti per fascia di minuti:** casa in casa e ospite in trasferta, partite con tutti i minuti e la squadra di ogni gol.
+  - **Back e lay nelle partite simili** (`app/src/stats/similar.ts`): per 1, X, 2, Over e Under 2,5 percentuale uscita con margine, rendimento ripetendo il back (media bookmaker in chiusura) e il lay (Betfair in chiusura, dal 2024/25, con commissione), quota di pareggio e quota di oggi in verde se sta dalla parte giusta. Questo campionato o tutti.
+- Fascia di quota dalle quote di chiusura, altrimenti dalle ultime medie (partite da giocare).
 ### v1.26 · Avvisi sulle partite
 - Pagina `#/avvisi` (menu): strategie con condizioni sulla diretta (minuti, risultato anche rispetto alla favorita, gol, tiri, tiri in porta, corner, espulsioni, quota pre-partita della favorita, campionati), quattro modelli pronti, "Adesso in diretta" con le partite che le rispettano, ultimi avvisi mandati. Niente condizioni sulle quote in diretta: non le abbiamo.
 - Il controllo è uno solo, `supabase/functions/ta-alerts/rules.ts`, usato dall'app e dal server. Statistica mancante = condizione non verificabile = niente avviso; partite senza quota non entrano nelle condizioni sulla favorita.

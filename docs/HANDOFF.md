@@ -1,6 +1,6 @@
 # Passaggio di consegne · Trading Analytics
 
-Aggiornato al 27 dicembre 2026, versione **1.24**. Da leggere all'inizio di una nuova sessione, insieme a [`CLAUDE.md`](../CLAUDE.md).
+Aggiornato al 28 dicembre 2026, versione **1.26**. Da leggere all'inizio di una nuova sessione, insieme a [`CLAUDE.md`](../CLAUDE.md).
 
 ## Come ripartire (messaggio da incollare in una nuova sessione)
 
@@ -46,6 +46,8 @@ Aggiornato al 27 dicembre 2026, versione **1.24**. Da leggere all'inizio di una 
 | 1.21 | Controllo generale: corretti obiettivi, registro, testi sulle quote (lo scarto dal mercato non è più chiamato value), dati e sicurezza; grafica rivista; barra in basso sul telefono, "Vai a…", "Annulla" dopo un esito; mappa dei risultati esatti e calendario mensile; uscita dall'account con cancellazione dei dati dal dispositivo |
 | 1.22 | Capire la partita: scheda Sintesi e schede riordinate; probabilità minuto per minuto con quota equa; onda della partita; come reagiscono le squadre (primo gol, intervallo). Calcolo provato su 5.803 partite mai usate per regolarlo |
 | 1.24 | In diretta: dati ESPN ogni minuto (`v1/live.json`, cron `ta-live`), quota equa adesso, "Entrare adesso?" e "Uscire adesso?" con il piano di uscita |
+| 1.25 | Strategie: come funzionano 8 strategie e cosa è successo nel passato (rendimento con le quote di chiusura prima del via, quota di pareggio in diretta) |
+| 1.26 | Avvisi (`#/avvisi`): strategie con condizioni sulla diretta e notifica sul telefono anche con l'app chiusa (Edge Function `ta-alerts`) |
 | 1.23 | Stadio 3D nella scheda Minuto per minuto al posto dell'onda: le torri sul campo sono le probabilità (esito, prossimo gol, risultati), con squadre che giocano, pubblico e tabellone; tabella "entro quando arriva il gol" provata su circa 11.800 partite. Piano di uscita dal trade: obiettivo, stop e minuto massimo con gli euro accanto, domanda "Hai seguito il piano?" a trade chiuso e confronto dei rendimenti nella control room. Etichette più leggibili nei temi chiari |
 
 ## Decisioni già prese dal proprietario
@@ -75,6 +77,7 @@ Aggiornato al 27 dicembre 2026, versione **1.24**. Da leggere all'inizio di una 
 
 ## Supabase
 Il 27 dicembre 2026 è stata pubblicata la Edge Function `ta-sync` versione 9 (codice del repository, con la modalità `live`) e applicata la migrazione `ta_live`. Prima di ripubblicarla controllare che la versione attiva sia ancora la 9 (`get_edge_function`).
+Il 28 dicembre 2026 è stata pubblicata la Edge Function `ta-alerts` (versione 1, `verify_jwt: false`, file `index.ts`, `rules.ts`, `webpush.ts`) e applicata la migrazione `ta_alerts`: `ta_live_tick` ora chiama anche gli avvisi. La chiave privata delle notifiche è nel Vault (`ta_vapid_private`); se si perde, generare una coppia nuova, aggiornare `VAPID_PUBLIC` in `config.ts` e in `ta-alerts`, e chi ha le notifiche attive deve riattivarle.
 
 ## Prossimi passi consigliati (in ordine)
 0. **Dopo la 1.13:** **storico delle schedine** (salvate, esito a partite finite, attese del modello contro uscite); le prime tre idee dell'innovatore: **calcolatore di uscita** (quanto bancare per chiudere in pari o in verde; il conto c'è già in `app/src/data/plan.ts`, funzione `exitPL`), **orologio della quota** (come si muove la quota verso il calcio d'inizio), **filtri salvati** nella lista partite. Niente quote prese dai siti dei bookmaker (vietato dalle loro regole): medie delle fonti, quote scritte a mano, poi The Odds API (punto 2). Bonus multipla dei bookmaker: escluso finché non c'è un parere legale. Non usare il nome "Testa a testa" per i mercati (indicazione dell'agente commerciale).
