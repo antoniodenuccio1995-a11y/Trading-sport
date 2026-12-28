@@ -11,7 +11,8 @@ export type Side = "back" | "lay";
 export type FavBand = "all" | "strong" | "mid" | "even";
 
 export interface StratDef {
-  id: StratId; kind: "pre" | "live"; side: Side; name: string; short: string;
+  /** strategie fisse con il loro nome; quelle scritte da chi gioca hanno un id "mia-…" e la regola */
+  id: StratId | `mia-${string}`; rule?: Rule; kind: "pre" | "live"; side: Side; name: string; short: string;
   /** minuto di entrata predefinito (solo diretta) */
   minute?: number;
   /** quota usata (solo prima della partita) e se è di un exchange (commissione sulle vincite) */
@@ -28,6 +29,96 @@ export const STRATS: StratDef[] = [
   { id: "goalAt00", kind: "live", side: "back", name: "Gol nel finale sullo 0-0", short: "Back Over 0,5 sullo 0-0", minute: 60 },
   { id: "noMoreGoals", kind: "live", side: "back", name: "Nessun altro gol", short: "Back Under della linea successiva", minute: 70 },
 ];
+
+/** Strategia scritta da chi gioca: quando si entra, in che situazione, cosa si gioca. */
+export type ScoreCond = "any" | "level" | "nil" | "favLead" | "favBehind" | "homeLead" | "awayLead";
+export type Market = "1" | "X" | "2" | "fav" | "dog" | "over" | "under" | "more" | "none";
+export interface Rule {
+  id: string; name: string;
+  when: "pre" | "live";
+  /** minuto di entrata (diretta, 46–89: lo stato al minuto conta tutto il primo tempo) */
+  minute: number;
+  score: ScoreCond;
+  /** favorita: da che parte gioca e fascia della sua quota in chiusura (null = nessun limite) */
+  favSide: "any" | "h" | "a"; favMin: number | null; favMax: number | null;
+  league: string | "all";
+  side: Side; market: Market;
+  /** linea dei gol per Over/Under (0,5 … 4,5) */
+  line: number;
+  /** stima di probabilità di chi gioca, in % (resta separata dai numeri del passato) */
+  myP?: number | null;
+}
+
+export const SCORE_LABEL: Record<ScoreCond, string> = {
+  any: "qualsiasi punteggio", level: "punteggio in parità", nil: "0-0", favLead: "favorita in vantaggio", favBehind: "favorita in svantaggio",
+  homeLead: "casa in vantaggio", awayLead: "ospite in vantaggio",
+};
+const line = (x: number) => String(x).replace(".", ",");
+export const marketLabel = (r: Pick<Rule, "market" | "line">) => ({
+  "1": "1 (casa)", X: "X (pareggio)", "2": "2 (ospite)", fav: "la favorita", dog: "la sfavorita",
+  over: `Over ${line(r.line)}`, under: `Under ${line(r.line)}`, more: "almeno un altro gol", none: "nessun altro gol",
+}[r.market]);
+
+/** Quota di chiusura dell'archivio per la giocata prima del via (null = l'archivio non l'ha: si misura solo la frequenza). */
+function ruleOdds(r: Rule, m: Match, favH: boolean): number | null {
+  const pick = (k: "1" | "X" | "2") => (r.side === "back" ? { "1": m.ch, X: m.cd, "2": m.ca }[k] : { "1": m.bh, X: m.bd, "2": m.ba }[k]) ?? null;
+  switch (r.market) {
+    case "1": case "X": case "2": return pick(r.market);
+    case "fav": return pick(favH ? "1" : "2");
+    case "dog": return pick(favH ? "2" : "1");
+    case "over": return r.side === "back" && r.line === 2.5 ? m.co : null;
+    case "under": return r.side === "back" && r.line === 2.5 ? m.cu : null;
+  }
+  return null;
+}
+/** Prima del via con quote nell'archivio: si misura il rendimento; altrimenti solo la frequenza. */
+export const ruleHasOdds = (r: Rule) => r.when === "pre" && (["1", "X", "2", "fav", "dog"].includes(r.market) || (r.side === "back" && r.line === 2.5 && (r.market === "over" || r.market === "under")));
+
+export function ruleDef(r: Rule): StratDef {
+  const roi = ruleHasOdds(r), bf = roi && r.side === "lay";
+  return {
+    id: `mia-${r.id}`, rule: r, kind: roi ? "pre" : "live", side: r.side, name: r.name || "La mia strategia",
+    short: `${r.side === "back" ? "Back" : "Lay"} ${marketLabel(r)}${r.when === "live" ? `, ${SCORE_LABEL[r.score]}` : ""}`,
+    minute: r.when === "live" ? r.minute : undefined,
+    oddsLabel: roi ? (bf ? "Betfair Exchange in chiusura (dal 2024/25)" : "media bookmaker in chiusura") : undefined, exchange: bf,
+  };
+}
+
+function ruleEntry(r: Rule, m: Match): Entry | null {
+  if (r.league !== "all" && m.lg !== r.league) return null;
+  const h = m.ch ?? m.oh, a = m.ca ?? m.oa;
+  const needFav = r.favSide !== "any" || r.favMin !== null || r.favMax !== null || ["fav", "dog", "favLead", "favBehind"].includes(r.market) || r.score === "favLead" || r.score === "favBehind";
+  if (needFav && (!h || !a)) return null;
+  const favH = !!h && !!a && h <= a, fo = h && a ? Math.min(h, a) : null;
+  if (r.favSide === "h" && !favH) return null;
+  if (r.favSide === "a" && favH) return null;
+  if (r.favMin !== null && (fo === null || fo < r.favMin)) return null;
+  if (r.favMax !== null && (fo === null || fo > r.favMax)) return null;
+  const fh = m.fh!, fa = m.fa!;
+  // stato al minuto di entrata (prima del via: 0-0)
+  let sh = 0, sa = 0, before = 0;
+  if (r.when === "live") {
+    const g = goalTimes(m);
+    if (!g) return null;
+    const pre = g.filter((x) => x.half === 1 || x.min <= r.minute);
+    before = pre.length;
+    // il punteggio serve solo se la condizione lo chiede (senza la squadra dei gol non è noto)
+    const sc = before ? pre[before - 1].score : [0, 0] as [number, number];
+    if (sc) [sh, sa] = sc;
+    else if (r.score !== "any" && r.score !== "nil") return null;
+  }
+  const lead = sh - sa, favLead = favH ? lead : -lead;
+  const ok = { any: true, level: lead === 0, nil: before === 0, favLead: favLead > 0, favBehind: favLead < 0, homeLead: lead > 0, awayLead: lead < 0 }[r.score];
+  if (!ok) return null;
+  const res = fh - fa, tot = fh + fa;
+  const happened = {
+    "1": res > 0, X: res === 0, "2": res < 0, fav: favH ? res > 0 : res < 0, dog: favH ? res < 0 : res > 0,
+    over: tot > r.line, under: tot < r.line, more: tot > before, none: tot === before,
+  }[r.market];
+  const odds = ruleHasOdds(r) ? ruleOdds(r, m, favH) : null;
+  if (ruleHasOdds(r) && !(odds && odds > 1)) return null;
+  return { m, win: r.side === "back" ? happened : !happened, odds };
+}
 
 export interface Filters {
   league: string | "all";
@@ -75,7 +166,9 @@ interface Entry { m: Match; win: boolean; odds: number | null }
 
 /** Dove si entra e se la giocata è vincente (null = non si entra o il dato manca). */
 export function entry(def: StratDef, m: Match, f: Filters): Entry | null {
-  if (!played(m) || (f.league !== "all" && m.lg !== f.league) || !inBand(m, f.fav)) return null;
+  if (!played(m)) return null;
+  if (def.rule) return ruleEntry(def.rule, m);
+  if ((f.league !== "all" && m.lg !== f.league) || !inBand(m, f.fav)) return null;
   const fh = m.fh!, fa = m.fa!, tot = fh + fa;
   switch (def.id) {
     case "over25": return m.co && m.co > 1 ? { m, win: tot >= 3, odds: m.co } : null;
@@ -132,7 +225,8 @@ export function runStrategy(def: StratDef, matches: Match[], f: Filters): StratR
   const es: Entry[] = [];
   let base = 0, goalAfter = 0;
   for (const m of matches) {
-    if (def.kind === "live" && played(m) && (f.league === "all" || m.lg === f.league) && goalTimes(m)) base++;
+    const lg = def.rule ? def.rule.league : f.league;
+    if (def.kind === "live" && played(m) && (lg === "all" || m.lg === lg) && (def.rule?.when === "pre" || goalTimes(m))) base++;
     const e = entry(def, m, f);
     if (!e) continue;
     es.push(e);
@@ -141,7 +235,7 @@ export function runStrategy(def: StratDef, matches: Match[], f: Filters): StratR
       if (g.some((x) => x.half === 2 && x.min > f.minute)) goalAfter++;
     }
   }
-  if (def.kind === "pre") base = matches.filter((m) => played(m) && (f.league === "all" || m.lg === f.league)).length;
+  if (def.kind === "pre") { const lg = def.rule ? def.rule.league : f.league; base = matches.filter((m) => played(m) && (lg === "all" || m.lg === lg)).length; }
   const n = es.length, wins = es.filter((e) => e.win).length;
   let lossRun = 0;
   for (let k = 0, cur = 0; k < n; k++) { cur = es[k].win ? 0 : cur + 1; lossRun = Math.max(lossRun, cur); }

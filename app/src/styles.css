@@ -1518,3 +1518,9 @@ a.mrow:hover { color: inherit; }
 .sim-t th, .sim-t td { white-space: normal; overflow-wrap: anywhere; padding-left: 4px; padding-right: 4px; }
 .sim-t th:first-child, .sim-t td:first-child { width: 34%; padding-left: 10px; }
 @media (max-width: 520px) { .sim-t th, .sim-t td { font-size: 12.5px; } }
+.strat-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.strat-ready { margin-top: 22px; }
+.strat-cond { margin: -6px 0 8px; font-size: 13px; }
+.strat-myp { margin: 0 0 6px; }
+.strat-form .strat-wide { grid-column: 1 / -1; }
+.btn.danger { border-color: var(--neg); color: var(--neg); }
