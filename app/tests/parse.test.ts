@@ -46,6 +46,14 @@ describe("righe partite", () => {
     expect("hthg" in r).toBe(false);
     expect("kickoff" in r).toBe(false);
   });
+  it("football-data: Pinnacle salvata a parte (apertura e chiusura)", () => {
+    const r = fdRow({ Date: "01/09/2025", HomeTeam: "A", AwayTeam: "B", AvgH: "2.20", PSH: "2.25", PSD: "3.40", PSA: "3.30",
+      "P>2.5": "1.95", "P<2.5": "1.93", PSCH: "2.10", PSCD: "3.50", PSCA: "3.60", "PC>2.5": "1.88", "PC<2.5": "2.01" })!;
+    expect(r).toMatchObject({ o_h: 2.2, c_h: 2.1, ps_h: 2.25, ps_d: 3.4, ps_a: 3.3, ps_o25: 1.95, ps_u25: 1.93,
+      pc_h: 2.1, pc_d: 3.5, pc_a: 3.6, pc_o25: 1.88, pc_u25: 2.01 });
+    const e = fdRow({ Date: "01/09/2025", HomeTeam: "A", AwayTeam: "B", AvgH: "2.20" })!;
+    expect("ps_h" in e || "pc_h" in e).toBe(false);
+  });
   it("file 'new' (Danimarca/Romania)", () => {
     const r = fdRow({ Country: "Denmark", Season: "2025/2026", Date: "18/07/2025", Time: "18:00", Home: "Aarhus", Away: "Odense", HG: "2", AG: "0" })!;
     expect(r).toMatchObject({ home: "Aarhus", away: "Odense", fthg: 2, ftag: 0, match_date: "2025-07-18", kickoff: "2025-07-18T17:00:00.000Z" });

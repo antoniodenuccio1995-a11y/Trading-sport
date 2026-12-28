@@ -123,6 +123,11 @@ export function fdRow(r: Row): MatchRow | undefined {
     bf_h: first(r, ["BFECH", "BFEH"], odd),
     bf_d: first(r, ["BFECD", "BFED"], odd),
     bf_a: first(r, ["BFECA", "BFEA"], odd),
+    // Pinnacle a parte, solo come prezzo di riferimento: al momento del file e di chiusura
+    ps_h: odd(r.PSH), ps_d: odd(r.PSD), ps_a: odd(r.PSA),
+    ps_o25: odd(r["P>2.5"]), ps_u25: odd(r["P<2.5"]),
+    pc_h: odd(r.PSCH), pc_d: odd(r.PSCD), pc_a: odd(r.PSCA),
+    pc_o25: odd(r["PC>2.5"]), pc_u25: odd(r["PC<2.5"]),
   } as MatchRow);
 }
 
