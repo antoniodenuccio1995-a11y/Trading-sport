@@ -80,7 +80,7 @@ let FILE; // l'app servita da un piccolo server locale: sui file aperti direttam
     o.partitaOpen = await page.locator('details.vis-page:has(.vis-row[data-cid="partita.poisson"])').evaluate((d) => d.open);
     o.homeClosed = await page.locator('details.vis-page:has(.vis-row[data-cid="home.col.gg"])').evaluate((d) => !d.open);
     o.summary = (await page.locator('details.vis-page[open] > summary').first().innerText()).replace(/\s+/g, ' ');
-    check(tag, 'Impostazioni aperta', o.hash === '#/impostazioni');
+    check(tag, 'Impostazioni aperta', o.hash === '#/impostazioni?tab=vedere');
     check(tag, 'interruttore spento e pagina aperta', o.switchOff && o.partitaOpen && o.homeClosed && o.summary.includes('1 nascosta su'));
     o.overflowSettings = await overflow();
     await page.screenshot({ path: `e2e/shots/pers-${tag}-impostazioni.png`, fullPage: true });
@@ -113,7 +113,7 @@ let FILE; // l'app servita da un piccolo server locale: sui file aperti direttam
     o.noteOnOtherTab = await page.locator('.hidden-note').count();
     check(tag, 'la riga in fondo conta solo la scheda aperta', o.noteOnOtherTab === 0);
     // Impostazioni: "Mostra tutto (1)"
-    await page.goto(FILE + '#/impostazioni'); await page.waitForSelector('[data-tour=vis]');
+    await page.goto(FILE + '#/impostazioni?tab=vedere'); await page.waitForSelector('[data-tour=vis]');
     await page.locator('[data-tour=vis] button:has-text("Mostra tutto (1)")').click();
     o.allShown = await page.evaluate(() => JSON.parse(localStorage.getItem('ta.layout')).hidden.length === 0);
     check(tag, 'Mostra tutto', o.allShown);

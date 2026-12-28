@@ -1,22 +1,31 @@
-// Impostazioni: "Cosa vedere" (sezioni e colonne da mostrare o nascondere) e collegamenti alle altre preferenze.
+// Impostazioni, in tre schede: le tue strategie, "Cosa vedere" (sezioni e colonne da mostrare o nascondere) e le altre preferenze.
 import { useState } from "preact/hooks";
 import { fulvioCmd, getPrefs, setFulvioOn } from "../../assistant/prefs";
 import { NAME } from "../../assistant/name";
 import { getLayout, hiddenIn, isHidden, LAYOUT_PAGES, SECTIONS, setHidden, showAll, useLayout, type SectionDef } from "../../data/layout";
-import { Card } from "../components/common";
+import { Card, Tabs } from "../components/common";
 import { EyeOff } from "../components/layout";
+import { MyStudyStrategies } from "../sections/MyStudyStrategies";
+import { href, useRoute } from "../router";
 import { GLOBE_STYLES, getGlobeStyle, setGlobeStyle } from "../sections/globePalettes";
+
+const TABS: [string, string][] = [["strategie", "Le tue strategie"], ["vedere", "Cosa vedere"], ["altro", "Altre"]];
 
 export function SettingsPage() {
   useLayout();
+  const route = useRoute();
+  const q = route.q.get("tab");
+  const tab = TABS.some(([k]) => k === q) ? q! : "strategie";
   const total = getLayout().hidden.length;
   // aperte all'arrivo le pagine con qualcosa di nascosto; poi le apre e chiude solo chi usa l'app
   // (così riaccendendo l'ultima sezione l'elenco non si chiude sotto il dito)
   const [openAtStart] = useState(() => new Set(LAYOUT_PAGES.filter((p) => hiddenIn(p.key).length).map((p) => p.key)));
   return (
     <>
-      <div class="page-head"><h1>Impostazioni</h1><span class="sub">Tieni in vista solo quello che usi</span></div>
-      <Card title="Cosa vedere" tour="vis" right={total ? <button type="button" class="btn" onClick={() => showAll()}>Mostra tutto ({total})</button> : undefined}>
+      <div class="page-head"><h1>Impostazioni</h1><span class="sub">Le tue strategie e cosa vedere nell'app</span></div>
+      <Tabs tabs={TABS} active={tab} link={(k) => href(["impostazioni"], { tab: k })} />
+      {tab === "strategie" && <MyStudyStrategies />}
+      {tab === "vedere" && <Card title="Cosa vedere" tour="vis" right={total ? <button type="button" class="btn" onClick={() => showAll()}>Mostra tutto ({total})</button> : undefined}>
         <p class="muted vis-intro">Spegni le sezioni che non ti servono: i calcoli non cambiano. Puoi farlo anche sul posto
           con <span class="vis-eye" aria-label="occhio barrato"><EyeOff size={15} /></span>; in fondo a ogni pagina ritrovi quelle nascoste.</p>
         {LAYOUT_PAGES.map((pg) => {
@@ -43,8 +52,8 @@ export function SettingsPage() {
           );
         })}
         <p class="note">Scelte salvate in questo browser; con l'accesso ti seguono su tutti i dispositivi.</p>
-      </Card>
-      <Card title="Altre impostazioni">
+      </Card>}
+      {tab === "altro" && <Card title="Altre impostazioni">
         <dl class="kv vis-other">
           <dt>Tema e colori</dt><dd>In fondo al menu laterale (sul telefono: tasto ☰ in alto).</dd>
           <dt>Stile del globo</dt>
@@ -53,7 +62,7 @@ export function SettingsPage() {
           <dt>Il capitano</dt>
           <dd><button type="button" class="btn" onClick={() => { const on = getPrefs().on; setFulvioOn(true); setTimeout(() => fulvioCmd({ kind: "panel" }), on ? 0 : 1500); }}>Apri il pannello di {NAME}</button></dd>
         </dl>
-      </Card>
+      </Card>}
     </>
   );
 }

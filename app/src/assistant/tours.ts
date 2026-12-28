@@ -117,6 +117,7 @@ export const TOURS: Record<string, Tour> = {
     s(".sch-dist", "Come finisce", "Quando una multipla è persa, spesso lo è per una partita sola."),
   ]),
   impostazioni: T("impostazioni", "Impostazioni", [
+    s(".content .tabs", "Tre schede", "Le tue strategie, cosa vedere nell'app e le altre preferenze."),
     s("[data-tour=vis]", "Cosa vedere", "Spegni le sezioni che non usi. I calcoli restano uguali, cambia solo quello che vedi."),
     s(".vis-page > summary", "Pagina per pagina", "Tocca una pagina per aprire l'elenco. Se hai nascosto qualcosa, qui c'è «Mostra tutto»."),
   ]),
