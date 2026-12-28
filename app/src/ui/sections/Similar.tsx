@@ -6,6 +6,7 @@ import { played, type Match } from "../../data/types";
 import { BANDS as MIN_BANDS, goalTimes } from "../../stats/minutes";
 import { BANDS, groupOf, similar, type Outcome, type OutcomeRow } from "../../stats/similar";
 import { MIN_N } from "../../stats/strategies";
+import { MatchStrategies } from "./MatchStrategies";
 import { Card, PctTd, Seg, fmtOdd, usePref, useStore } from "../components/common";
 
 const nP = (n: number) => `${n.toLocaleString("it-IT")} ${n === 1 ? "partita" : "partite"}`;
@@ -51,6 +52,8 @@ export function SimilarTab({ m }: { m: Match }) {
   );
   return (
     <>
+      <MatchStrategies m={m} />
+
       <Card title="Campionato, casa e trasferta" cid="partita.simconfronto" right={<Seg<Period> label="Periodo" value={period} onChange={setPeriod} options={[["all", "Dal 2021"], ["season", "Stagione"]]} />}>
         <p class="note sim-intro">{g ? <>Partite di {leagueName(m.lg)} con la stessa situazione di quota ({bandTxt}), {H} in casa e {A} in trasferta. Sempre dal punto di vista della partita: 1 = vince {H}.</> : "Mancano le quote 1 e 2: si confrontano solo le due squadre."}</p>
         <div class="tw"><table class="t sim-t">

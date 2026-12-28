@@ -117,3 +117,43 @@ describe("partite simili", () => {
     expect(one.nowBack).toBe(1.4);
   });
 });
+
+import { ruleDef, type Rule } from "../src/stats/strategies";
+describe("strategie scritte da chi gioca", () => {
+  const R = (p: Partial<Rule>): Rule => ({ id: "t", name: "t", when: "pre", minute: 65, score: "any", favSide: "any", favMin: null, favMax: null, league: "all", side: "back", market: "1", line: 2.5, ...p });
+  // archivio misto: quote, minuti, Betfair
+  const arch = (): Match[] => {
+    const l: Match[] = [];
+    const res: [number, number, string, number, number][] = [[2, 1, "10h,30a,80h", 1, 1], [1, 1, "10h,50a", 1, 0], [0, 0, "", 0, 0], [1, 0, "90h", 0, 0], [3, 2, "5h,20a,40h,60a,70h", 2, 1], [0, 2, "12a,88a", 0, 1], [1, 2, "50h,60a,85a", 0, 0], [2, 2, "3h,4a,47h,89a", 1, 1]];
+    res.forEach(([fh, fa, gm, hh, ha], i) => l.push(m(fh, fa, { gm, hh, ha, ch: [1.5, 1.7, 2.4, 3.1, 1.9, 2.8, 1.3, 2.2][i], ca: [6, 4.8, 3.1, 2.3, 4, 2.6, 9, 3.3][i], cd: 3.5, co: 1.9, cu: 1.95, bd: 3.6, bh: 1.6, ba: 5 })));
+    return l;
+  };
+  const same = (rule: Rule, id: StratId, f: Partial<Filters> = {}) => {
+    const a = runStrategy(ruleDef(rule), arch(), { ...F, ...f }), b = runStrategy(def(id), arch(), { ...F, ...f });
+    expect([a.n, a.wins, a.units?.toFixed(6) ?? null]).toEqual([b.n, b.wins, b.units?.toFixed(6) ?? null]);
+    expect(a.n).toBeGreaterThan(0);
+  };
+  it("le strategie pronte riscritte come regole danno gli stessi numeri", () => {
+    same(R({ market: "over", line: 2.5 }), "over25");
+    same(R({ market: "under", line: 2.5 }), "under25");
+    same(R({ side: "lay", market: "X" }), "layDrawPre");
+    same(R({ favSide: "h", favMax: 1.8, market: "1" }), "homeFav");
+    same(R({ favMin: 2.3, market: "X" }), "drawEven");
+    same(R({ when: "live", minute: 65, score: "level", side: "lay", market: "X" }), "layDrawLive");
+    same(R({ when: "live", minute: 60, score: "nil", market: "more" }), "goalAt00", { minute: 60 });
+    same(R({ when: "live", minute: 70, market: "none" }), "noMoreGoals", { minute: 70 });
+  });
+  it("favorita in svantaggio al 60' e back della favorita", () => {
+    const r = runStrategy(ruleDef(R({ when: "live", minute: 60, score: "favBehind", market: "fav" })), arch(), F);
+    // ch 2,4 ca 3,1 (0-0) no; 0-2 con favorita ospite 2,6: ospite avanti, no; 1-2 favorita casa 1,3 al 60': 1-1, no
+    // 3,1 / 2,3: favorita ospite, 1-0 al 90 → al 60' 0-0, no. Nessuna partita: favorita sotto al 60' qui non c'è
+    expect(r.n).toBe(0);
+    const g = runStrategy(ruleDef(R({ when: "live", minute: 55, score: "favLead", market: "fav" })), arch(), F);
+    // 3-2 (fav casa 1,9): al 55' 2-1 → vincente; 0-2 (fav ospite 2,6): al 55' 0-1 → vincente; 1-2 (fav casa 1,3): 1-0 al 55' → perdente; 2-2 (fav casa 2,2): 2-1 al 55' → perdente; 2-1 (1,5): 1-1 no
+    expect([g.n, g.wins]).toEqual([4, 2]);
+  });
+  it("quota della favorita da–a e campionato", () => {
+    expect(runStrategy(ruleDef(R({ favMin: 1.4, favMax: 1.6 })), arch(), F).n).toBe(1);
+    expect(runStrategy(ruleDef(R({ league: "E0" })), arch(), F).n).toBe(0);
+  });
+});
