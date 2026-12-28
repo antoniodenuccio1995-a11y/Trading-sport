@@ -1,7 +1,11 @@
 // Avvisi sulle partite (1.26): strategie salvate (telefono + account) e notifiche Web Push.
 import { useEffect, useState } from "preact/hooks";
 import { SUPABASE_URL, VAPID_PUBLIC } from "../config";
-import { cleanRule, MAX_RULES, type AlertRule } from "../../../supabase/functions/ta-alerts/rules";
+import { cleanRule, favSide, MAX_RULES, needsModel, probValues, ruleMinute, type AlertRule, type ProbKey } from "../../../supabase/functions/ta-alerts/rules";
+import { matchForecast } from "../stats/derived";
+import { liveProbabilities } from "../stats/live";
+import type { LiveRow } from "./live";
+import type { Match } from "./types";
 import { getSession, hasStoredSession, supa } from "./personal";
 
 export type { AlertRule } from "../../../supabase/functions/ta-alerts/rules";
@@ -11,7 +15,7 @@ const newId = () => `r${Date.now().toString(36)}${Math.random().toString(36).sli
 
 export const EMPTY_RULE: Omit<AlertRule, "id"> = {
   name: "", on: true, leagues: [], from: 0, to: 90, score: "any",
-  gMin: null, gMax: null, sotMin: null, shMin: null, coMin: null, noRed: false, favMax: null,
+  gMin: null, gMax: null, sotMin: null, shMin: null, coMin: null, noRed: false, favMax: null, probs: [],
 };
 
 /** Modelli da cui partire: condizioni classiche del trading in diretta, da adattare. Non sono consigli. */
@@ -37,6 +41,9 @@ function writeLocal(list: AlertRule[]) {
 }
 
 let rules: AlertRule[] = readLocal();
+/** Chiamata quando serve mandare subito i gol attesi al server (impostata dall'app, che ha l'archivio). */
+let onModelNeeded: (() => void) | null = null;
+export const setOnModelNeeded = (f: (() => void) | null) => { onModelNeeded = f; };
 const subs = new Set<() => void>();
 const emit = () => subs.forEach((f) => f());
 
@@ -65,6 +72,7 @@ export async function setRules(list: AlertRule[]): Promise<boolean> {
   emit();
   const ok = await saveRemote(rules);
   if (ok) setDirty(false);
+  if (ok && onModelNeeded && rules.some((r) => r.on && needsModel(r))) onModelNeeded();
   return ok;
 }
 export const saveRule = (r: Omit<AlertRule, "id"> & { id?: string }) => {
@@ -164,10 +172,55 @@ export async function testPush(): Promise<string> {
   } catch { return "Collegamento non riuscito: controlla la rete."; }
 }
 
+// ---------------------------------------------------------------------------
+// Filtri in percentuale (1.29): probabilità del modello in diretta
+// ---------------------------------------------------------------------------
+/** Probabilità del modello per una partita in diretta, in percentuale (null se il modello non ha la partita). */
+export function liveProbsFor(m: Match, row: LiveRow): Record<ProbKey, number | null> | null {
+  const fc = matchForecast(m), min = ruleMinute(row);
+  if (!fc || min === null) return null;
+  return probValues(liveProbabilities(fc.lh, fc.la, { min, h: row.h, a: row.a }), favSide({ lg: m.lg, oh: m.oh ?? m.ch, oa: m.oa ?? m.ca }));
+}
+
+const XG_AT = "ta.alerts.xgAt";
+/**
+ * Il server non ha il modello della vigilia: l'app gli lascia sull'account i gol attesi (casa, ospite) delle partite
+ * dei prossimi 7 giorni, così può calcolare le stesse probabilità in diretta. Al massimo ogni 6 ore, e solo se
+ * almeno una strategia attiva ha filtri in percentuale.
+ */
+export async function syncModelInputs(matches: Match[], force = false): Promise<number | null> {
+  if (!rules.some((r) => r.on && needsModel(r)) || !hasStoredSession()) return null;
+  try { if (!force && Date.now() - Number(localStorage.getItem(XG_AT) ?? 0) < 6 * 3600000) return null; } catch { /* memoria non disponibile */ }
+  const s = await getSession().catch(() => null);
+  if (!s) return null;
+  const now = Date.now() / 60000, m: Record<string, [number, number]> = {};
+  for (const x of matches) {
+    if (x.ko === null || x.ko < now - 180 || x.ko > now + 7 * 1440 || x.fh !== null) continue;
+    const fc = matchForecast(x);
+    if (fc) m[String(x.id)] = [Math.round(fc.lh * 1000) / 1000, Math.round(fc.la * 1000) / 1000];
+  }
+  const { error } = await (await supa()).from("ta_user_data").upsert(
+    { user_id: s.user.id, kind: "alert", key: "xg", value: { at: new Date().toISOString(), m }, updated_at: new Date().toISOString() },
+    { onConflict: "user_id,kind,key" });
+  if (error) return null;
+  try { localStorage.setItem(XG_AT, String(Date.now())); } catch { /* memoria non disponibile */ }
+  return Object.keys(m).length;
+}
+
 export interface SentAlert { rule_name: string; match_id: number; text: string; sent_at: string }
 /** Ultimi avvisi mandati dal server (solo con l'accesso). */
 export async function recentAlerts(): Promise<SentAlert[]> {
   if (!hasStoredSession() || !(await getSession().catch(() => null))) return [];
   const { data } = await (await supa()).from("ta_alerts_sent").select("rule_name,match_id,text,sent_at").order("sent_at", { ascending: false }).limit(20);
   return (data as SentAlert[] | null) ?? [];
+}
+
+/** Nell'app: manda i gol attesi al server quando l'archivio è pronto, e subito dopo il salvataggio di una strategia con filtri. */
+export function useAlertModelSync(matches: Match[] | null) {
+  useEffect(() => {
+    if (!matches) return;
+    setOnModelNeeded(() => { syncModelInputs(matches, true); });
+    const t = setTimeout(() => { syncModelInputs(matches); }, 4000);
+    return () => { clearTimeout(t); setOnModelNeeded(null); };
+  }, [matches]);
 }

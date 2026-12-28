@@ -24,6 +24,37 @@ export interface AlertRule {
   noRed: boolean;
   /** quota pre-partita della favorita al massimo (es. 1,80); null = qualsiasi partita */
   favMax: number | null;
+  /** filtri in percentuale sulle probabilità del modello in diretta (1.29); vuoto = nessuno */
+  probs: ProbFilter[];
+}
+
+/** Probabilità del modello minuto per minuto che si possono filtrare (in percentuale, 0–100). */
+export type ProbKey = "more" | "over15" | "over25" | "over35" | "btts" | "home" | "draw" | "away" | "fav" | "nextH" | "nextA" | "nextFav";
+export interface ProbFilter { k: ProbKey; min: number | null; max: number | null }
+export const PROB_LABEL: Record<ProbKey, string> = {
+  more: "Almeno un altro gol",
+  over15: "Over 1,5 a fine partita",
+  over25: "Over 2,5 a fine partita",
+  over35: "Over 3,5 a fine partita",
+  btts: "Segnano entrambe",
+  home: "Vince la casa",
+  draw: "Pareggio",
+  away: "Vince l'ospite",
+  fav: "Vince la favorita",
+  nextH: "Prossimo gol della casa",
+  nextA: "Prossimo gol dell'ospite",
+  nextFav: "Prossimo gol della favorita",
+};
+/** Le probabilità del modello (0–1, come in app/src/stats/live.ts) per ogni filtro, in percentuale. */
+export interface LiveProbLike { home: number; draw: number; away: number; over: number[]; btts: number; more: number; nextH: number; nextA: number }
+export function probValues(p: LiveProbLike, fav: "h" | "a" | null): Record<ProbKey, number | null> {
+  const pc = (x: number) => x * 100;
+  return {
+    more: pc(p.more), over15: pc(p.over[1]), over25: pc(p.over[2]), over35: pc(p.over[3]), btts: pc(p.btts),
+    home: pc(p.home), draw: pc(p.draw), away: pc(p.away),
+    fav: fav === "h" ? pc(p.home) : fav === "a" ? pc(p.away) : null,
+    nextH: pc(p.nextH), nextA: pc(p.nextA), nextFav: fav === "h" ? pc(p.nextH) : fav === "a" ? pc(p.nextA) : null,
+  };
 }
 
 /** I campi della diretta che servono (stessa forma di v1/live.json). */
@@ -65,8 +96,11 @@ export function favSide(p: PreMatch): "h" | "a" | null {
 const tot = (a: number | null, b: number | null) => (a === null || b === null ? null : a + b);
 const atLeast = (v: number | null, min: number | null) => min === null || (v !== null && v >= min);
 
-/** La partita rispetta la strategia adesso? */
-export function ruleMatches(rule: AlertRule, live: LiveLike, pre: PreMatch): boolean {
+/**
+ * La partita rispetta la strategia adesso? `probs` sono le probabilità del modello per questa partita in questo momento
+ * (null se il modello non ha i gol attesi della partita: allora i filtri in percentuale non sono verificabili e non scatta).
+ */
+export function ruleMatches(rule: AlertRule, live: LiveLike, pre: PreMatch, probs: Record<ProbKey, number | null> | null = null): boolean {
   if (!rule.on) return false;
   if (rule.leagues.length && !rule.leagues.includes(pre.lg)) return false;
   const min = ruleMinute(live);
@@ -94,8 +128,19 @@ export function ruleMatches(rule: AlertRule, live: LiveLike, pre: PreMatch): boo
   if (!atLeast(tot(live.sh.sh, live.sa.sh), rule.shMin)) return false;
   if (!atLeast(tot(live.sh.co, live.sa.co), rule.coMin)) return false;
   if (rule.noRed && live.rh + live.ra > 0) return false;
+  for (const f of rule.probs) {
+    const v = probs ? probs[f.k] : null;
+    if (v === null || v === undefined) return false;
+    // si confronta il numero arrotondato, come lo vede chi usa l'app
+    const r = Math.round(v);
+    if (f.min !== null && r < f.min) return false;
+    if (f.max !== null && r > f.max) return false;
+  }
   return true;
 }
+
+/** Ci sono filtri sulle probabilità del modello? (servono i gol attesi della partita) */
+export const needsModel = (r: AlertRule) => r.probs.length > 0;
 
 /** Testo dell'avviso: "Inter–Milan 0-0 al 62' · tiri in porta 7 · corner 5". */
 export function alertText(live: LiveLike, home: string, away: string): string {
@@ -125,6 +170,13 @@ export function cleanRule(x: unknown): AlertRule | null {
     gMin: num(o.gMin, 0, 15), gMax: num(o.gMax, 0, 15),
     sotMin: num(o.sotMin, 0, 60), shMin: num(o.shMin, 0, 80), coMin: num(o.coMin, 0, 40),
     noRed: o.noRed === true, favMax: num(o.favMax, 1.01, 20),
+    probs: Array.isArray(o.probs) ? o.probs.flatMap((f): ProbFilter[] => {
+      if (!f || typeof f !== "object") return [];
+      const x = f as Record<string, unknown>;
+      if (typeof x.k !== "string" || !(x.k in PROB_LABEL)) return [];
+      const min = num(x.min, 0, 100), max = num(x.max, 0, 100);
+      return min === null && max === null ? [] : [{ k: x.k as ProbKey, min, max }];
+    }).slice(0, 4) : [],
   };
 }
 

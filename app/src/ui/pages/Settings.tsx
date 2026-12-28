@@ -6,6 +6,7 @@ import { getLayout, hiddenIn, isHidden, LAYOUT_PAGES, SECTIONS, setHidden, showA
 import { Card } from "../components/common";
 import { EyeOff } from "../components/layout";
 import { GLOBE_STYLES, getGlobeStyle, setGlobeStyle } from "../sections/globePalettes";
+import { MyStrategies } from "../sections/MyStrategies";
 
 export function SettingsPage() {
   useLayout();
@@ -44,6 +45,8 @@ export function SettingsPage() {
         })}
         <p class="note">Scelte salvate in questo browser; con l'accesso ti seguono su tutti i dispositivi.</p>
       </Card>
+      {/* strategie degli avvisi (1.29): le partite segnalate stanno nella pagina Avvisi */}
+      <MyStrategies />
       <Card title="Altre impostazioni">
         <dl class="kv vis-other">
           <dt>Tema e colori</dt><dd>In fondo al menu laterale (sul telefono: tasto ☰ in alto).</dd>

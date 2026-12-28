@@ -5,7 +5,8 @@
 //   header Authorization: Bearer <accesso>, {mode:'test'}   notifica di prova sui dispositivi di chi chiama
 // Chiave privata delle notifiche: segreto VAPID_PRIVATE oppure, se manca, il Vault (ta_vapid_private, solo service_role).
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
-import { alertText, cleanRule, type AlertRule, type LiveLike, MAX_RULES, ruleMatches } from "./rules.ts";
+import { alertText, cleanRule, favSide, needsModel, probValues, ruleMatches, ruleMinute, type AlertRule, type LiveLike, MAX_RULES, type ProbKey } from "./rules.ts";
+import { liveProbabilities } from "./model.ts";
 import { sendPush, type PushSub, type Vapid } from "./webpush.ts";
 
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, { auth: { persistSession: false } });
@@ -52,6 +53,19 @@ async function tick(wait: number) {
   }
   if (!rules.size) return { subs: subs.length, live: ids.length, rules: 0 };
 
+  // gol attesi della vigilia lasciati dall'app (chiave 'xg'), solo per chi ha filtri in percentuale
+  const xg = new Map<string, Record<string, [number, number]>>();
+  const needXg = [...rules].filter(([, l]) => l.some(needsModel)).map(([u]) => u);
+  if (needXg.length) {
+    const { data: xr } = await db.from("ta_user_data").select("user_id,value").eq("kind", "alert").eq("key", "xg").in("user_id", needXg);
+    for (const r of xr ?? []) { const m = (r.value as { m?: unknown })?.m; if (m && typeof m === "object") xg.set(r.user_id, m as Record<string, [number, number]>); }
+  }
+  const probsOf = (uid: string, id: number, row: LiveLike, fav: "h" | "a" | null): Record<ProbKey, number | null> | null => {
+    const l = xg.get(uid)?.[String(id)], min = ruleMinute(row);
+    if (!Array.isArray(l) || !(l[0] > 0) || !(l[1] > 0) || min === null) return null;
+    return probValues(liveProbabilities(Number(l[0]), Number(l[1]), { min, h: row.h, a: row.a }), fav);
+  };
+
   const { data: ms } = await db.from("ta_matches").select("id,league,home_id,away_id,o_h,o_a,c_h,c_a").in("id", ids);
   const teamIds = [...new Set((ms ?? []).flatMap((m) => [m.home_id, m.away_id]))];
   const { data: teams } = await db.from("ta_teams").select("id,name").in("id", teamIds.length ? teamIds : [0]);
@@ -63,8 +77,10 @@ async function tick(wait: number) {
     for (const m of ms ?? []) {
       const row = live.m[String(m.id)];
       const pre = { lg: m.league, oh: Number(m.o_h ?? m.c_h) || null, oa: Number(m.o_a ?? m.c_a) || null };
+      let probs: Record<ProbKey, number | null> | null | undefined;
       for (const rule of list) {
-        if (!ruleMatches(rule, row, pre)) continue;
+        if (needsModel(rule) && probs === undefined) probs = probsOf(uid, m.id, row, favSide(pre));
+        if (!ruleMatches(rule, row, pre, probs ?? null)) continue;
         const text = alertText(row, tname.get(m.home_id) ?? "Casa", tname.get(m.away_id) ?? "Ospite");
         // una volta sola per strategia e partita: se la riga c'è già, l'avviso è partito
         const { data: fresh } = await db.from("ta_alerts_sent")
