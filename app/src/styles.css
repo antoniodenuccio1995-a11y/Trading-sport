@@ -1563,7 +1563,7 @@ a.mrow:hover { color: inherit; }
 .strat-form .strat-wide { grid-column: 1 / -1; }
 .btn.danger { border-color: var(--neg); color: var(--neg); }
 
-/* Riordino (1.31): menu in alto a sinistra sul telefono, partite in corso in cima */
+/* Riordino: menu in alto a sinistra sul telefono, partite in corso in cima */
 @media (max-width: 900px) {
   .top-menu { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 44px; height: 44px; margin-left: -6px; border: 0; border-radius: var(--r-sm); background: none; color: var(--text); cursor: pointer; }
   .top-menu.on, .top-menu:active { background: var(--surface-2); }
@@ -1573,3 +1573,48 @@ a.mrow:hover { color: inherit; }
 .lv-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--pos); box-shadow: 0 0 0 0 color-mix(in srgb, var(--pos) 60%, transparent); animation: lv-pulse 1.8s ease-out infinite; }
 @keyframes lv-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--pos) 55%, transparent); } 100% { box-shadow: 0 0 0 8px transparent; } }
 @media (prefers-reduced-motion: reduce) { .lv-dot { animation: none; } }
+/* Strategie su questa partita (1.30) */
+.mst { border-left: 3px solid var(--c1); padding: 8px 0 4px 10px; margin: 10px 0 14px; }
+.mst.lay { border-left-color: var(--c2, var(--c1)); }
+.mst-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; font-size: 15px; }
+.mst-sub { font-size: 12.5px; margin: 2px 0 6px; }
+.mst-now { margin: 4px 0 8px; font-size: 13.5px; line-height: 1.45; }
+.mst-t th:first-child, .mst-t td:first-child { width: 28%; }
+.mst-t th { font-size: 12px; }
+.mst-note { margin-top: 4px; }
+.mst-off { margin: 6px 0 10px; font-size: 13.5px; }
+.mst-off summary { cursor: pointer; color: var(--muted); font-weight: 600; }
+.mst-off ul { margin: 6px 0 0; padding-left: 18px; }
+.mst-off li { margin: 3px 0; }
+.mst > summary { list-style: none; cursor: pointer; }
+.mst > summary::-webkit-details-marker { display: none; }
+.mst-brief { font-size: 13px; font-variant-numeric: tabular-nums; }
+.mst-brief::after { content: " ›"; color: var(--muted); }
+.mst[open] .mst-brief::after { content: " ⌄"; }
+.mst[open] > summary { margin-bottom: 6px; }
+
+/* Quote di oggi (1.31) */
+.sim-src { font-size: 10.5px; font-weight: 500; }
+.sim-help { margin: 10px 0 0; padding-left: 18px; }
+.sim-help li { margin: 4px 0; }
+
+/* Mercati: value su più fonti e quota più recente (1.32) */
+.mkt .m-q { position: relative; }
+.mkt-newer { display: block; font-size: 10.5px; color: var(--muted); line-height: 1.2; margin-top: 2px; white-space: nowrap; }
+.mkt .m-val { line-height: 1.25; }
+.mkt-sim { display: block; font-size: 11px; font-weight: 600; }
+.mkt-agree { display: inline-block; margin-top: 3px; font-size: 10.5px; font-weight: 700; border-radius: 999px; padding: 1px 7px; border: 1px solid currentColor; }
+.mkt-agree.yes { color: var(--pos, #3bb273); }
+.mkt-agree.no { color: var(--warn, #d9a22b); }
+@media (max-width: 760px) {
+  .mkt .m-q { flex-wrap: wrap; }
+  .mkt-newer { flex: 1 0 100%; text-align: right; }
+  .mkt .m-val { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; }
+  .mkt-sim, .mkt-agree { display: inline-block; margin: 0; }
+}
+.sim-grp { margin: 2px 0 8px; }
+.sim-bl th:first-child, .sim-bl td:first-child { width: 24%; }
+.sim-bl td small { font-size: 10.5px; }
+.sim-now { font-variant-numeric: tabular-nums; }
+@media (max-width: 520px) { .sim-bl th, .sim-bl td { font-size: 12px; padding-left: 2px; padding-right: 2px; } .sim-bl th:first-child, .sim-bl td:first-child { padding-left: 6px; } }
+.mkt .m-q { align-self: flex-start; }

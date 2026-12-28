@@ -346,6 +346,25 @@ Revisione completa (calcoli, modello, registro, dati, sicurezza, privacy, grafic
 - Le 8 strategie pronte riscritte come regole danno gli stessi numeri (test `strategie.test.ts`).
 - Salvate sul dispositivo (`ta.strat.mine`, massimo 30). In diretta, "Crea un avviso" apre `#/avvisi?nuova=…` con minuto, punteggio, quota massima della favorita e campionato.
 
+### v1.30 · Strategie su questa partita
+- Nella scheda "Partite simili" della partita, prima card: le 8 strategie pronte e quelle scritte da chi gioca (`ta.strat.mine`), applicate a questa partita (`matchStrategies` in `app/src/stats/matchStrategies.ts`, funzione pura usata anche per gli avvisi).
+- Per ognuna: se si applica (quote di oggi: chiusura, altrimenti l'ultima media; lay del pareggio su Betfair se c'è, altrimenti quota media del pareggio), se dipende dalla diretta, o perché no. Alla quota di oggi: vincita e perdita con 10 € di rischio e rendimento atteso con la percentuale vincente delle partite simili, con margine d'errore (variazione del rendimento per punto di probabilità × 1,96 · errore standard).
+- Passato: `runStrategy` (gli stessi conti della pagina Strategie) su tre gruppi di partite giocate prima: stesso campionato con la stessa favorita e fascia di quota (`groupOf`), squadra di casa in casa, ospite in trasferta. Sotto 30 trade "pochi"; colori solo quando il rendimento supera il margine.
+- Verifica: `tests/strategie-partita.test.ts` ricalcola a mano gruppi, rendimenti, rendimento atteso e margine.
+
+### v1.31 · Quote di oggi: la più recente
+- `app/src/data/currentOdds.ts`: quota per quota (1, X, 2, Over/Under 2,5; back e lay) vale la più recente tra quella scaricata e quella scritta nella scheda Mercati (bozza con `draftT`, `draftEx`, `draftComm` in `ta.quotes.<id>`, o quote salvate). Le quote non toccate restano scaricate. Partite giocate: sempre le quote di allora.
+- L'ora della quota scaricata è quella in cui il dispositivo l'ha vista **cambiare** (`ta.quoteseen.<id>`, ora dei dati pubblicati): un nuovo aggiornamento con la stessa quota non cancella quella scritta a mano. Una bozza di prima della 1.31 senza ora vale dal primo avvio.
+- `useCurrentOdds(m)` dà la partita con le quote di oggi a Sintesi e Partite simili (strategie sulla partita, fascia di quota, "Quota di oggi" con la fonte e l'ora). La quota minima/massima si ricalcola con la commissione della quota di oggi (una quota tua di exchange la paga anche nel back).
+- Tabella "Back e lay nelle partite simili" con parole più semplici (Uscita, Su 100 €, Quota minima/massima, Quota di oggi) e spiegazione a punti.
+- Verifica: `tests/quote-oggi.test.ts`.
+
+### v1.32 · Value su due fonti e altri mercati nelle partite simili
+- Scheda Mercati: per i conti vale la quota più recente (tua o scaricata, `currentOdds`); se il campo è vuoto mostra la quota scaricata in grigio, se ce n'è una più recente di quella scritta la mostra sotto il campo con fonte e ora.
+- Value back e lay: secondo la stima e, sotto, secondo la percentuale uscita nelle partite simili (stesso campionato, o tutti se sono meno di 30); "✓ d'accordo" quando danno value tutte e due, "≠ non d'accordo" quando la stima sì e le simili no. Pinnacle si aggiungerà come terza fonte.
+- "Back e lay nelle partite simili": una sola tabella con quattro gruppi (1 X 2, Gol: Over/Under 0,5–3,5 e Goal/No goal, 1° tempo, 2° tempo). Colonne: Uscita, Back da quota, Lay fino a (commissione della quota di oggi), Oggi, Passato su 100 € (solo 1 X 2 e Over/Under 2,5, gli unici con le quote del passato). Per i tempi contano solo le partite con il risultato all'intervallo. Le fonti delle quote di oggi stanno in una riga sotto la tabella.
+- Verifica: `tests/quote-oggi.test.ts` (mercati contati a mano).
+
 ## Cosa manca (prossime fasi)
 
 - Scanner dei mercati, strategie e backtest, validazione cronologica.
