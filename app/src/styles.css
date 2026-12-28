@@ -1539,3 +1539,20 @@ a.mrow:hover { color: inherit; }
 .al-form .row { margin-top: 12px; }
 .note.err { color: var(--neg, #e5484d); }
 @media (max-width: 560px) { .form-grid .span2 { grid-column: 1 / -1; } .al-form .form-grid { grid-template-columns: 1fr 1fr; } }
+/* 1.27 · diretta scritta a mano */
+.lv-man-go { margin: 12px 0 4px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; } .lv-man-go .muted { font-size: 14px; flex: 1 1 220px; }
+.lv-man { margin: 10px 0 12px; padding: 10px 12px; border-left: 3px solid var(--accent); background: var(--surface-2); border-radius: var(--r-sm); }
+.lv-man h3 { margin: 0 0 2px; font-size: 15px; } .lv-man > p.muted { margin: 0 0 10px; font-size: 14px; }
+.lv-man-min { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; margin-bottom: 12px; }
+.lv-man-min label { display: grid; gap: 4px; } .lv-man-min label span { color: var(--muted); font-size: 13px; }
+.lv-man-min input { width: 72px; min-height: 44px; font-variant-numeric: tabular-nums; }
+.lv-man-min .btn { min-height: 44px; }
+.lv-man-grid { display: grid; grid-template-columns: 44px repeat(2, minmax(0, 132px)); align-items: center; gap: 8px 12px; margin-bottom: 8px; }
+.lv-man-grid .tm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; text-align: center; }
+.lv-man-grid .lk { color: var(--muted); font-size: 13px; }
+.lv-step { display: grid; grid-template-columns: 44px minmax(24px, 1fr) 44px; align-items: center; gap: 2px; } .lv-step b { text-align: center; font: 700 20px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.lv-step .btn { min-height: 44px; min-width: 44px; padding: 0; justify-content: center; font-size: 20px; }
+.lv-man-st { margin: 6px 0 8px; } .lv-man-st summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; font-weight: 600; }
+.lv-man-st input { width: 100%; max-width: 72px; min-height: 40px; text-align: center; }
+.lv-man-st .lv-man-auto { color: var(--muted); }
+.lv-man-st summary::before { content: "▸"; margin-right: 8px; color: var(--muted); } .lv-man-st[open] summary::before { content: "▾"; }
