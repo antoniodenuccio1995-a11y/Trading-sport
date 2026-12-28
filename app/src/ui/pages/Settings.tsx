@@ -8,6 +8,7 @@ import { EyeOff } from "../components/layout";
 import { MyStudyStrategies } from "../sections/MyStudyStrategies";
 import { href, useRoute } from "../router";
 import { GLOBE_STYLES, getGlobeStyle, setGlobeStyle } from "../sections/globePalettes";
+import { MyStrategies } from "../sections/MyStrategies";
 
 const TABS: [string, string][] = [["strategie", "Le tue strategie"], ["vedere", "Cosa vedere"], ["altro", "Altre"]];
 
@@ -24,7 +25,7 @@ export function SettingsPage() {
     <>
       <div class="page-head"><h1>Impostazioni</h1><span class="sub">Le tue strategie e cosa vedere nell'app</span></div>
       <Tabs tabs={TABS} active={tab} link={(k) => href(["impostazioni"], { tab: k })} />
-      {tab === "strategie" && <MyStudyStrategies />}
+      {tab === "strategie" && <><MyStudyStrategies /><MyStrategies /></>}
       {tab === "vedere" && <Card title="Cosa vedere" tour="vis" right={total ? <button type="button" class="btn" onClick={() => showAll()}>Mostra tutto ({total})</button> : undefined}>
         <p class="muted vis-intro">Spegni le sezioni che non ti servono: i calcoli non cambiano. Puoi farlo anche sul posto
           con <span class="vis-eye" aria-label="occhio barrato"><EyeOff size={15} /></span>; in fondo a ogni pagina ritrovi quelle nascoste.</p>

@@ -45,6 +45,7 @@ Aggiornata al 22 dicembre 2026 (versione 1.23). Ordine = priorità proposta; si 
 | 1.30 | Strategie su questa partita: nella scheda "Partite simili", quali strategie (pronte e tue) si applicano, vincita e perdita con 10 € alla quota di oggi, rendimento atteso con margine, e rendimento passato nelle partite simili, con la squadra di casa in casa e con l'ospite in trasferta |
 | 1.31 | Quote di oggi: quota per quota vale la più recente tra scaricata e scritta da te; la usano Sintesi, Partite simili e Strategie su questa partita, con fonte e ora; tabella back e lay con parole più semplici |
 | 1.32 | Mercati: value anche con le partite simili e segno "d'accordo"; quota più recente anche nella scheda Mercati; partite simili con Over/Under 0,5–3,5, Goal/No goal, 1° e 2° tempo, raggruppati |
+| 1.33 | Avvisi con filtri in percentuale sulle probabilità del modello in diretta (altro gol, Over, entrambe segnano, 1X2, favorita, prossimo gol) e sui numeri del passato di una strategia (% vincenti, rendimento, partite simili o squadre), anche nelle notifiche; strategie degli avvisi spostate in Impostazioni, pagina Avvisi solo con le partite segnalate |
 
 ## Prossimi passi
 

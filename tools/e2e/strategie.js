@@ -83,10 +83,10 @@ const ICON = fs.readFileSync(path.join(process.env.REPO || '/home/user/Trading-s
     const myc = page.locator('.card:has-text("(mia)")').first();
     await myc.locator('.kpi').first().waitFor();
     ok('copia con gli stessi numeri', (await myc.locator('.kpi span').first().innerText()) === orig65);
-    ok('link avviso', /#\/avvisi\?nuova=/.test(await myc.locator('a:has-text("Crea un avviso")').getAttribute('href')));
+    ok('link avviso', /#\/impostazioni\?nuova=/.test(await myc.locator('a:has-text("Crea un avviso")').getAttribute('href')));
     await myc.locator('a:has-text("Crea un avviso")').click();
     await page.waitForTimeout(800);
-    ok('avviso precompilato', /avvisi/.test(page.url()) && await page.evaluate(() => [...document.querySelectorAll('input')].some((i) => i.value.includes('(mia)'))));
+    ok('avviso precompilato', /impostazioni/.test(page.url()) && await page.evaluate(() => [...document.querySelectorAll('input')].some((i) => i.value.includes('(mia)'))));
     await page.goBack(); await page.waitForSelector('.card:has-text("(mia)") .kpi');
     await page.click('button:has-text("+ Nuova")');
     const ed = page.locator('.card:has-text("Nuova strategia")');

@@ -21,7 +21,7 @@ export function MyStudyStrategies() {
   const leagues = s.leagues.filter((l) => s.matches.some((m) => m.lg === l.code));
   return (
     <>
-      <Card title={`Le tue strategie${mine.length ? ` (${mine.length})` : ""}`} right={!edit && mine.length < 30 && <button type="button" class="btn primary" onClick={() => setEdit(newRule())}>+ Nuova</button>}>
+      <Card title={`Da provare sul passato${mine.length ? ` (${mine.length})` : ""}`} right={!edit && mine.length < 30 && <button type="button" class="btn primary" onClick={() => setEdit(newRule())}>+ Nuova</button>}>
         {!mine.length
           ? <p class="empty">Nessuna strategia tua. Tocca <b>+ Nuova</b>, oppure <b>Copia e modifica</b> sotto una strategia pronta nella pagina <a href="#/strategie">Strategie</a>.</p>
           : <p class="note sim-intro">Ogni strategia ha i suoi filtri ed è provata sulle partite del passato. La tua stima resta a parte e non cambia quei numeri. Commissione exchange {String(f.commission).replace(".", ",")}% (si cambia nella pagina <a href="#/strategie">Strategie</a>).</p>}
@@ -56,12 +56,12 @@ export function builtinRule(id: StratId, f: Filters, minute: number): Rule {
   }
 }
 
-/** Collegamento alla pagina Avvisi con le condizioni già scritte (solo diretta). */
+/** Collegamento alle strategie degli avvisi (Impostazioni) con le condizioni già scritte (solo diretta). */
 function alertHref(r: Rule) {
-  const score = { level: "draw", nil: "nil", favBehind: "favBehind", homeLead: "home", awayLead: "away", any: "any", favLead: "any" }[r.score];
+  const score = { level: "draw", nil: "nil", favBehind: "favBehind", homeLead: "home", awayLead: "away", any: "any", favLead: "favAhead" }[r.score];
   const a: Record<string, unknown> = { name: r.name || "La mia strategia", from: r.minute, to: Math.min(90, r.minute + 10), score, leagues: r.league === "all" ? [] : [r.league] };
   if (r.favMax !== null) a.favMax = r.favMax;
-  return `#/avvisi?nuova=${encodeURIComponent(JSON.stringify(a))}`;
+  return `#/impostazioni?nuova=${encodeURIComponent(JSON.stringify(a))}`;
 }
 
 function RuleEditor({ rule, leagues, onSave, onCancel }: { rule: Rule; leagues: { code: string; name: string }[]; onSave: (r: Rule) => void; onCancel: () => void }) {

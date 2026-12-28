@@ -9,6 +9,7 @@ import { Team } from "./pages/Team";
 import { TradesPage } from "./pages/Trades";
 import { Schedina } from "./pages/Schedina";
 import { AlertsPage } from "./pages/Alerts";
+import { useAlertModelSync } from "../data/alerts";
 import { SettingsPage } from "./pages/Settings";
 import { StrategiesPage } from "./pages/Strategies";
 import { CreatorGate } from "./pages/CreatorGate";
@@ -63,6 +64,8 @@ export function App() {
   const [fav] = usePref<string[]>("favLeagues", []);
   const legs = useLegs();
   const admin = useIsAdmin();
+  // avvisi con filtri in percentuale: i gol attesi delle prossime partite vanno al server
+  useAlertModelSync(s.status === "ready" ? s.matches : null);
   useEffect(() => {
     const apply = () => {
       const t = resolveTheme(theme);
@@ -112,7 +115,7 @@ export function App() {
   else if (page === "dati") body = <DataStatus />;
   else if (page === "schedina") body = <Schedina />;
   else if (page === "strategie") body = <StrategiesPage />;
-  else if (page === "avvisi") body = <AlertsPage route={route} />;
+  else if (page === "avvisi") body = <AlertsPage />;
   else body = <Home route={route} />;
 
   const active = (p: string, code?: string) => (page === p && (!code || route.path[1] === code) ? "active" : "");
