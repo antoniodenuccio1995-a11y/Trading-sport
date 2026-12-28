@@ -1,6 +1,6 @@
 # Passaggio di consegne · Trading Analytics
 
-Aggiornato al 27 dicembre 2026, versione **1.24**. Da leggere all'inizio di una nuova sessione, insieme a [`CLAUDE.md`](../CLAUDE.md).
+Aggiornato al 27 dicembre 2026, versione **1.25**. Da leggere all'inizio di una nuova sessione, insieme a [`CLAUDE.md`](../CLAUDE.md).
 
 ## Come ripartire (messaggio da incollare in una nuova sessione)
 
@@ -46,6 +46,7 @@ Aggiornato al 27 dicembre 2026, versione **1.24**. Da leggere all'inizio di una 
 | 1.21 | Controllo generale: corretti obiettivi, registro, testi sulle quote (lo scarto dal mercato non è più chiamato value), dati e sicurezza; grafica rivista; barra in basso sul telefono, "Vai a…", "Annulla" dopo un esito; mappa dei risultati esatti e calendario mensile; uscita dall'account con cancellazione dei dati dal dispositivo |
 | 1.22 | Capire la partita: scheda Sintesi e schede riordinate; probabilità minuto per minuto con quota equa; onda della partita; come reagiscono le squadre (primo gol, intervallo). Calcolo provato su 5.803 partite mai usate per regolarlo |
 | 1.24 | In diretta: dati ESPN ogni minuto (`v1/live.json`, cron `ta-live`), quota equa adesso, "Entrare adesso?" e "Uscire adesso?" con il piano di uscita |
+| 1.25 | Strategie: come funzionano 8 strategie e cosa è successo nel passato (rendimento con le quote di chiusura prima del via, quota di pareggio in diretta) |
 | 1.23 | Stadio 3D nella scheda Minuto per minuto al posto dell'onda: le torri sul campo sono le probabilità (esito, prossimo gol, risultati), con squadre che giocano, pubblico e tabellone; tabella "entro quando arriva il gol" provata su circa 11.800 partite. Piano di uscita dal trade: obiettivo, stop e minuto massimo con gli euro accanto, domanda "Hai seguito il piano?" a trade chiuso e confronto dei rendimenti nella control room. Etichette più leggibili nei temi chiari |
 
 ## Decisioni già prese dal proprietario
