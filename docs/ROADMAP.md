@@ -38,6 +38,7 @@ Aggiornata al 22 dicembre 2026 (versione 1.23). Ordine = priorità proposta; si 
 | 1.23 | Stadio 3D nella scheda Minuto per minuto al posto dell'onda: le torri sul campo sono le probabilità (esito, prossimo gol, risultati), con squadre che giocano, pubblico e tabellone; tabella "entro quando arriva il gol" provata su circa 11.800 partite. Piano di uscita dal trade: obiettivo, stop e minuto massimo con gli euro accanto, domanda "Hai seguito il piano?" a trade chiuso e confronto dei rendimenti nella control room. Etichette più leggibili nei temi chiari |
 | 1.24 | In diretta: punteggio, minuto, gol, espulsioni e statistiche da ESPN ogni minuto (gratis, solo quando si gioca); quota equa adesso, "Entrare adesso?" con la quota dell'exchange e la commissione, "Uscire adesso?" per i trade aperti con quanto bancare, euro su tutti gli esiti e avvisi del piano (obiettivo, stop, minuto, gol o rosso dopo l'ingresso) |
 | 1.24.1 | Diretta nella lista partite (minuto e punteggio al posto di ora e "vs") e riga che spiega dove compare la diretta prima del via |
+| 1.27 | Diretta scritta a mano: "Segui a mano" dove ESPN non arriva (Romania, Croazia) e "Correggi a mano" quando è in ritardo; minuto che corre da solo, gol ed espulsioni con + e −, statistiche facoltative; le stime e il minuto per minuto seguono i dati scritti, salvati solo sul dispositivo |
 
 ## Prossimi passi
 

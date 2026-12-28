@@ -314,6 +314,12 @@ Revisione completa (calcoli, modello, registro, dati, sicurezza, privacy, grafic
 - Nella lista partite, per le partite in corso, al posto dell'ora c'è il minuto (verde) e al posto di "vs" il punteggio (giallo); a fine partita "Fine" e il risultato. Una sola lettura del file per tutta l'app (`useLiveFile` in `data/live.ts`).
 - Nella scheda "Minuto per minuto" di una partita da giocare, una riga spiega che la diretta compare lì dal fischio d'inizio (o che manca per Romania e Croazia).
 
+### v1.27 · Diretta scritta a mano
+- `data/live.ts`: `Manual` (minuto di partenza `base` al momento `t`, intervallo `ht`, secondo tempo `p2`, gol, rossi, statistiche, eventi). `manualMinute` corre di un minuto al minuto e si ferma a 45 nel primo tempo e a 90 nel secondo; `manualRow` lo trasforma in una riga uguale a quella di ESPN, così `LiveSignals`, `LiveMinute` e la testata non cambiano. `startManual` parte dalla riga ESPN (copia) o dal calcio d'inizio (intervallo stimato di 15 minuti, come `entryMinute`). `manualCount` aggiunge o toglie un gol o un rosso con il minuto di adesso.
+- Salvataggio in `localStorage` (`ta.live.manual.<id>`), solo sul dispositivo; scartato 6 ore dopo l'ultima modifica. `useLive` dà la precedenza alla versione scritta a mano.
+- `ui/sections/LiveManual.tsx`: "Segui a mano" (partita nella finestra della diretta, senza ESPN) e "Correggi a mano" (in fondo alla scheda In diretta); pannello con minuto (−1', +1', Intervallo, 2° tempo), gol e rossi con + e −, statistiche in un riquadro chiuso. Le statistiche non entrano nelle stime (non verificate sullo storico).
+- Verifiche: `tests/v127-mano.test.ts`, `tools/e2e/diretta.js` (correzione di ESPN, ricarico, ritorno a ESPN, partita senza ESPN). `diretta.js` ora serve la pagina da un indirizzo finto (`http://ta.test`): con `file://` Chromium a volte perdeva localStorage, e quindi l'accesso, al cambio pagina (la prova falliva una volta su due anche sulla 1.24.1).
+
 ## Cosa manca (prossime fasi)
 
 - Scanner dei mercati, strategie e backtest, validazione cronologica.
