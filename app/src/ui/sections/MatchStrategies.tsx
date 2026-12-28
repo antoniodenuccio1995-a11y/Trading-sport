@@ -4,6 +4,7 @@ import { useMemo } from "preact/hooks";
 import { leagueName, teamName } from "../../data/store";
 import type { Match } from "../../data/types";
 import { matchStrategies, type MatchStrat } from "../../stats/matchStrategies";
+import { oddSource, type CurrentOdds } from "../../data/currentOdds";
 import { MIN_N, type Rule, type StratResult } from "../../stats/strategies";
 import { Card, fmtOdd, usePref, useStore } from "../components/common";
 
@@ -12,12 +13,12 @@ const eur = (v: number) => `${v < 0 ? "−" : v > 0 ? "+" : ""}${Math.abs(v).toF
 const pct = (v: number) => `${v < 0 ? "−" : v > 0 ? "+" : ""}${Math.abs(v).toFixed(1).replace(".", ",")}%`;
 const FEW = 30;
 
-export function MatchStrategies({ m }: { m: Match }) {
+export function MatchStrategies({ m, odds }: { m: Match; odds?: CurrentOdds }) {
   const s = useStore();
   const [sf] = usePref<{ commission?: number }>("strat.f", {});
   const [rules] = usePref<Rule[]>("strat.mine", []);
   const comm = sf.commission ?? 5;
-  const r = useMemo(() => matchStrategies(m, s.matches, { commission: comm, rules }), [m.id, s.matches, comm, rules]);
+  const r = useMemo(() => matchStrategies(m, s.matches, { commission: comm, rules, odds }), [m, s.matches, comm, rules, odds]);
   const H = teamName(m.h), A = teamName(m.a);
   const on = r.list.filter((x) => x.fit !== "no"), off = r.list.filter((x) => x.fit === "no");
   const cols = [`${leagueName(m.lg)}, partite simili`, `${H} in casa`, `${A} in trasferta`];
@@ -55,7 +56,7 @@ function Row({ x, cols }: { x: MatchStrat; cols: string[] }) {
       </summary>
       {x.nowOdds !== null && x.ifWin !== null && (
         <p class="mst-now">
-          Quota di oggi <b>{fmtOdd(x.nowOdds)}</b>: se vince <b class="pos">{eur(RISK * x.ifWin)}</b>, se perde <b class="neg">{eur(-RISK)}</b>.
+          Quota di oggi <b>{fmtOdd(x.nowOdds)}</b>{x.nowSrc && <span class="muted"> ({oddSource(x.nowSrc)})</span>}: se vince <b class="pos">{eur(RISK * x.ifWin)}</b>, se perde <b class="neg">{eur(-RISK)}</b>.
           {x.ev !== null && <> Con la percentuale vincente delle partite simili, in media <b class={evClear ? (x.ev > 0 ? "pos" : "neg") : ""}>{eur((RISK * x.ev) / 100)}</b> a trade (±{((RISK * (x.evMargin ?? 0)) / 100).toFixed(2).replace(".", ",")} €){x.sim.n < MIN_N ? ", pochi dati" : !evClear ? ", può essere caso" : ""}.</>}
         </p>
       )}

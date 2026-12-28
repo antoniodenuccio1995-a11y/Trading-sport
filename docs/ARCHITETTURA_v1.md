@@ -352,6 +352,13 @@ Revisione completa (calcoli, modello, registro, dati, sicurezza, privacy, grafic
 - Passato: `runStrategy` (gli stessi conti della pagina Strategie) su tre gruppi di partite giocate prima: stesso campionato con la stessa favorita e fascia di quota (`groupOf`), squadra di casa in casa, ospite in trasferta. Sotto 30 trade "pochi"; colori solo quando il rendimento supera il margine.
 - Verifica: `tests/strategie-partita.test.ts` ricalcola a mano gruppi, rendimenti, rendimento atteso e margine.
 
+### v1.31 · Quote di oggi: la più recente
+- `app/src/data/currentOdds.ts`: quota per quota (1, X, 2, Over/Under 2,5; back e lay) vale la più recente tra quella scaricata e quella scritta nella scheda Mercati (bozza con `draftT`, `draftEx`, `draftComm` in `ta.quotes.<id>`, o quote salvate). Le quote non toccate restano scaricate. Partite giocate: sempre le quote di allora.
+- L'ora della quota scaricata è quella in cui il dispositivo l'ha vista **cambiare** (`ta.quoteseen.<id>`, ora dei dati pubblicati): un nuovo aggiornamento con la stessa quota non cancella quella scritta a mano. Una bozza di prima della 1.31 senza ora vale dal primo avvio.
+- `useCurrentOdds(m)` dà la partita con le quote di oggi a Sintesi e Partite simili (strategie sulla partita, fascia di quota, "Quota di oggi" con la fonte e l'ora). La quota minima/massima si ricalcola con la commissione della quota di oggi (una quota tua di exchange la paga anche nel back).
+- Tabella "Back e lay nelle partite simili" con parole più semplici (Uscita, Su 100 €, Quota minima/massima, Quota di oggi) e spiegazione a punti.
+- Verifica: `tests/quote-oggi.test.ts`.
+
 ## Cosa manca (prossime fasi)
 
 - Scanner dei mercati, strategie e backtest, validazione cronologica.
