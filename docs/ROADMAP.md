@@ -39,6 +39,7 @@ Aggiornata al 22 dicembre 2026 (versione 1.23). Ordine = priorità proposta; si 
 | 1.24 | In diretta: punteggio, minuto, gol, espulsioni e statistiche da ESPN ogni minuto (gratis, solo quando si gioca); quota equa adesso, "Entrare adesso?" con la quota dell'exchange e la commissione, "Uscire adesso?" per i trade aperti con quanto bancare, euro su tutti gli esiti e avvisi del piano (obiettivo, stop, minuto, gol o rosso dopo l'ingresso) |
 | 1.24.1 | Diretta nella lista partite (minuto e punteggio al posto di ora e "vs") e riga che spiega dove compare la diretta prima del via |
 | 1.25 | Pagina Strategie: spiegazione semplice di 8 strategie (prima del via e in diretta, compreso il lay del pareggio al 65'), rendimento storico con le quote di chiusura, quota di pareggio per quelle in diretta, filtri per campionato e quota della favorita, etichette "Pochi dati" e "Può essere caso"; nella pagina partita la scheda Partite simili (campionato nella stessa fascia di quota, casa in casa, ospite in trasferta; gol per fascia di minuti; back e lay con quota di pareggio) |
+| 1.26 | Avvisi: strategie con condizioni sulla diretta (minuti, risultato, favorita, gol, tiri, corner, espulsioni, campionati), modelli pronti, partite che le rispettano adesso e notifica sul telefono anche con l'app chiusa, una volta per strategia e partita |
 
 ## Prossimi passi
 

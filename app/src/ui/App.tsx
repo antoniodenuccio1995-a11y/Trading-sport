@@ -8,6 +8,7 @@ import { Personal } from "./pages/Personal";
 import { Team } from "./pages/Team";
 import { TradesPage } from "./pages/Trades";
 import { Schedina } from "./pages/Schedina";
+import { AlertsPage } from "./pages/Alerts";
 import { SettingsPage } from "./pages/Settings";
 import { StrategiesPage } from "./pages/Strategies";
 import { CreatorGate } from "./pages/CreatorGate";
@@ -17,7 +18,7 @@ import { useLegs } from "../data/schedina";
 import { requestServerRefresh } from "../data/store";
 import { Flag, TeamBadge } from "./components/badge";
 import { Stadium } from "./components/Stadium";
-import { IcoBall, IcoBook, IcoFolder, IcoGrowth, IcoMenu, IcoRefresh, IcoSlip, IcoSliders, IcoStrategy, IcoUser } from "./components/icons";
+import { IcoBall, IcoBell, IcoBook, IcoFolder, IcoGrowth, IcoMenu, IcoRefresh, IcoSlip, IcoSliders, IcoStrategy, IcoUser } from "./components/icons";
 import { InstallButton } from "./components/Install";
 import { ChartTips } from "./components/charts";
 import { UpdateNotice } from "./components/UpdateNotice";
@@ -111,6 +112,7 @@ export function App() {
   else if (page === "dati") body = <DataStatus />;
   else if (page === "schedina") body = <Schedina />;
   else if (page === "strategie") body = <StrategiesPage />;
+  else if (page === "avvisi") body = <AlertsPage route={route} />;
   else body = <Home route={route} />;
 
   const active = (p: string, code?: string) => (page === p && (!code || route.path[1] === code) ? "active" : "");
@@ -125,6 +127,7 @@ export function App() {
           <a class={active("registro")} href="#/registro"><span class="ico"><IcoBook /></span>Registro trade</a>
           <a class={active("schedina")} href="#/schedina"><span class="ico"><IcoSlip /></span>Schedina{legs.length > 0 && <span class="nav-count" aria-label={`${legs.length} scelte`}>{legs.length}</span>}</a>
           <a class={active("strategie")} href="#/strategie"><span class="ico"><IcoStrategy /></span>Strategie</a>
+          <a class={active("avvisi")} href="#/avvisi"><span class="ico"><IcoBell /></span>Avvisi</a>
           <a class={active("personale")} href="#/personale"><span class="ico"><IcoUser /></span>Area personale</a>
           <a class={active("dati")} href="#/dati"><span class="ico"><IcoFolder /></span>Stato dei dati</a>
           <a class={active("impostazioni")} href="#/impostazioni" data-tour="settings-link"><span class="ico"><IcoSliders /></span>Impostazioni</a>
