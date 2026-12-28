@@ -29,10 +29,17 @@ const START = 0.63, H1 = 0.82, H2 = 1.02, REC1 = 2.4, REC2 = 6.1;
 /** Quota dei gol nel 2° tempo: 55,4% su 11.666 partite di 8 campionati (2022/23–2025/26). */
 export const SECOND_HALF = 0.555;
 /**
- * Chi è avanti segna un po' meno, chi insegue un po' di più. Regolato sulle stagioni 2022/23 e 2023/24
- * (dall'intervallo al finale) e provato su 2024/25 e 2025/26: senza, chi è avanti era dato al 75% e vinceva il 69%.
+ * Chi è avanti segna un po' meno, chi insegue un po' di più; dopo il primo gol la partita si apre e il ritmo sale dell'8%.
+ * 1.36: regolati con i minuti di 11.000 partite 2022/23–2023/24 e provati su 11.000 del 2024/25–2025/26 mai usate:
+ * "almeno un altro gol" era basso di 2–3 punti a ogni minuto (al 60' stima 64,0%, reale 67,0%), ora 66,8%.
+ * Prima (1.22) LEADER era 0,87 e il ritmo non cambiava dopo il primo gol.
  */
-const LEADER = 0.87, CHASER = 1.09;
+const LEADER = 0.90, CHASER = 1.09, OPEN = 1.08;
+/** Moltiplicatore del ritmo con quel punteggio: per chi segna (side) quando la differenza è d (casa − ospite). */
+const pace = (h: number, a: number, side: "h" | "a") => {
+  const d = side === "h" ? h - a : a - h;
+  return (h + a > 0 ? OPEN : 1) * (d > 0 ? LEADER : d < 0 ? CHASER : 1);
+};
 
 const raw = Array.from({ length: 90 }, (_, i) => {
   const t = i + 1;
@@ -72,8 +79,7 @@ function simulate(lh: number, la: number, t: number, sh: number, sa: number): Ru
     for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
       const v = p[i][j];
       if (!v) continue;
-      const d = sh + i - sa - j;
-      const rh = lh * w * (d > 0 ? LEADER : d < 0 ? CHASER : 1), ra = la * w * (d < 0 ? LEADER : d > 0 ? CHASER : 1);
+      const rh = lh * w * pace(sh + i, sa + j, "h"), ra = la * w * pace(sh + i, sa + j, "a");
       const any = rh + ra > 0 ? 1 - Math.exp(-(rh + ra)) : 0;
       const gh = i < N - 1 && any ? (v * any * rh) / (rh + ra) : 0, ga = j < N - 1 && any ? (v * any * ra) / (rh + ra) : 0;
       q[i][j] += v - gh - ga;
@@ -141,6 +147,18 @@ export function liveCurve(lh: number, la: number, h: number, a: number): { min: 
   return Array.from({ length: 19 }, (_, i) => i * 5).map((min) => ({ min, p: liveProbabilities(lh, la, { min, h, a }) }));
 }
 
+/**
+ * Probabilità che il prossimo gol sia arrivato entro il minuto t (il 90' comprende il recupero).
+ * Finché non si segna il punteggio non cambia, quindi il ritmo dei gol è costante a parte la curva dei minuti;
+ * il totale torna con "almeno un altro gol".
+ */
+export function goalBy(lh: number, la: number, st: LiveState, p = liveProbabilities(lh, la, st)): (t: number) => number {
+  const r = lh * pace(st.h, st.a, "h") + la * pace(st.h, st.a, "a");
+  const raw = (t: number) => 1 - Math.exp(-r * sum(MINUTE_SHARE.slice(st.min, t)));
+  const end = raw(90);
+  return (t: number) => (t >= 90 ? p.more : t <= st.min || !end ? 0 : (p.more * raw(t)) / end);
+}
+
 export interface NextGoal {
   /** Entro ogni quarto d'ora: probabilità che il prossimo gol sia già arrivato, e di chi è. L'ultimo (90') comprende il recupero. */
   marks: { t: number; p: number; h: number; a: number }[];
@@ -153,9 +171,7 @@ export interface NextGoal {
  * a parte la curva dei minuti: la formula è esatta. Il totale torna sempre con "almeno un altro gol".
  */
 export function nextGoal(lh: number, la: number, st: LiveState, p = liveProbabilities(lh, la, st)): NextGoal {
-  const d = st.h - st.a, r = lh * (d > 0 ? LEADER : d < 0 ? CHASER : 1) + la * (d < 0 ? LEADER : d > 0 ? CHASER : 1);
-  const raw = (t: number) => 1 - Math.exp(-r * sum(MINUTE_SHARE.slice(st.min, t)));
-  const end = raw(90), by = (t: number) => (t >= 90 ? p.more : t <= st.min || !end ? 0 : (p.more * raw(t)) / end);
+  const by = goalBy(lh, la, st, p);
   const share = p.more > 0 ? p.nextH / p.more : 0;
   let half: number | null = null;
   for (let t = st.min + 1; t <= 90 && half === null; t++) if (by(t) >= 0.5) half = t;

@@ -55,6 +55,8 @@ Aggiornato al 28 dicembre 2026, versione **1.28**. Da leggere all'inizio di una 
 | 1.32 | Value su stima e partite simili nella scheda Mercati; partite simili con più mercati (gol, tempi) |
 | 1.33 | Filtri in percentuale sugli avvisi (probabilità del modello; il server le calcola con i gol attesi caricati dall'app, `ta-alerts` v2 con `model.ts`); strategie degli avvisi in Impostazioni, Avvisi solo partite segnalate; filtro sui numeri del passato di una strategia (`matchStrategies`, calcolato dall'app, elenco partite nella riga `xg`) |
 | 1.34 | Quote Pinnacle come riferimento (`ps_*`, `pc_*`, `stats/pinnacle.ts`); football-data non le pubblica più da gennaio 2026, quindi solo storico |
+| 1.35 | Riordino: barra in basso con Strategie, menu ☰, partite in corso in cima, Impostazioni in tre schede |
+| 1.36 | "Entrare adesso?" con giudizio a tre livelli (margine 3 punti), barra delle quote e tabella di tutti i mercati; partite come questa nell'archivio (`stats/situation.ts`); distribuzione dei gol con periodo e fatti/subiti; minuti dei gol dal 2021/22; stima in diretta ritarata (`OPEN` 1,08, `LEADER` 0,90; script di taratura non nel repository, metodo in ARCHITETTURA) |
 | 1.23 | Stadio 3D nella scheda Minuto per minuto al posto dell'onda: le torri sul campo sono le probabilità (esito, prossimo gol, risultati), con squadre che giocano, pubblico e tabellone; tabella "entro quando arriva il gol" provata su circa 11.800 partite. Piano di uscita dal trade: obiettivo, stop e minuto massimo con gli euro accanto, domanda "Hai seguito il piano?" a trade chiuso e confronto dei rendimenti nella control room. Etichette più leggibili nei temi chiari |
 
 ## Decisioni già prese dal proprietario
@@ -98,9 +100,9 @@ Il 28 dicembre 2026 è stata pubblicata la Edge Function `ta-alerts` (versione 1
 ## Problemi noti e limiti
 - **Classifica:** a parità di punti non usa gli scontri diretti; penalizzazioni in punti non gestite (es. Juventus 2022/23).
 - **Modello:** sul GG non fa meglio della media del campionato; nell'1X2 il mercato è più preciso del modello, quindi lo scarto non è un vantaggio (numeri in ARCHITETTURA, v1.21).
-- **Minuto per minuto (1.22):** non conosce espulsioni e andamento della partita; sui gol sta più basso del vero di 3–6 punti (vedi ARCHITETTURA, v1.22).
+- **Minuto per minuto (1.22, ritarato nella 1.36):** non conosce espulsioni e andamento della partita; sui gol ora sbaglia di solito di meno di un punto, ma nel 2026/27 (si segna di più) è basso di 1–3 punti (vedi ARCHITETTURA, v1.36).
 - **Rinvii oltre 10 giorni** nei campionati dove le squadre si incontrano più volte: la partita prende un numero nuovo e un trade collegato perde il collegamento.
-- **Fonti gratuite:** risultati con 1–3 giorni di ritardo; Open Matchday è "uso non commerciale"; minuti dei gol da ESPN (1.20) completi quasi ovunque, tranne Romania e Croazia; ESPN è un'API pubblica non ufficiale: va bene per uso personale, da rivedere prima di vendere.
+- **Fonti gratuite:** risultati con 1–3 giorni di ritardo; Open Matchday è "uso non commerciale"; minuti dei gol da ESPN (1.20, stagioni passate dalla 1.36) completi quasi ovunque dal 2021/22, tranne Romania e Croazia; ESPN è un'API pubblica non ufficiale: va bene per uso personale, da rivedere prima di vendere.
 - **Sincronizzazione:** a ogni giro football-data aggiorna circa 30 partite per campionato anche senza novità (valori diversi tra le due fonti, es. orari o statistiche): innocuo, ma fa ripubblicare la stagione. Da sistemare scegliendo una fonte prioritaria per ogni campo.
 - **Edge Function appena pubblicata:** se due `ta_call_sync` partono insieme, la prima può rispondere 401; basta ripeterla.
 - **"Trade dopo una perdita"** (control room, obiettivi): l'ordine nella giornata usa il calcio d'inizio della partita collegata, altrimenti il momento in cui il trade è stato inserito.

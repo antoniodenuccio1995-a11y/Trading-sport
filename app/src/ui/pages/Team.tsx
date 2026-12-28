@@ -2,6 +2,7 @@ import { useMemo, useState } from "preact/hooks";
 import { todayDay } from "../../data/dates";
 import { leagueName } from "../../data/store";
 import { played } from "../../data/types";
+import { leagueAll } from "../../stats/derived";
 import { avg, leagueTeamAgg, pct, scorelines, teamAgg, teamMatches, type Agg } from "../../stats/team";
 import { Card, Form, PctTd, fmtNum, fmtPct, usePref, useStore } from "../components/common";
 import { PeriodSeg, periodLabel, periodSeasons, type Period } from "../components/period";
@@ -107,7 +108,7 @@ export function Team({ route }: { route: Route }) {
         ) : <p class="muted">Nessuna stagione precedente in {leagueName(domestic ?? "")} in archivio.</p>}
       </Card>
       <Card title="Gol e tempi" cid="squadra.tempi"><TeamHalves team={id} list={domP} leagueList={leagueListP} label={periodLabel(period, season, lgSeasons)} /></Card>
-      <GoalMinutes cid="squadra.minuti" title={`Minuti dei gol · ${season}`} cols={[{ label: team.name, list: inSeason, team: id }, { label: leagueName(domestic ?? ""), list: s.byLeagueSeason.get(`${domestic}|${season}`) ?? [] }]} />
+      <GoalMinutes cid="squadra.minuti" season={season} cols={[{ label: team.name, list: inSeason, team: id, wide: s.byTeam.get(id) ?? [] }, { label: leagueName(domestic ?? ""), list: s.byLeagueSeason.get(`${domestic}|${season}`) ?? [], wide: domestic ? leagueAll(domestic) : [] }]} />
       <Results title={allRes ? `Tutti i risultati · ${season}` : "Ultimi risultati"} list={results} tour="teamresults" cid="squadra.risultati"
         more={allPlayed.length > 12 && <div class="see-all"><button type="button" class="btn" aria-expanded={allRes} onClick={() => setAllRes(!allRes)}>{allRes ? "Solo le ultime 12" : `Vedi tutte (${allPlayed.length})`}</button></div>} />
       <Card title="Storico per stagione e categoria" cid="squadra.categoria"><HistoryRankChart teams={[id]} /></Card>

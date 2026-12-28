@@ -43,6 +43,40 @@ for (let i = 0; i < snap.n; i++) if (snap.h[i] === tid('Napoli') && snap.a[i] ==
     for (const k of [0, 1]) if (n(out[`${tag}-casa`][k]) + n(out[`${tag}-fuori`][k]) !== n(out[`${tag}-tutte`][k])) fails.push(`${tag}: casa + trasferta ≠ tutte (colonna ${k})`);
     if (out[`${tag}-casa`][2] !== out[`${tag}-tutte`][2]) fails.push(`${tag}: il filtro ha cambiato la colonna del campionato`);
     await card.locator('.seg button', { hasText: 'Tutte' }).click();
+    // 1.36 · periodo e distribuzione dei gol
+    const tot = async () => (await count()).map(n);
+    const sSeason = await tot();
+    await card.locator('.seg button', { hasText: 'Ultime 3' }).click(); await page.waitForTimeout(300);
+    const s3 = await tot();
+    await card.locator('.seg button', { hasText: /^Dal / }).click(); await page.waitForTimeout(300);
+    const sAll = await tot();
+    out[`${tag}-periodi`] = { stagione: sSeason, ultime3: s3, tutte: sAll, titolo: await card.locator('.card-t').first().innerText() };
+    for (const k of [0, 1, 2]) if (!(sSeason[k] <= s3[k] && s3[k] <= sAll[k])) fails.push(`${tag}: periodi non crescenti (colonna ${k})`);
+    if (!/dal 20\d\d\/\d\d/i.test(out[`${tag}-periodi`].titolo)) fails.push(`${tag}: titolo senza periodo`);
+    const rows = card.locator('.gd-row');
+    if ((await rows.count()) !== 3) fails.push(`${tag}: distribuzione, righe ${await rows.count()}`);
+    // ricalcolo indipendente della riga del campionato (tutte le stagioni, partite prima di questa)
+    const lgRow = (await rows.nth(2).locator('.gd-up span').allInnerTexts()).map((x) => parseInt(x, 10));
+    const band = [0, 0, 0, 0, 0, 0];
+    const target = { d: day(2026, 11, 8) };
+    for (const sx of man.seasons) {
+      const sn = JSON.parse(fs.readFileSync(path.join(DATA, sx.path)));
+      for (let i = 0; i < sn.n; i++) {
+        if (sn.lg[i] !== 'I1' || !(sn.d[i] < target.d) || sn.fh[i] === null || sn.gm[i] === null || sn.gm[i] === undefined) continue;
+        const toks = sn.gm[i] === '' ? [] : sn.gm[i].split(',');
+        if (toks.length !== sn.fh[i] + sn.fa[i]) continue;
+        const ht = sn.hh[i] !== null && sn.ha[i] !== null ? sn.hh[i] + sn.ha[i] : null;
+        toks.forEach((t, k) => {
+          const mn = parseInt(t, 10), first = ht !== null ? k < ht : mn <= 45;
+          band[first ? (mn <= 15 ? 0 : mn <= 30 ? 1 : 2) : (mn <= 60 ? 3 : mn <= 75 ? 4 : 5)]++;
+        });
+      }
+    }
+    const totG = band.reduce((a, b2) => a + b2, 0), want = band.map((x) => Math.round((100 * x) / totG));
+    out[`${tag}-distribuzione`] = { app: lgRow, ricalcolo: want };
+    if (lgRow.some((v, k) => Math.abs(v - want[k]) > 0)) fails.push(`${tag}: distribuzione del campionato diversa dal ricalcolo`);
+    await card.locator('.gd').screenshot({ path: `e2e/shots/minuti-distribuzione-${tag}.png` });
+    await card.locator('.seg button', { hasText: 'Stagione' }).click(); await page.waitForTimeout(200);
     await card.locator('.min-check summary').click(); await page.waitForTimeout(300);
     out[`${tag}-check`] = { summary: await card.locator('.min-check summary').innerText(), ok: await card.locator('.st.ok').count(), part: await card.locator('.st.part').count(), none: await card.locator('.st.none').count() };
     await card.screenshot({ path: `e2e/shots/minuti-tempi-${tag}.png` });

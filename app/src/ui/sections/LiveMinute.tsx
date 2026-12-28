@@ -11,6 +11,7 @@ import { leagueHalfReaction, leagueReaction, sidedLeagues, teamHalfReaction, tea
 import { useChartWidth } from "../components/charts";
 import { Card, Seg, fmtNum, fmtOdd, fmtPct, usePref } from "../components/common";
 import { Stadio } from "../stadio/Stadio";
+import { SituationView, useSituation, type SitScope } from "./LiveArchive";
 import type { Side, StageView } from "../stadio/towers";
 
 const P = (x: number) => fmtPct(x * 100);
@@ -114,7 +115,9 @@ export function LiveMinute({ m, fc, live }: { m: Match; fc: Forecast; live?: Liv
   }, [live?.h, live?.a, lm, follow]);
   const manual = <T,>(f: (v: T) => void) => (v: T) => { if (live) setFollow(false); f(v); };
   const setMin = manual(setMinRaw), setH = manual(setHRaw), setA = manual(setARaw);
-  const [what, setWhat] = useState<StageView>("esito");
+  const [what, setWhat] = useState<StageView | "archivio">("esito");
+  const stage: StageView = what === "archivio" ? "esito" : what;
+  const [scope, setScope] = useState<SitScope>("auto");
   const [view, setView] = useState<"esito" | "gol">("esito");
   const [show, setShow] = usePref("stadio.on", true);
   const [goal, setGoal] = useState<{ n: number; side: "h" | "a" }>({ n: 0, side: "h" });
@@ -123,7 +126,8 @@ export function LiveMinute({ m, fc, live }: { m: Match; fc: Forecast; live?: Liv
   const next = useMemo(() => nextGoal(fc.lh, fc.la, { min, h, a }, p), [fc, min, h, a, p]);
   const pre = useMemo(() => liveProbabilities(fc.lh, fc.la, { min: 0, h: 0, a: 0 }), [fc]);
   const pts = useMemo(() => liveCurve(fc.lh, fc.la, h, a), [fc, h, a]);
-  const state = useMemo(() => ({ view: what, min, h, a, p, next }), [what, min, h, a, p, next]);
+  const state = useMemo(() => ({ view: stage, min, h, a, p, next }), [stage, min, h, a, p, next]);
+  const sit = useSituation(m, { min, h, a }, scope, what === "archivio");
   const score = (side: "h" | "a", old: number, set: (v: number) => void) => (v: number) => { set(v); if (v > old) setGoal({ n: goal.n + 1, side }); };
   const overs = [1, 2, 3, 4, 5].filter((k) => k >= tot).slice(0, 3);
   const rows: [string, number, number | null, Side?][] = [
@@ -138,7 +142,7 @@ export function LiveMinute({ m, fc, live }: { m: Match; fc: Forecast; live?: Liv
   return (
     <Card title="Minuto per minuto" tour="live" cid="partita.live" right={<button type="button" class="btn" aria-label={show ? "Spegni lo stadio" : "Accendi lo stadio"} onClick={() => setShow(!show)}>{show ? "Spegni" : "Stadio 3D"}</button>}>
       {show && <Stadio home={H} away={A} state={state} goal={goal} />}
-      <div class="lv-what" data-tour="stage-view"><Seg<StageView> label="Cosa mostrare" value={what} onChange={setWhat} options={[["esito", "Esito"], ["gol", tot ? "Prossimo gol" : "Primo gol"], ["risultati", "Risultati"]]} /></div>
+      <div class="lv-what" data-tour="stage-view"><Seg<StageView | "archivio"> label="Cosa mostrare" value={what} onChange={setWhat} options={[["esito", "Esito"], ["gol", tot ? "Prossimo gol" : "Primo gol"], ["risultati", "Risultati"], ["archivio", "Archivio"]]} /></div>
       {live && <p class="lv-follow">{follow ? <>Minuto e punteggio seguono la diretta. Cambiali per provare un altro caso.</> : <>Stai provando un caso tuo. <button type="button" class="btn" onClick={() => setFollow(true)}>Torna alla diretta</button></>}</p>}
       <div class="lv-in" data-tour="stage-in">
         <div class="lv-min">
@@ -149,9 +153,10 @@ export function LiveMinute({ m, fc, live }: { m: Match; fc: Forecast; live?: Liv
         </div>
         <div class="lv-score"><Stepper name={H} value={h} onChange={score("h", h, setH)} /><Stepper name={A} value={a} onChange={score("a", a, setA)} /></div>
       </div>
-      {show && <p class="note lv-key">{VIEW_NOTE[what]}</p>}
+      {show && what !== "archivio" && <p class="note lv-key">{VIEW_NOTE[stage]}</p>}
       {what === "gol" && <NextTable next={next} H={H} A={A} first={!tot} keys={show} />}
       {what === "risultati" && <ScoreTable p={p} />}
+      {what === "archivio" && sit && <SituationView x={sit} p={p} q={{ min, h, a }} H={H} A={A} lh={fc.lh} la={fc.la} scope={scope} setScope={setScope} lgCode={m.lg} />}
       {what === "esito" && <div class="grid2 lv-out">
         <div class="tw"><table class="t lv-t">
           <thead><tr><th class="l">Al {min === 0 ? "via" : min === 45 ? "45'" : `${min}'`} sul {h}-{a}</th><th>Stima</th><th>Quota equa</th>{!start && <th>Vigilia</th>}</tr></thead>
@@ -164,9 +169,9 @@ export function LiveMinute({ m, fc, live }: { m: Match; fc: Forecast; live?: Liv
           {lines.length ? <Curve pts={pts} lines={lines} min={min} label={`Probabilità dal 1' al 90' se il punteggio resta ${h}-${a}`} /> : <p class="muted">Con questo punteggio gli Over fino a 5,5 sono già presi.</p>}
         </div>
       </div>}
-      {what === "gol"
-        ? <p class="note">Controllata su circa 11.800 partite: a inizio gara la stima sbaglia di poco (1-2 punti percentuali). Nella ripresa il gol arriva un po' più spesso di quanto dice (da 3 a 7 punti). Se una squadra è molto più forte, la stima la favorisce un po' troppo.</p>
-        : <p class="note">Gol attesi da qui alla fine: {fmtNum(p.left, 1)}. La stima guarda minuto, punteggio e forza delle squadre. Non vede espulsioni, cambi e come sta andando la partita: per quello guarda il campo. Sui gol di solito è un po' bassa (da 3 a 6 punti percentuali).</p>}
+      {what === "archivio" ? null : what === "gol"
+        ? <p class="note">Controllata su 11.000 partite del 2024/25 e 2025/26, mai usate per regolarla: «almeno un altro gol» sbaglia di solito di meno di un punto percentuale (al 60' dice 66,8%, è uscito il 67,0%). Nella stagione in corso i gol sono un po' di più: lì la stima è bassa di 1-3 punti.</p>
+        : <p class="note">Gol attesi da qui alla fine: {fmtNum(p.left, 1)}. La stima guarda minuto, punteggio e forza delle squadre. Non vede espulsioni, cambi e come sta andando la partita: per quello guarda il campo. Sui gol, provata su 11.000 partite, sbaglia di solito di meno di un punto (nella stagione in corso è bassa di 1-3 punti).</p>}
     </Card>
   );
 }

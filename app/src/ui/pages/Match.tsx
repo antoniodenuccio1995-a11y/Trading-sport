@@ -300,12 +300,13 @@ function LastMatches({ title, list, team, season, all }: { title: string; list: 
   );
 }
 
-/** Minuti dei gol nelle partite precedenti delle due squadre e del campionato (stessa stagione). */
+/** Minuti dei gol nelle partite precedenti delle due squadre e del campionato (stagione, ultime 3 o tutte). */
 function MatchMinutes({ m }: { m: M }) {
   const s = getStore();
-  const before = (id: number) => (s.byTeam.get(id) ?? []).filter((x) => x.s === m.s && x.d < m.d);
-  const lg = (s.byLeagueSeason.get(`${m.lg}|${m.s}`) ?? []).filter((x) => x.d < m.d);
-  return <GoalMinutes cid="partita.minuti" title="Minuti dei gol (stagione)" cols={[{ label: teamName(m.h), list: before(m.h), team: m.h }, { label: teamName(m.a), list: before(m.a), team: m.a }, { label: leagueName(m.lg), list: lg }]} />;
+  const all = (id: number) => (s.byTeam.get(id) ?? []).filter((x) => x.d < m.d);
+  const before = (id: number) => all(id).filter((x) => x.s === m.s);
+  const lgAll = leagueAll(m.lg).filter((x) => x.d < m.d);
+  return <GoalMinutes cid="partita.minuti" season={m.s} cols={[{ label: teamName(m.h), list: before(m.h), team: m.h, wide: all(m.h) }, { label: teamName(m.a), list: before(m.a), team: m.a, wide: all(m.a) }, { label: leagueName(m.lg), list: lgAll.filter((x) => x.s === m.s), wide: lgAll }]} />;
 }
 
 /** Punti chiave: lettura automatica di modello, quote, tempi, forma e minuti dei gol. */

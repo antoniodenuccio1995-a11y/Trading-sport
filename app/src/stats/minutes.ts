@@ -1,4 +1,4 @@
-// Minuti dei gol: quando arrivano i gol nelle partite (dati della stagione in corso, solo dove la fonte li ha).
+// Minuti dei gol: quando arrivano i gol nelle partite (dal 2021/22, solo dove la fonte li ha).
 // Le statistiche sono "nelle partite di" una squadra (gol fatti e subiti): la squadra che segna è nota solo per alcuni campionati.
 import { played, type Match } from "../data/types";
 
@@ -70,15 +70,23 @@ export interface MinuteAgg {
   firstBy30: number;      // primo gol entro il 30'
   after75: number;        // almeno un gol dal 76' in poi
   stoppage: number;       // almeno un gol nel recupero (1° o 2° tempo)
+  /** solo con una squadra: partite in cui si sa chi ha segnato ogni gol, e i suoi gol fatti e subiti per fascia */
+  sidedN: number; forBand: number[]; agBand: number[];
 }
 
-export function minuteAgg(list: Match[], leagues: Set<string>): MinuteAgg {
-  const a: MinuteAgg = { n: 0, goals: 0, byBand: [0, 0, 0, 0, 0, 0], matchBand: [0, 0, 0, 0, 0, 0], first: [], noGoal: 0, firstBy30: 0, after75: 0, stoppage: 0 };
+/** team: per contare anche i gol fatti e subiti da quella squadra in ogni fascia (dove la fonte dice chi ha segnato). */
+export function minuteAgg(list: Match[], leagues: Set<string>, team?: number): MinuteAgg {
+  const a: MinuteAgg = { n: 0, goals: 0, byBand: [0, 0, 0, 0, 0, 0], matchBand: [0, 0, 0, 0, 0, 0], first: [], noGoal: 0, firstBy30: 0, after75: 0, stoppage: 0, sidedN: 0, forBand: [0, 0, 0, 0, 0, 0], agBand: [0, 0, 0, 0, 0, 0] };
   for (const m of list) {
     if (!leagues.has(`${m.lg}|${m.s}`)) continue;
     const g = goalTimes(m);
     if (!g) continue;
     a.n++; a.goals += g.length;
+    if (team !== undefined && (m.h === team || m.a === team) && g.every((x) => x.side)) {
+      const mine = m.h === team ? "h" : "a";
+      a.sidedN++;
+      for (const x of g) (x.side === mine ? a.forBand : a.agBand)[x.band]++;
+    }
     const seen = new Set<number>();
     for (const x of g) { a.byBand[x.band]++; seen.add(x.band); }
     seen.forEach((b) => a.matchBand[b]++);

@@ -7,10 +7,12 @@ import { liveClock, isStale, modelMinute, type LiveRow, type LiveStats } from ".
 import { hasStoredSession, tradePL, type Trade } from "../../data/personal";
 import { exitPL, hasPlan, planLine } from "../../data/plan";
 import { loadTrades, marketLabel } from "../../data/trades";
-import { liveProbabilities } from "../../stats/live";
+import { liveProbabilities, type LiveProb } from "../../stats/live";
 import type { Forecast } from "../../stats/poisson";
-import { breakEven, closeStake, entryMinute, expected, marketProb, planAlarms } from "../../stats/signals";
-import { Card, DecimalInput, Seg, fmtOdd, fmtPct } from "../components/common";
+import { closeStake, EDGE, entryMinute, expected, marketProb, planAlarms, valueLine, verdict, type ValueLine } from "../../stats/signals";
+import { sitProb, SIT_MIN, type Situation } from "../../stats/situation";
+import { Agree, sitWhere, useSituation } from "./LiveArchive";
+import { Card, DecimalInput, Seg, fmtOdd, fmtPct, usePref } from "../components/common";
 
 const P = (x: number) => fmtPct(x * 100);
 const eur = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(2).replace(".", ",")} €`;
@@ -41,19 +43,76 @@ function Stats({ h, a, H, A }: { h: LiveStats; a: LiveStats; H: string; A: strin
   );
 }
 
-/** Entrare adesso: quota offerta contro la stima del modello, commissione compresa. */
-function Entry({ p }: { p: ReturnType<typeof liveProbabilities> }) {
+const SIDE = { back: "Back", lay: "Lay" } as const;
+const mkLabel = (k: string) => MARKETS.find((x) => x[0] === k)?.[1] ?? k;
+
+/**
+ * La barra delle quote: rosso dove non è di valore, grigio "al limite" (dentro l'errore tipico del modello), verde di valore.
+ * Le quote sono in scala logaritmica, la tacca è la quota scritta.
+ */
+function Scale({ side, v, q }: { side: "back" | "lay"; v: ValueLine; q: number | null }) {
+  if (v.even === null) return null;
+  const lowCut = side === "back" ? v.none : v.value, highCut = side === "back" ? v.value : v.none;
+  const pts = [v.even, lowCut, highCut, q].filter((x): x is number => !!x && x > 1 && isFinite(x));
+  const lo = Math.max(1.01, Math.min(...pts) / 1.15), hi = Math.max(...pts) * 1.15;
+  const X = (x: number) => Math.max(0, Math.min(100, (100 * Math.log(x / lo)) / Math.log(hi / lo)));
+  const a = lowCut ? X(lowCut) : 0, b = highCut ? X(highCut) : 100;
+  const [left, right] = side === "back" ? ["no", "value"] : ["value", "no"];
+  return (
+    <div class="lv-scale" role="img" aria-label={`${SIDE[side]}: ${side === "back" ? `di valore da ${fmtOdd(v.value)} in su` : `di valore fino a ${fmtOdd(v.value)}`}${q ? `, quota scritta ${fmtOdd(q)}` : ""}`}>
+      <div class="lv-scale-bar">
+        <i class={left} style={`left:0;width:${a}%`} /><i class="thin" style={`left:${a}%;width:${b - a}%`} /><i class={right} style={`left:${b}%;width:${100 - b}%`} />
+        {q && q > 1 && <b class="lv-scale-q" style={`left:${X(q)}%`}><span>{fmtOdd(q)}</span></b>}
+      </div>
+      <div class="lv-scale-ticks">
+        {lowCut && <span style={`left:${a}%`}>{fmtOdd(lowCut)}</span>}
+        {highCut && <span style={`left:${b}%`}>{fmtOdd(highCut)}</span>}
+      </div>
+      <p class="lv-scale-leg"><span><i class="value" />di valore</span><span><i class="thin" />al limite</span><span><i class="no" />non di valore</span></p>
+    </div>
+  );
+}
+
+/** Il giudizio in grande: di valore, al limite, non di valore; e da che quota cambia. */
+function VerdictBox({ side, q, pr, c, v }: { side: "back" | "lay"; q: number | null; pr: number; c: number; v: ValueLine }) {
+  const from = v.value === null ? null : side === "back" ? <>da <b>{fmtOdd(v.value)}</b> in su</> : <>fino a <b>{fmtOdd(v.value)}</b></>;
+  const never = <>Con una stima così {side === "back" ? "bassa" : "alta"} il {side} non è mai di valore con margine: il modello è poco preciso agli estremi.</>;
+  if (!q || q <= 1) {
+    return (
+      <div class="lv-vbox wait">
+        <p class="lv-vhead">Scrivi la quota che vedi sull'exchange</p>
+        <p>{from ? <>Il {side} è di valore {from} (in pari a {fmtOdd(v.even)}).</> : never}</p>
+      </div>
+    );
+  }
+  const k = verdict(side, q, pr, c), ev = expected(side, q, pr, c);
+  const head = { value: "✓ Di valore", thin: "≈ Al limite", no: "✗ Non di valore" }[k];
+  return (
+    <div class={`lv-vbox ${k}`}>
+      <p class="lv-vhead">{head} <span>a {fmtOdd(q)}</span></p>
+      <p class="lv-verdict-t">A {fmtOdd(q)} la resa attesa secondo il modello è <b>{signed(ev)}</b> per ogni euro.</p>
+      <p>{k === "value" ? <>Resta di valore {from}.</>
+        : k === "thin" ? <>La quota è vicina alla stima: la differenza sta dentro l'errore tipico del modello (circa {Math.round(EDGE * 100)} punti). {from ? <>Diventa di valore {from}.</> : never}</>
+        : from ? <>Diventa di valore {from}.</> : never}</p>
+    </div>
+  );
+}
+
+/** Entrare adesso: quota offerta contro la stima del modello e contro l'archivio, commissione compresa. */
+function Entry({ p, sit, H, A }: { p: LiveProb; sit: Situation | null; H: string; A: string }) {
   const [mk, setMk] = useState("o25");
   const [side, setSide] = useState<"back" | "lay">("back");
   const [q, setQ] = useState<number | null>(null);
   const [comm, setComm] = useState<number | null>(5);
   const pr = marketProb(mk, p);
   const c = comm ?? 0;
-  const be = pr === null ? null : breakEven(side, pr, c);
-  const ev = pr !== null && q && q > 1 ? expected(side, q, pr, c) : null;
   const gone = pr !== null && (pr < 0.005 || pr > 0.995);
+  const v = pr === null ? null : valueLine(side, pr, c);
+  const ar = sit ? sitProb(mk, sit.s) : null, n = sit?.s.n ?? 0;
+  const arEv = ar !== null && q && q > 1 ? expected(side, q, ar, c) : null;
+  const mEv = pr !== null && q && q > 1 ? expected(side, q, pr, c) : null;
   return (
-    <div class="lv-sig">
+    <div class="lv-sig lv-entry">
       <h3>Entrare adesso?</h3>
       <div class="lv-form">
         <label><span>Mercato</span>
@@ -63,15 +122,53 @@ function Entry({ p }: { p: ReturnType<typeof liveProbabilities> }) {
         <label><span>Quota dell'exchange</span><DecimalInput value={q} onValue={setQ} placeholder="es. 2,10" /></label>
         <label><span>Commissione %</span><DecimalInput value={comm} onValue={setComm} /></label>
       </div>
-      {pr === null ? <p class="muted">Mercato non coperto dal conto in diretta.</p> : gone ? <p class="muted">Con questo punteggio il mercato è già deciso.</p> : <>
-        <p class="lv-say">Stima del modello: <b>{P(pr)}</b>, quota equa <b>{fmtOdd(1 / pr)}</b>. Con la commissione, il {side} è in pari {side === "back" ? "da" : "fino a"} <b>{fmtOdd(be)}</b>.</p>
-        {ev !== null && <p class={`lv-verdict ${ev > 0 ? "up" : "down"}`}>
-          {ev > 0
-            ? <>A {fmtOdd(q)} la resa attesa secondo il modello è <b>{signed(ev)}</b> per ogni euro: la quota è dalla parte giusta della stima.</>
-            : <>A {fmtOdd(q)} la resa attesa secondo il modello è <b>{signed(ev)}</b> per ogni euro: per il modello qui non c'è margine.</>}
-        </p>}
+      {pr === null || !v ? <p class="muted">Mercato non coperto dal conto in diretta.</p> : gone ? <p class="muted">Con questo punteggio il mercato è già deciso.</p> : <>
+        <VerdictBox side={side} q={q} pr={pr} c={c} v={v} />
+        <Scale side={side} v={v} q={q} />
+        <p class="lv-say">Stima del modello: <b>{P(pr)}</b>, quota equa <b>{fmtOdd(1 / pr)}</b>. Con la commissione, il {side} è in pari {side === "back" ? "da" : "fino a"} <b>{fmtOdd(v.even)}</b>.</p>
+        {sit && <div class="lv-arch">
+          <h4>Il secondo parere: l'archivio</h4>
+          {ar === null || !n ? <p class="muted">Nessuna partita come questa nell'archivio.</p>
+            : n < SIT_MIN ? <p class="muted">Solo {n} {n === 1 ? "partita" : "partite"} come questa ({sitWhere(sit)}): troppo poche per un giudizio.</p>
+            : <>
+              <p>In <b>{n.toLocaleString("it-IT")}</b> partite come questa ({sitWhere(sit)}) {mkLabel(mk)} è uscito nel <b>{P(ar)}</b>; il modello dice {P(pr)}. <Agree model={pr} p={ar} n={n} /></p>
+              {arEv !== null && mEv !== null && <p class={`lv-pro ${(arEv > 0) === (mEv > 0) ? "same" : "diff"}`}>{(arEv > 0) === (mEv > 0)
+                ? <>Con la percentuale dell'archivio la resa sarebbe {signed(arEv)}: {arEv > 0 ? "anche l'archivio dice di sì." : "anche l'archivio dice di no."}</>
+                : <>Con la percentuale dell'archivio la resa sarebbe {signed(arEv)}: {mEv > 0 ? "il modello dice sì, l'archivio no. Prudenza." : "il modello dice no, l'archivio sì. Non basta per entrare."}</>}</p>}
+            </>}
+        </div>}
       </>}
+      <AllMarkets p={p} sit={sit} c={c} pick={(k) => setMk(k)} H={H} A={A} />
     </div>
+  );
+}
+
+/** Tutti i mercati in una tabella: da che quota il back è di valore, fino a che quota il lay. */
+function AllMarkets({ p, sit, c, pick, H, A }: { p: LiveProb; sit: Situation | null; c: number; pick: (k: string) => void; H: string; A: string }) {
+  const [open, setOpen] = usePref("lv.allmk", false);
+  const name = (k: string, l: string) => (k === "1" ? `1 · ${H}` : k === "2" ? `2 · ${A}` : l);
+  const rows = MARKETS.map(([k, l]) => ({ k, l: name(k, l), pr: marketProb(k, p) })).filter((r) => r.pr !== null && r.pr >= 0.005 && r.pr <= 0.995);
+  const n = sit?.s.n ?? 0;
+  return (
+    <details class="lv-all" open={open} onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
+      <summary>Tutti i mercati: da che quota conviene</summary>
+      <div class="tw"><table class="t lv-t lv-allt">
+        <thead><tr><th class="l">Mercato</th><th>Modello</th><th>Archivio</th><th>Back da</th><th>Lay fino a</th></tr></thead>
+        <tbody>{rows.map((r) => {
+          const b = valueLine("back", r.pr!, c).value, l = valueLine("lay", r.pr!, c).value, ar = sit && n ? sitProb(r.k, sit.s) : null;
+          return (
+            <tr key={r.k}>
+              <td class="l"><button type="button" class="linkish" onClick={() => pick(r.k)} aria-label={`Scegli ${r.l} nel calcolo`}>{r.l}</button></td>
+              <td>{P(r.pr!)}</td>
+              <td class={n < SIT_MIN ? "muted" : ""}>{ar === null ? "—" : P(ar)}</td>
+              <td><b>{b === null || b > 200 ? "—" : fmtOdd(b)}</b></td>
+              <td><b>{l === null || l <= 1.01 ? "—" : fmtOdd(l)}</b></td>
+            </tr>
+          );
+        })}</tbody>
+      </table></div>
+      <p class="note">Back da: la quota da cui il back è di valore anche se la stima del modello sbagliasse di {Math.round(EDGE * 100)} punti, commissione compresa. Lay fino a: lo stesso per il lay. Tocca un mercato per provarlo nel calcolo qui sopra. Archivio: {n ? `${n.toLocaleString("it-IT")} partite come questa${n < SIT_MIN ? " (poche: in grigio)" : ""}` : "nessuna partita come questa"}.</p>
+    </details>
   );
 }
 
@@ -101,6 +198,7 @@ export function LiveSignals({ m, fc, live, at, manual, children }: { m: Match; f
   const H = teamName(m.h), A = teamName(m.a);
   const minute = modelMinute(live);
   const p = useMemo(() => liveProbabilities(fc.lh, fc.la, { min: minute, h: live.h, a: live.a }), [fc, minute, live.h, live.a]);
+  const sit = useSituation(m, { min: minute, h: live.h, a: live.a }, "auto", live.st !== "post");
   const [trades, setTrades] = useState<Trade[]>([]);
   useEffect(() => {
     if (!hasStoredSession()) return;
@@ -125,10 +223,10 @@ export function LiveSignals({ m, fc, live, at, manual, children }: { m: Match; f
       ))}</ul>}
       {reds && <p class="lv-warn">Espulsione: {reds}. Le stime qui sotto non ne tengono conto, quindi per la squadra in inferiorità sono troppo alte.</p>}
       {!manual && <Stats h={live.sh} a={live.sa} H={H} A={A} />}
-      {live.st !== "post" && <Entry p={p} />}
+      {live.st !== "post" && <Entry p={p} sit={sit} H={H} A={A} />}
       {live.st !== "post" && trades.length > 0 && <div class="lv-sig"><h3>Uscire adesso?</h3>{trades.map((t) => <OpenTrade key={t.id} t={t} p={p} minute={minute} live={live} m={m} />)}</div>}
       {!manual && children}
-      <p class="note">Le stime guardano forza delle squadre, minuto e punteggio. Non vedono tiri, cambi ed espulsioni. Sui gol di solito sono un po' basse (da 3 a 6 punti percentuali). Sono una lettura dei numeri, non una certezza.</p>
+      <p class="note">Le stime guardano forza delle squadre, minuto e punteggio. Non vedono tiri, cambi ed espulsioni. Sui gol, provate su 11.000 partite, sbagliano di solito di meno di un punto percentuale. Sono una lettura dei numeri, non una certezza.</p>
     </Card>
   );
 }

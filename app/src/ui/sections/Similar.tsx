@@ -178,7 +178,7 @@ function ScoredByBand({ m, home, away }: { m: Match; home: Match[]; away: Match[
           </div>
         ))}
       </div>
-      <p class="note">Barra piena: partite in cui segna almeno un gol nella fascia. Barra sottile: partite in cui ne subisce almeno uno. Solo partite con tutti i minuti e la squadra di ogni gol (oggi soprattutto la stagione in corso).</p>
+      <p class="note">Barra piena: partite in cui segna almeno un gol nella fascia. Barra sottile: partite in cui ne subisce almeno uno. Solo partite con tutti i minuti e la squadra di ogni gol (dal 2021/22).</p>
     </Card>
   );
 }

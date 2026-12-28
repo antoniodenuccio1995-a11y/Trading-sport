@@ -1441,7 +1441,8 @@ a.mrow:hover { color: inherit; }
 .sd.off canvas, .sd.off .sd-tags { display: none; }
 .sd.off .sd-msg { position: static; }
 .lv-what { margin-bottom: 14px; }
-.lv-what .seg { display: grid; grid-template-columns: repeat(3, 1fr); }
+.lv-what .seg { display: grid; grid-template-columns: repeat(4, 1fr); }
+@media (max-width: 520px) { .lv-what .seg { grid-template-columns: repeat(2, 1fr); } }
 .lv-what .seg button { min-height: 44px; font: 700 17px/1 var(--font-display); }
 .lv-say { margin: 0 0 10px; font-size: 17px; }
 .lv-key { margin: -4px 0 12px; }
@@ -1628,3 +1629,62 @@ a.mrow:hover { color: inherit; }
 @media (max-width: 520px) { .sim-bl th, .sim-bl td { font-size: 12px; padding-left: 2px; padding-right: 2px; } .sim-bl th:first-child, .sim-bl td:first-child { padding-left: 6px; } }
 .mkt .m-q { align-self: flex-start; }
 .mkt td.m-q { vertical-align: top; }
+
+/* 1.36 · Entrare adesso: giudizio, barra delle quote, archivio; partite come questa */
+.lv-vbox { margin: 4px 0 10px; padding: 12px 14px; border-radius: var(--r-sm); background: var(--surface-2); border-left: 4px solid var(--muted); }
+.lv-vbox p { margin: 0; } .lv-vbox p + p { margin-top: 6px; }
+.lv-vhead { font: 800 22px/1.15 var(--font-display); letter-spacing: .01em; }
+.lv-vhead span { font-size: 16px; font-weight: 700; color: var(--muted); margin-left: 6px; }
+.lv-vbox.value { border-color: var(--pos); } .lv-vbox.value .lv-vhead { color: var(--pos); }
+.lv-vbox.no { border-color: var(--neg); } .lv-vbox.no .lv-vhead { color: var(--neg); }
+.lv-vbox.thin { border-color: var(--warn); } .lv-vbox.thin .lv-vhead { color: var(--warn); }
+.lv-vbox.wait .lv-vhead { font-size: 17px; }
+.lv-scale { margin: 18px 4px 14px; }
+.lv-scale-bar { position: relative; height: 12px; border-radius: 6px; background: var(--line); }
+.lv-scale-bar i { position: absolute; top: 0; bottom: 0; }
+.lv-scale-bar i:first-child { border-radius: 6px 0 0 6px; } .lv-scale-bar i:nth-child(3) { border-radius: 0 6px 6px 0; }
+.lv-scale-bar i.value { background: var(--pos); } .lv-scale-bar i.no { background: var(--neg); opacity: .8; } .lv-scale-bar i.thin { background: var(--muted); opacity: .45; }
+.lv-scale-q { position: absolute; top: -6px; width: 4px; height: 24px; margin-left: -2px; background: var(--text); border-radius: 2px; box-shadow: 0 0 0 2px var(--surface); }
+.lv-scale-q span { position: absolute; bottom: 26px; left: 50%; transform: translateX(-50%); padding: 1px 6px; border-radius: 4px; background: var(--text); color: var(--bg); font: 700 13px/1.3 var(--font-display); white-space: nowrap; font-variant-numeric: tabular-nums; }
+.lv-scale-ticks { position: relative; height: 18px; margin-top: 4px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.lv-scale-ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.lv-arch { margin: 6px 0 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--r-sm); }
+.lv-arch h4 { margin: 0 0 6px; font-size: 14px; color: var(--muted); font-weight: 650; }
+.lv-arch p { margin: 0; } .lv-arch p + p { margin-top: 6px; }
+.lv-pro.same { color: var(--text); } .lv-pro.diff { color: var(--warn); font-weight: 600; }
+.sit-ok { color: var(--pos); font-weight: 800; } .sit-no { color: var(--warn); font-weight: 700; white-space: nowrap; }
+.lv-all { margin-top: 14px; } .lv-all summary { min-height: 44px; display: flex; align-items: center; font-weight: 650; cursor: pointer; }
+.lv-allt td, .lv-allt th { text-align: right; } .lv-allt td.l, .lv-allt th.l { text-align: left; }
+.linkish { padding: 6px 0; min-height: 36px; border: 0; background: none; color: var(--text); font: inherit; text-align: left; text-decoration: underline; text-decoration-color: var(--line-2); text-underline-offset: 3px; cursor: pointer; }
+.linkish:hover { text-decoration-color: var(--accent); }
+.sit-scope { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.sit-intro { font-size: 16px; }
+.sit-t.few td b { color: var(--muted); }
+@media (max-width: 700px) {
+  .lv-allt th:first-child { width: 30%; }
+  .lv-vhead { font-size: 20px; }
+}
+.sit-scope .chip { min-height: 36px; padding: 0 12px; font-size: 13px; }
+.lv-scale-leg { display: flex; flex-wrap: wrap; gap: 4px 14px; margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+.lv-scale-leg i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
+.lv-scale-leg i.value { background: var(--pos); } .lv-scale-leg i.thin { background: var(--muted); opacity: .45; } .lv-scale-leg i.no { background: var(--neg); opacity: .8; }
+
+/* 1.36 · Distribuzione dei gol: su 100 gol, quanti in ogni fascia (fatti sopra, subiti sotto) */
+.gd { padding: 4px 14px 14px; }
+.gd-title { margin: 6px 0 8px; font-size: 15px; } .gd-title .muted { font-weight: 500; font-size: 13px; }
+.gd-axis, .gd-bars { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0 4px; }
+.gd-axis span { font-size: 11px; color: var(--muted); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: clip; }
+.gd-axis .ht, .gd-col.ht { border-left: 1px dashed var(--line-2); }
+.gd-row { padding: 8px 0 4px; border-top: 1px solid var(--line); }
+.gd-row:first-of-type { border-top: 0; }
+.gd-name { margin-bottom: 4px; font-size: 14px; } .gd-name .muted { font-size: 12px; }
+.gd-col { display: grid; justify-items: center; }
+.gd-up, .gd-dn { display: flex; flex-direction: column; align-items: center; width: 100%; }
+.gd-up { justify-content: flex-end; height: 58px; } .gd-dn { justify-content: flex-start; height: 58px; }
+.gd-up i, .gd-dn i { display: block; width: min(30px, 70%); }
+.gd-up i { background: var(--accent); border-radius: 2px 2px 0 0; }
+.gd-dn i { background: var(--neg); opacity: .75; border-radius: 0 0 2px 2px; }
+.gd-row:not(.two) .gd-up i { background: var(--c3); }
+.gd-row.two .gd-up { border-bottom: 1px solid var(--line-2); }
+.gd-up span, .gd-dn span { font-size: 12px; font-variant-numeric: tabular-nums; line-height: 16px; }
+@media (max-width: 420px) { .gd-axis span { font-size: 9.5px; letter-spacing: -.02em; } .gd-up span, .gd-dn span { font-size: 11px; } }

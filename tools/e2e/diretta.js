@@ -87,6 +87,39 @@ const seed = () => new Map(JSON.parse(fs.readFileSync('e2e/trades-big.json', 'ut
   const ev = Math.round((p * 0.6 * 0.95 - (1 - p)) * 100);
   o.ricalcolo = { p, ev };
   ok('resa coerente (±1 per gli arrotondamenti)', (() => { const m = ent.match(/resa attesa secondo il modello è ([+−]?)(\d+)%/); if (!m) return false; const v = (m[1] === '−' ? -1 : 1) * Number(m[2]); return Math.abs(v - ev) <= 1; })());
+  // 1.36 · giudizio: ricalcolo delle quote di confine con la stima mostrata (margine 3 punti, commissione 5%)
+  const be = (x) => 1 + (1 - x) / (x * 0.95);
+  const head = (await card.locator('.lv-vhead').first().innerText()).replace(/\s+/g, ' ');
+  o.giudizio = head;
+  const want = 1.6 >= be(p - 0.03) ? 'Di valore' : 1.6 <= be(p + 0.03) ? 'Non di valore' : 'Al limite';
+  ok('giudizio coerente con la stima', head.includes(want) || Math.abs(1.6 - be(p - 0.03)) < 0.03 || Math.abs(1.6 - be(p + 0.03)) < 0.03);
+  ok('barra delle quote con la tacca', (await card.locator('.lv-scale .lv-scale-q').count()) === 1);
+  const archT = (await card.locator('.lv-arch').innerText()).replace(/\s+/g, ' '); o.archivio = archT;
+  ok('secondo parere dall\'archivio', /partite come questa|troppo poche|Nessuna partita/.test(archT));
+  // tutti i mercati: apri, controlla la soglia del back sull'Over 2,5, tocca un mercato
+  await card.locator('.lv-all summary').click();
+  const allRows = card.locator('.lv-allt tbody tr');
+  ok('tutti i mercati: righe', (await allRows.count()) >= 4);
+  const ovRow = (await card.locator('.lv-allt tbody tr:has-text("Over 2,5")').innerText()).split(/\t|\n/).map((x) => x.trim()).filter(Boolean);
+  o.rigaOver = ovRow;
+  const pm = Number(ovRow[1].replace('%', '')) / 100, backFrom = Number(ovRow[3].replace(',', '.'));
+  ok('tutti i mercati: back da ricalcolato', Math.abs(backFrom - be(pm - 0.03)) < 0.06);
+  await card.locator('.lv-allt button:has-text("Under 2,5")').click(); await page.waitForTimeout(150);
+  ok('tutti i mercati: tocco sceglie il mercato', (await card.locator('.lv-form select').inputValue()) === 'u25');
+  ok('larghezza con tutti i mercati', await wide());
+  await card.locator('.lv-entry').screenshot({ path: `e2e/shots/diretta-${tag}-entrare.png` });
+  await card.locator('.lv-form select').selectOption('o25');
+  // 1.36 · minuto per minuto: vista "Archivio"
+  const lm = page.locator('[data-cid="partita.live"]');
+  await lm.locator('.lv-what button:has-text("Archivio")').click(); await page.waitForSelector('.sit');
+  const sitT = (await lm.locator('.sit').innerText()).replace(/\s+/g, ' '); o.sit = sitT.slice(0, 400);
+  ok('archivio: frase con il numero di partite', /\d+ partite? .*sul 1-1 al 67'|nessuna partita/i.test(sitT));
+  ok('archivio: tabella con modello e accordo', (await lm.locator('.sit-t tbody tr').count()) >= 6 || /nessuna partita/i.test(sitT));
+  await lm.locator('.sit-scope button:has-text("Tutti i campionati")').click(); await page.waitForTimeout(150);
+  ok('archivio: tutti i campionati', /di tutti i campionati/.test(await lm.locator('.sit-intro').innerText()));
+  ok('archivio: larghezza', await wide());
+  await lm.locator('.sit').screenshot({ path: `e2e/shots/diretta-${tag}-archivio.png` });
+  await lm.locator('.lv-what button:has-text("Esito")').click();
   // uscire adesso: quota 3,60 → stop raggiunto; minuto 67 < 70; rosso dopo l'ingresso
   await card.locator('.lv-now-q input').fill('3,60'); await page.waitForTimeout(200);
   const tr = (await card.locator('.lv-trade').innerText()).replace(/\s+/g, ' '); o.uscita = tr;
