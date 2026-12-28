@@ -68,6 +68,19 @@ export function MatchHead({ cols = ALL }: { cols?: ListCols }) {
 }
 
 /** Partite raggruppate per campionato. */
+/** Partite in corso, tutte insieme in cima alla pagina Partite. */
+export function LiveGroup({ matches }: { matches: Match[] }) {
+  const cols = useListColumns();
+  if (!matches.length) return null;
+  return (
+    <section class={`card flush mgroup lv-group${cols.desk ? " mcols" : ""}`} style={cols.desk ? `--mt:${cols.desk};--mtp:${cols.phone}` : undefined} aria-label="Partite in corso">
+      <div class="card-h"><span class="lv-dot" aria-hidden="true" />In diretta ora<span class="spacer" /><span class="muted" style="font-weight:400;font-size:12px">{matches.length} {matches.length === 1 ? "partita" : "partite"}</span></div>
+      <MatchHead cols={cols} />
+      {matches.map((m) => <MatchRow key={m.id} m={m} cols={cols} />)}
+    </section>
+  );
+}
+
 export function MatchGroups({ matches, order }: { matches: Match[]; order: string[] }) {
   const groups = new Map<string, Match[]>();
   for (const m of matches) (groups.get(m.lg) ?? groups.set(m.lg, []).get(m.lg)!).push(m);

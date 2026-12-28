@@ -43,7 +43,7 @@ export function MatchPage({ route }: { route: Route }) {
   useStore();
   const m = matchById(Number(route.path[1]));
   if (!m) return <Card><p class="empty">Partita non trovata nell'archivio.</p></Card>;
-  return <Analysis m={m} tab={matchTab(route.q.get("tab"))} />;
+  return <Analysis m={m} tab={route.q.get("tab") ? matchTab(route.q.get("tab")) : ""} />;
 }
 
 function Analysis({ m, tab }: { m: M; tab: string }) {
@@ -55,7 +55,10 @@ function Analysis({ m, tab }: { m: M; tab: string }) {
   const posH = table.find((r) => r.team === m.h), posA = table.find((r) => r.team === m.a);
   const live = useLive(m);
   const on = !done && live.row && live.row.st !== "pre" ? live.row : null;
-  const tabs = useMemo(() => (on && on.st === "in" ? MATCH_TABS.map(([k, l]): [string, string] => [k, k === "minuti" ? "In diretta" : l]) : MATCH_TABS), [on?.st]);
+  // partita in corso: "In diretta" è la prima scheda e si apre da sola
+  const inPlay = !!on && on.st === "in";
+  const tabs = useMemo(() => (inPlay ? [["minuti", "In diretta"] as [string, string], ...MATCH_TABS.filter(([k]) => k !== "minuti")] : MATCH_TABS), [inPlay]);
+  tab = tab || (inPlay ? "minuti" : "sintesi");
 
   return (
     <>

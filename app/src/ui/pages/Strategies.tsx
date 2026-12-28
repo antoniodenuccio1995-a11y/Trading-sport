@@ -94,7 +94,7 @@ export function StrategiesPage() {
   return (
     <>
       <div class="page-head"><h1>Strategie</h1></div>
-      <p class="lead-line">Come funziona ogni strategia e cosa è successo nel passato a chi l'ha ripetuta sempre, partita dopo partita.</p>
+      <p class="lead-line">Come funziona ogni strategia e quanto ha reso nel passato.</p>
 
       <Card title="Filtri">
         <div class="filters">
@@ -112,11 +112,11 @@ export function StrategiesPage() {
           </label>
           <label>Commissione exchange (%)<DecimalInput class="input" value={f.commission} onValue={(v) => set({ commission: v === null ? 5 : Math.max(0, Math.min(20, v)) })} /></label>
         </div>
-        <p class="note">La favorita è la squadra con la quota più bassa poco prima del via. La commissione conta solo sugli exchange (Betfair, Betflag): sui bookmaker il loro guadagno è già dentro la quota.</p>
+        <p class="note">Favorita: la quota più bassa prima del via. La commissione conta solo sugli exchange.</p>
       </Card>
 
       <Card title="Le tue strategie" right={<a class="btn" href="#/impostazioni?tab=strategie">{mine.length ? "Apri" : "+ Nuova"}</a>}>
-        <p class="muted" style="margin:0">{mine.length ? `Ne hai ${mine.length === 1 ? "una" : mine.length}: le crei, modifichi e misuri in Impostazioni.` : "Le crei e le modifichi in Impostazioni, oppure con Copia e modifica sotto una strategia pronta."}</p>
+        <p class="muted" style="margin:0">{mine.length ? `Ne hai ${mine.length === 1 ? "una" : mine.length}, in Impostazioni.` : "Si creano in Impostazioni."}</p>
       </Card>
 
       <div class="sub-h strat-ready">Strategie pronte</div>
@@ -131,9 +131,9 @@ export function StrategiesPage() {
 
       <p class="note">
         {kind === "live"
-          ? "In diretta: abbiamo i minuti dei gol (di questa stagione in quasi tutti i campionati), ma non le quote durante la partita. Per questo vedi quante volte la giocata è vincente e la quota minima per non perderci: confrontala con la quota che trovi sull'exchange."
-          : "Prima della partita: quote di poco prima del via, dal 2021/22 (Betfair dal 2024/25)."}
-        {" "}Ogni trade rischia la stessa cifra ed è tenuto fino alla fine. Sono numeri del passato, non dicono cosa succederà. Attenzione: più filtri provi, più è facile trovare un risultato positivo solo per fortuna.
+          ? "In diretta non abbiamo le quote: vedi quante volte la giocata è vincente e la quota minima per non perderci."
+          : "Quote di poco prima del via, dal 2021/22."}
+        {" "}Numeri del passato, non certezze. Più filtri provi, più è facile trovare un risultato buono solo per fortuna.
       </p>
       {f.league !== "all" && <p class="note">Campionato: {leagueName(f.league)}.</p>}
     </>
