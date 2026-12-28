@@ -45,7 +45,7 @@ export function SettingsPage() {
         })}
         <p class="note">Scelte salvate in questo browser; con l'accesso ti seguono su tutti i dispositivi.</p>
       </Card>
-      {/* strategie degli avvisi (1.29): le partite segnalate stanno nella pagina Avvisi */}
+      {/* strategie degli avvisi (1.30): le partite segnalate stanno nella pagina Avvisi */}
       <MyStrategies />
       <Card title="Altre impostazioni">
         <dl class="kv vis-other">

@@ -1,4 +1,4 @@
-// Le tue strategie per gli avvisi (1.26, spostate in Impostazioni nella 1.29): notifiche, elenco, modelli e modulo.
+// Le tue strategie per gli avvisi (1.26, spostate in Impostazioni nella 1.30): notifiche, elenco, modelli e modulo.
 import { useEffect, useState } from "preact/hooks";
 import { deleteRule, disablePush, EMPTY_RULE, enablePush, pushState, saveRule, syncRules, TEMPLATES, testPush, toggleRule, useRules, type AlertRule, type PushState } from "../../data/alerts";
 import { NO_LIVE } from "../../data/live";
@@ -51,7 +51,9 @@ export function MyStrategies() {
   const session = useSession();
   const [edit, setEdit] = useState<Draft | null>(() => fromLink(parseHash().q));
   useEffect(() => {
-    const on = () => { const r = fromLink(parseHash().q); if (r) setEdit(r); };
+    const show = () => requestAnimationFrame(() => document.getElementById("strategie-avvisi")?.scrollIntoView({ block: "start" }));
+    if (fromLink(parseHash().q)) show();
+    const on = () => { const r = fromLink(parseHash().q); if (r) { setEdit(r); show(); } };
     addEventListener("hashchange", on);
     return () => removeEventListener("hashchange", on);
   }, []);

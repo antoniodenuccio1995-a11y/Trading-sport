@@ -1,4 +1,4 @@
-// Avvisi (1.26; dalla 1.29 solo le partite segnalate e gli ultimi avvisi, le strategie stanno in Impostazioni).
+// Avvisi (1.26; dalla 1.30 solo le partite segnalate e gli ultimi avvisi, le strategie stanno in Impostazioni).
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { liveProbsFor, pushState, recentAlerts, syncRules, useRules, type AlertRule, type PushState, type SentAlert } from "../../data/alerts";
 import { liveClock, NO_LIVE, useLiveFile } from "../../data/live";
