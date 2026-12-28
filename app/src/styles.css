@@ -1617,3 +1617,4 @@ a.mrow:hover { color: inherit; }
 .sim-now { font-variant-numeric: tabular-nums; }
 @media (max-width: 520px) { .sim-bl th, .sim-bl td { font-size: 12px; padding-left: 2px; padding-right: 2px; } .sim-bl th:first-child, .sim-bl td:first-child { padding-left: 6px; } }
 .mkt .m-q { align-self: flex-start; }
+.mkt td.m-q { vertical-align: top; }
