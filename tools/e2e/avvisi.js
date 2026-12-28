@@ -1,5 +1,5 @@
 // 1.26 · Avvisi: strategia da un modello, partita in diretta che la rispetta, modifica, spegnimento, salvataggio sull'account.
-// 1.31 · strategie in Impostazioni, partite segnalate in Avvisi, filtri sulle probabilità del modello.
+// 1.32 · strategie in Impostazioni, partite segnalate in Avvisi, filtri sulle probabilità del modello.
 const { chromium, devices } = require('playwright');
 const path = require('path'), fs = require('fs');
 const DATA = path.resolve('e2e/data'), FILE = 'file://' + path.resolve('e2e/TradingAnalytics.html');

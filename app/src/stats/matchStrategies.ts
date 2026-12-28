@@ -4,6 +4,7 @@
 // stesso campionato con la stessa favorita e fascia di quota, la squadra di casa in casa, l'ospite in trasferta.
 // Sempre e solo partite giocate prima di questa.
 import { played, type Match } from "../data/types";
+import type { CurrentOdds, OddKey, OddNow } from "../data/currentOdds";
 import { groupOf } from "./similar";
 import { STRATS, roiAt, ruleDef, runStrategy, unitProfit, type Filters, type Rule, type StratDef, type StratResult } from "./strategies";
 
@@ -20,6 +21,8 @@ export interface MatchStrat {
   ifWin: number | null;
   /** rendimento atteso alla quota di oggi, con la percentuale vincente delle partite simili (in %) */
   ev: number | null;
+  /** da dove viene la quota di oggi (se sono state passate le quote di oggi) */
+  nowSrc: OddNow | null;
   /** margine d'errore del rendimento atteso (±, circa 95%), dall'incertezza della percentuale vincente */
   evMargin: number | null;
   sim: StratResult; home: StratResult; away: StratResult;
@@ -55,6 +58,23 @@ export function nowOddsOf(def: StratDef, m: Match): number | null {
   return null;
 }
 
+/** Quale quota di oggi serve alla giocata: lato e esito (null = in diretta o non nell'archivio). */
+export function oddKeyOf(def: StratDef, m: Match): { side: "back" | "lay"; k: OddKey } | null {
+  if (def.kind === "live") return null;
+  const r = def.rule;
+  if (r) {
+    const h = qh(m), a = qa(m), favH = !!h && !!a && h <= a;
+    const k: OddKey | null = r.market === "1" || r.market === "X" || r.market === "2" ? r.market
+      : r.market === "fav" ? (favH ? "1" : "2") : r.market === "dog" ? (favH ? "2" : "1")
+      : r.side === "back" && r.line === 2.5 && r.market === "over" ? "o25" : r.side === "back" && r.line === 2.5 && r.market === "under" ? "u25" : null;
+    return k ? { side: r.side, k } : null;
+  }
+  const map: Partial<Record<string, { side: "back" | "lay"; k: OddKey }>> = {
+    over25: { side: "back", k: "o25" }, under25: { side: "back", k: "u25" }, layDrawPre: { side: "lay", k: "X" }, homeFav: { side: "back", k: "1" }, drawEven: { side: "back", k: "X" },
+  };
+  return map[def.id] ?? null;
+}
+
 /** La partita rientra nelle condizioni della strategia? (quote di oggi; in diretta si guarda solo ciò che si sa prima) */
 export function fitOf(def: StratDef, m: Match): { fit: Fit; why: string } {
   const h = qh(m), a = qa(m), fo = h && a ? Math.min(h, a) : null, favH = !!h && !!a && h <= a;
@@ -81,7 +101,7 @@ export function fitOf(def: StratDef, m: Match): { fit: Fit; why: string } {
 }
 
 /** Le strategie pronte e quelle scritte da chi gioca, applicate a questa partita. */
-export function matchStrategies(m: Match, all: Match[], opts: { commission: number; rules?: Rule[] }): MatchStrats {
+export function matchStrategies(m: Match, all: Match[], opts: { commission: number; rules?: Rule[]; odds?: CurrentOdds }): MatchStrats {
   const g = groupOf(m);
   const before = all.filter((x) => x.id !== m.id && x.d < m.d && played(x));
   const sim = g ? before.filter((x) => x.lg === m.lg && (() => { const y = groupOf(x); return !!y && y.fav === g.fav && y.band === g.band; })()) : [];
@@ -90,12 +110,18 @@ export function matchStrategies(m: Match, all: Match[], opts: { commission: numb
   const list = defs.map((def): MatchStrat => {
     const f: Filters = { league: "all", fav: "all", minute: def.minute ?? 65, onlyNil: false, commission: opts.commission };
     const { fit, why } = fitOf(def, m);
-    const c = def.kind === "live" || def.exchange ? opts.commission : 0;
-    const nowOdds = fit === "yes" ? nowOddsOf(def, m) : null;
+    let c = def.kind === "live" || def.exchange ? opts.commission : 0;
+    let nowOdds = fit === "yes" ? nowOddsOf(def, m) : null, nowSrc: OddNow | null = null;
+    const ok0 = fit === "yes" && opts.odds ? oddKeyOf(def, m) : null;
+    if (ok0) {
+      // quota di oggi con la sua commissione (una quota tua su un exchange paga la commissione anche nel back)
+      const o = ok0.side === "lay" ? opts.odds!.lay[ok0.k as "1" | "X" | "2"] ?? null : opts.odds!.back[ok0.k];
+      if (o) { nowOdds = o.v; nowSrc = o; c = ok0.side === "lay" && o.src === "scaricata" ? opts.commission : o.comm; }
+    }
     const rs = runStrategy(def, sim, f);
     const ok = nowOdds !== null && nowOdds > 1;
     return {
-      def, fit, why, nowOdds: ok ? nowOdds : null,
+      def, fit, why, nowOdds: ok ? nowOdds : null, nowSrc: ok ? nowSrc : null,
       ifWin: ok ? unitProfit(def.side, nowOdds!, true, c) : null,
       ev: ok && rs.n ? roiAt(def.side, nowOdds!, rs.p, c) : null,
       // il rendimento atteso cambia di (vincita + 1) per ogni punto di probabilità

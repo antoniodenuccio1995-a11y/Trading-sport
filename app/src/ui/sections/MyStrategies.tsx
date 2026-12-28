@@ -1,4 +1,4 @@
-// Le tue strategie per gli avvisi (1.26, spostate in Impostazioni nella 1.31): notifiche, elenco, modelli e modulo.
+// Le tue strategie per gli avvisi (1.26, spostate in Impostazioni nella 1.32): notifiche, elenco, modelli e modulo.
 import { useEffect, useState } from "preact/hooks";
 import { deleteRule, disablePush, EMPTY_RULE, enablePush, histChoices, HIST_MIN_N, pushState, saveRule, syncRules, TEMPLATES, testPush, toggleRule, useRules, type AlertRule, type PushState } from "../../data/alerts";
 import { NO_LIVE } from "../../data/live";

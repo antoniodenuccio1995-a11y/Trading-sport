@@ -24,9 +24,9 @@ export interface AlertRule {
   noRed: boolean;
   /** quota pre-partita della favorita al massimo (es. 1,80); null = qualsiasi partita */
   favMax: number | null;
-  /** filtri in percentuale sulle probabilità del modello in diretta (1.31); vuoto = nessuno */
+  /** filtri in percentuale sulle probabilità del modello in diretta (1.32); vuoto = nessuno */
   probs: ProbFilter[];
-  /** numeri del passato di una strategia della pagina Strategie (1.31); null = nessuno */
+  /** numeri del passato di una strategia della pagina Strategie (1.32); null = nessuno */
   hist: HistFilter | null;
 }
 

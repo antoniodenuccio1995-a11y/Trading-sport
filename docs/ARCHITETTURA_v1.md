@@ -344,12 +344,12 @@ Revisione completa (calcoli, modello, registro, dati, sicurezza, privacy, grafic
 - Rendimento con le quote di chiusura solo dove l'archivio le ha (1X2 back bookmaker, lay Betfair; Over/Under 2,5 back); per il resto percentuale vincente e quota di pareggio, come in diretta.
 - "La tua stima (%)": probabilità scritta da chi gioca, mostrata accanto al passato con la sua quota di pareggio; non cambia i numeri misurati.
 - Le 8 strategie pronte riscritte come regole danno gli stessi numeri (test `strategie.test.ts`).
-- Salvate sul dispositivo (`ta.strat.mine`, massimo 30). In diretta, "Crea un avviso" apre `#/avvisi?nuova=…` con minuto, punteggio, quota massima della favorita e campionato (dalla 1.31 `#/impostazioni?nuova=…`).
+- Salvate sul dispositivo (`ta.strat.mine`, massimo 30). In diretta, "Crea un avviso" apre `#/avvisi?nuova=…` con minuto, punteggio, quota massima della favorita e campionato (dalla 1.32 `#/impostazioni?nuova=…`).
 
-### v1.31 · Avvisi con filtri in percentuale, strategie in Impostazioni
+### v1.32 · Avvisi con filtri in percentuale, strategie in Impostazioni
 - Le strategie degli avvisi (notifiche, elenco, modelli, modulo) stanno in Impostazioni (`ui/sections/MyStrategies.tsx`, `id="strategie-avvisi"`); la pagina Avvisi mostra solo le partite segnalate adesso e gli ultimi avvisi, con il link "Imposta le strategie". Il precompilato arriva da `#/impostazioni?nuova=<JSON>`.
 - Filtri sulle probabilità del modello minuto per minuto (al massimo 4 per strategia, minimo e/o massimo in %): almeno un altro gol, Over 1,5/2,5/3,5, entrambe segnano, 1, X, 2, vince la favorita, prossimo gol casa/ospite/favorita. Si confronta il numero arrotondato, come lo vede l'app; se manca (niente gol attesi, niente favorita) la strategia non scatta.
-- Il server non ha il modello della vigilia: l'app carica in `ta_user_data` (kind `alert`, key `xg`) i gol attesi `[casa, ospite]` delle partite da 3 ore fa a 7 giorni avanti, al massimo ogni 6 ore e subito dopo il salvataggio di una strategia con filtri, solo se una strategia attiva ne ha. `ta-alerts` legge quella riga e calcola le stesse probabilità con `model.ts`, copia generata da `tools/ta-alerts/gen-model.mjs` (da rigenerare se cambiano `live.ts` o `matrix` di `poisson.ts`; il test `v131-filtri-percentuale` controlla che coincidano, più un ricalcolo indipendente con Poisson semplice).
+- Il server non ha il modello della vigilia: l'app carica in `ta_user_data` (kind `alert`, key `xg`) i gol attesi `[casa, ospite]` delle partite da 3 ore fa a 7 giorni avanti, al massimo ogni 6 ore e subito dopo il salvataggio di una strategia con filtri, solo se una strategia attiva ne ha. `ta-alerts` legge quella riga e calcola le stesse probabilità con `model.ts`, copia generata da `tools/ta-alerts/gen-model.mjs` (da rigenerare se cambiano `live.ts` o `matrix` di `poisson.ts`; il test `v132-filtri-percentuale` controlla che coincidano, più un ricalcolo indipendente con Poisson semplice).
 - Filtro sui numeri del passato (uno per strategia): una strategia della pagina Strategie (pronte o tue, `mia-<id>`), gruppo (partite simili, casa in casa, ospite in trasferta) e minimi di partite, % vincenti, rendimento; la strategia deve anche potersi applicare (`fit` diverso da "no"). Numeri di `matchStrategies` (stessi della scheda Partite simili, commissione della pagina Strategie). Lo calcola l'app (`histCheck` in `data/alerts.ts`) e carica nella riga `xg` anche `h: {idStrategia: [idPartite]}`; il server controlla solo l'appartenenza. Dati più vecchi di 8 giorni: le strategie con filtri non scattano.
 
 ### v1.30 · Strategie su questa partita
@@ -357,6 +357,13 @@ Revisione completa (calcoli, modello, registro, dati, sicurezza, privacy, grafic
 - Per ognuna: se si applica (quote di oggi: chiusura, altrimenti l'ultima media; lay del pareggio su Betfair se c'è, altrimenti quota media del pareggio), se dipende dalla diretta, o perché no. Alla quota di oggi: vincita e perdita con 10 € di rischio e rendimento atteso con la percentuale vincente delle partite simili, con margine d'errore (variazione del rendimento per punto di probabilità × 1,96 · errore standard).
 - Passato: `runStrategy` (gli stessi conti della pagina Strategie) su tre gruppi di partite giocate prima: stesso campionato con la stessa favorita e fascia di quota (`groupOf`), squadra di casa in casa, ospite in trasferta. Sotto 30 trade "pochi"; colori solo quando il rendimento supera il margine.
 - Verifica: `tests/strategie-partita.test.ts` ricalcola a mano gruppi, rendimenti, rendimento atteso e margine.
+
+### v1.31 · Quote di oggi: la più recente
+- `app/src/data/currentOdds.ts`: quota per quota (1, X, 2, Over/Under 2,5; back e lay) vale la più recente tra quella scaricata e quella scritta nella scheda Mercati (bozza con `draftT`, `draftEx`, `draftComm` in `ta.quotes.<id>`, o quote salvate). Le quote non toccate restano scaricate. Partite giocate: sempre le quote di allora.
+- L'ora della quota scaricata è quella in cui il dispositivo l'ha vista **cambiare** (`ta.quoteseen.<id>`, ora dei dati pubblicati): un nuovo aggiornamento con la stessa quota non cancella quella scritta a mano. Una bozza di prima della 1.31 senza ora vale dal primo avvio.
+- `useCurrentOdds(m)` dà la partita con le quote di oggi a Sintesi e Partite simili (strategie sulla partita, fascia di quota, "Quota di oggi" con la fonte e l'ora). La quota minima/massima si ricalcola con la commissione della quota di oggi (una quota tua di exchange la paga anche nel back).
+- Tabella "Back e lay nelle partite simili" con parole più semplici (Uscita, Su 100 €, Quota minima/massima, Quota di oggi) e spiegazione a punti.
+- Verifica: `tests/quote-oggi.test.ts`.
 
 ## Cosa manca (prossime fasi)
 

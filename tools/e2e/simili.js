@@ -23,6 +23,9 @@ const ICON = fs.readFileSync(path.join(process.env.REPO || '/home/user/Trading-s
     const wide = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
     await page.goto(FILE + '#/?d=2026-11-08'); await page.waitForSelector('a.mrow', { timeout: 20000 });
     const link = await page.$eval('a.mrow', (a) => a.getAttribute('href'));
+    // una quota scritta a mano nella scheda Mercati (bozza, adesso): deve valere anche qui
+    const mid = link.match(/partita\/(\d+)/)[1];
+    await page.evaluate((id) => localStorage.setItem('ta.quotes.' + id, JSON.stringify({ snaps: [], draft: { '1': { b: 9.5 } }, draftT: Date.now(), draftEx: 'betfair', draftComm: 5 })), mid);
     await page.goto(FILE + link.replace(/\?.*$/, '') + '?tab=simili');
     await page.waitForSelector('[data-cid="partita.simconfronto"] tbody tr');
     const st = page.locator('[data-cid="partita.simstrategie"]');
@@ -47,7 +50,10 @@ const ICON = fs.readFileSync(path.join(process.env.REPO || '/home/user/Trading-s
     const bands = page.locator('[data-cid="partita.simminuti"] .sim-row');
     ok('gol per fascia', (await bands.count()) === 12);
     const sim = page.locator('[data-cid="partita.simili"]');
-    ok('back e lay', (await sim.locator('tbody tr').count()) === 8 && /Pari a/.test(await sim.innerText()));
+    const row1 = await sim.locator('tbody tr').first().innerText();
+    ok('quota tua nelle simili', /9,50/.test(row1) && /tua, Betfair/.test(row1));
+    ok('quota scaricata con la fonte', /media, /.test(await sim.locator('tbody tr').nth(1).innerText()));
+    ok('back e lay', (await sim.locator('tbody tr').count()) === 8 && /Quota minima/.test(await sim.innerText()));
     const n1 = await sim.locator('.sim-intro').innerText();
     await sim.locator('.seg button:has-text("Tutti")').click();
     ok('tutti i campionati', (await sim.locator('.sim-intro').innerText()) !== n1);
