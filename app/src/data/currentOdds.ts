@@ -18,7 +18,11 @@ export interface OddNow {
   /** nome breve della fonte */
   from: string;
 }
-export interface CurrentOdds { back: Record<OddKey, OddNow | null>; lay: Record<"1" | "X" | "2", OddNow | null> }
+export interface CurrentOdds {
+  back: Record<OddKey, OddNow | null>; lay: Record<"1" | "X" | "2", OddNow | null>;
+  /** gli altri mercati (Over 1,5, Goal, 1° tempo…): l'archivio non li scarica, vale solo la quota scritta da te */
+  other: (key: string, side: "b" | "l") => OddNow | null;
+}
 
 const EXN: Record<string, string> = { betfair: "Betfair", betflag: "Betflag", book: "bookmaker" };
 const DL_BACK: Record<OddKey, (m: Match) => number | null> = { "1": (m) => m.oh, X: (m) => m.od, "2": (m) => m.oa, o25: (m) => m.oo, u25: (m) => m.ou };
@@ -56,7 +60,7 @@ export function currentOdds(m: Match, q: MatchQuotes, seen: Seen): CurrentOdds {
   const back = {} as CurrentOdds["back"], lay = {} as CurrentOdds["lay"];
   for (const k of ODD_KEYS) back[k] = pick(DL_BACK[k](m), seen[`b${k}`]?.[1] ?? null, "media", 0, manual(q, k, "b"));
   for (const k of ["1", "X", "2"] as const) lay[k] = pick(DL_LAY[k](m), seen[`l${k}`]?.[1] ?? null, "Betfair", 5, manual(q, k, "l"));
-  return { back, lay };
+  return { back, lay, other: (key, side) => (played(m) ? null : manual(q, key, side)) };
 }
 
 const mine = (o: OddNow | null) => (o && o.src === "tua" ? o.v : null);
