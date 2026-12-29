@@ -3,6 +3,7 @@ import type { Match } from "../src/data/types";
 import { goalBy, liveProbabilities, nextGoal } from "../src/stats/live";
 import { breakEven, EDGE, expected, valueLine, verdict } from "../src/stats/signals";
 import { agree, candidates, countAt, situation, sitProb, SIT_MIN, withinMarks } from "../src/stats/situation";
+import { groupOf } from "../src/stats/similar";
 
 const mk = (o: Partial<Match>) => ({ i: 0, id: 1, lg: "I1", s: "2025/26", d: 100, ko: null, h: 1, a: 2, fh: null, fa: null, hh: null, ha: null, gm: null, gb: null, ch: 1.8, ca: 4.2, ...o }) as Match;
 
@@ -154,5 +155,21 @@ describe("gol entro un minuto", () => {
       let last = 0;
       for (let t = st.min; t <= 90; t++) { expect(f(t)).toBeGreaterThanOrEqual(last - 1e-12); last = f(t); }
     }
+  });
+});
+
+describe("1.36.1 · fascia di quota anche senza quote scaricate", () => {
+  const base = { i: 0, id: 1, lg: "I1", s: "2026/27", d: 20000, ko: null, h: 1, a: 2, gm: null, gb: null } as unknown as Match;
+  const z = { oh: null, oa: null, ch: null, ca: null, bh: null, ba: null };
+  it("con la sola quota lay (scritta o Betfair) si trova favorita e fascia", () => {
+    expect(groupOf({ ...base, ...z, bh: 3.1, ba: 2.2 } as Match)).toEqual({ fav: "a", band: 2 });
+    expect(groupOf({ ...base, ...z, bh: 1.72, ba: 4.8 } as Match)).toEqual({ fav: "h", band: 1 });
+  });
+  it("la quota di chiusura e la media vengono prima della lay", () => {
+    expect(groupOf({ ...base, ...z, oh: 1.4, oa: 7, bh: 3.1, ba: 2.2 } as Match)).toEqual({ fav: "h", band: 0 });
+    expect(groupOf({ ...base, ...z, ch: 2.6, ca: 2.7, oh: 1.4, oa: 7 } as Match)).toEqual({ fav: "h", band: 3 });
+  });
+  it("senza nessuna quota non c'è fascia", () => {
+    expect(groupOf({ ...base, ...z } as Match)).toBeNull();
   });
 });

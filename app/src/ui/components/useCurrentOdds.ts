@@ -2,7 +2,7 @@
 // tra quella scaricata e quella scritta nella scheda Mercati, quota per quota.
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { currentOdds, updateSeen, withCurrentOdds, type CurrentOdds, type Seen } from "../../data/currentOdds";
-import { localQuotes, mergeSnaps, remoteQuotes, type MatchQuotes } from "../../data/personal";
+import { QUOTES_EVENT, localQuotes, mergeSnaps, remoteQuotes, type MatchQuotes } from "../../data/personal";
 import { played, type Match } from "../../data/types";
 import { useStore } from "./common";
 
@@ -33,6 +33,12 @@ export function useCurrentOdds(m: Match): { m: Match; odds: CurrentOdds } {
     setQ(readQuotes(m.id));
     if (played(m)) return;
     remoteQuotes(m.id).then((snaps) => { if (snaps && snaps.length) setQ((d) => ({ ...d, snaps: mergeSnaps(d.snaps, snaps) })); });
+  }, [m.id]);
+  // quote scritte nella scheda Mercati: valgono subito anche qui, senza ricaricare la pagina
+  useEffect(() => {
+    const on = (e: Event) => { if ((e as CustomEvent<number>).detail === m.id) setQ(readQuotes(m.id)); };
+    window.addEventListener(QUOTES_EVENT, on);
+    return () => window.removeEventListener(QUOTES_EVENT, on);
   }, [m.id]);
   const at = s.generatedAt ? Date.parse(s.generatedAt) : Date.now();
   const seen = useMemo(() => syncSeen(m, at), [m, at]);

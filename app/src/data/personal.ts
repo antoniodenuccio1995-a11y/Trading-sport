@@ -135,9 +135,16 @@ export function clearLocalPersonal() {
   } catch { /* memoria non disponibile */ }
 }
 
+/** Le quote scritte di una partita sono cambiate: le schede aperte (Sintesi, Partite simili) le rileggono. */
+export const QUOTES_EVENT = "ta-quotes";
+export function storeLocalQuotes(id: number, data: MatchQuotes) {
+  try { localStorage.setItem(qKey(id), JSON.stringify(data)); } catch { /* memoria piena */ }
+  try { window.dispatchEvent(new CustomEvent(QUOTES_EVENT, { detail: id })); } catch { /* fuori dal browser */ }
+}
+
 /** Salva in locale e, se hai fatto l'accesso, anche su Supabase (le quote ti seguono su ogni dispositivo). */
 export async function saveQuotes(id: number, data: MatchQuotes, removed?: number): Promise<"locale" | "cloud"> {
-  try { localStorage.setItem(qKey(id), JSON.stringify(data)); } catch { /* memoria piena */ }
+  storeLocalQuotes(id, data);
   if (!hasStoredSession()) return "locale";
   try {
     const session = await getSession();

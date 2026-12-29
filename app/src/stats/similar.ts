@@ -20,8 +20,8 @@ export const OUTCOME_GROUPS: { id: string; label: string; keys: Outcome[] }[] = 
 const ALL_OUT = OUTCOME_GROUPS.flatMap((g) => g.keys);
 export interface Group { fav: "h" | "a"; band: number }
 
-const q1 = (m: Match) => m.ch ?? m.oh, q2 = (m: Match) => m.ca ?? m.oa;
-/** Favorita e fascia di quota di una partita (quote di chiusura, altrimenti le ultime medie). */
+const q1 = (m: Match) => m.ch ?? m.oh ?? m.bh, q2 = (m: Match) => m.ca ?? m.oa ?? m.ba;
+/** Favorita e fascia di quota di una partita (quote di chiusura, altrimenti le ultime medie, altrimenti Betfair o la quota lay scritta). */
 export function groupOf(m: Match): Group | null {
   const h = q1(m), a = q2(m);
   if (!h || !a) return null;
