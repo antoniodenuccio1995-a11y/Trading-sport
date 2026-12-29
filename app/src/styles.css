@@ -1743,3 +1743,32 @@ a.mrow:hover { color: inherit; }
   .wl-tags { gap: 4px; } .wl-tags span { padding: 2px 6px; }
 }
 .half-grid + .note, .grid2 + .note { margin: 8px 2px 14px; }
+
+/* --- 1.39: pro e contro per strategia --- */
+.pc-n { font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pc-pick { display: grid; gap: 4px; margin: 2px 0 10px; font-size: 13px; color: var(--muted); }
+.pc-pick .input { width: 100%; max-width: 360px; min-height: 44px; font-size: 16px; font-weight: 650; color: var(--text); }
+.pc-k { grid-template-columns: repeat(3, minmax(0, 1fr)); } .pc-k .kpi:nth-last-child(1):nth-child(2) { grid-column: span 2; }
+.pc-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 330px), 1fr)); gap: 0 22px; align-items: start; }
+.pc-g { margin: 0 0 14px; }
+.pc-h, .pc-l li { display: grid; grid-template-columns: minmax(0, 1fr) 58px 92px; gap: 0 10px; align-items: center; }
+.pc-h { padding: 6px 10px; font-size: 12.5px; color: var(--muted); }
+.pc-h.pos { background: var(--hm-5); } .pc-h.neg { background: var(--hm-1); }
+.pc-h > b { font: 800 19px/1.1 var(--font-display); color: var(--text); text-transform: uppercase; }
+.pc-h > span { text-align: right; color: var(--text); } .pc-h small { font-size: 12px; white-space: nowrap; }
+.pc-l { list-style: none; margin: 0; padding: 0; }
+.pc-l li { min-height: 46px; padding: 7px 10px; border-top: 1px solid var(--line-2); font-size: 14px; }
+.pc-l li > b { text-align: right; font: 700 19px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.pc-l.flat li { grid-template-columns: minmax(0, 1fr) 58px; }
+.pc-s { display: grid; gap: 6px; line-height: 1.25; }
+.pc-bar { position: relative; display: block; height: 5px; max-width: 260px; margin-right: 6px; background: linear-gradient(to right, var(--neg) 20%, var(--line-2) 20% 80%, var(--pos) 80%); }
+.pc-bar.inv { background: linear-gradient(to right, var(--pos) 20%, var(--line-2) 20% 80%, var(--neg) 80%); }
+.pc-bar i { position: absolute; top: -4px; width: 13px; height: 13px; margin-left: -6.5px; border-radius: 50%; background: var(--text); border: 2px solid var(--surface-solid); }
+.pc-more { border-top: 1px solid var(--line-2); }
+.pc-more > summary { min-height: 44px; display: flex; align-items: center; gap: 6px; font-weight: 700; cursor: pointer; }
+.pc-more > summary::before { content: "▸"; color: var(--muted); } .pc-more[open] > summary::before { content: "▾"; }
+.pc-more > summary .muted { font-weight: 500; }
+.pc-more .t { width: 100%; min-width: 0; table-layout: auto; } .pc-more .t th, .pc-more .t td { white-space: normal; } .pc-more .t th { position: static; }
+.pc-when tr.on td { font-weight: 700; background: var(--surface-2); }
+.pc-when .note { margin-bottom: 12px; } .pc-goal { margin: 0 0 12px; }
+@media (max-width: 400px) { .pc-h, .pc-l li { grid-template-columns: minmax(0, 1fr) 50px 74px; gap: 0 8px; } .pc-k .kpi b { font-size: 21px; } }

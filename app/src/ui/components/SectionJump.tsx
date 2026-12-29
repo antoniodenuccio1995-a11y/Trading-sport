@@ -3,7 +3,7 @@ import { SECTIONS, useLayout, type PageKey } from "../../data/layout";
 
 /** Nomi corti per i pulsanti (gli altri usano il nome della sezione). */
 const SHORT: Record<string, string> = {
-  "partita.punti": "Punti chiave", "partita.profili": "Profilo", "partita.movimenti": "Movimenti quota", "partita.poisson": "Probabilità",
+  "partita.procontro": "Pro e contro", "partita.simstrategie": "Tutte le strategie", "partita.punti": "Punti chiave", "partita.profili": "Profilo", "partita.movimenti": "Movimenti quota", "partita.poisson": "Probabilità",
   "partita.risultati": "Risultati esatti", "partita.quote": "Quote", "partita.tuttimercati": "Tutti i mercati", "partita.mercato": "Confronta le tue quote",
   "partita.live": "Probabilità", "partita.reazione": "Reazione", "partita.tempimodello": "Stima", "partita.tempisquadre": "Le due squadre", "partita.incrocio": "Incrocio",
   "partita.ultime": "Ultime 10", "partita.posizione": "Posizione", "partita.categoria": "Stagioni passate", "partita.classifica": "Classifica",

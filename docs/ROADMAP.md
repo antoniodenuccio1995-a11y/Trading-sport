@@ -1,6 +1,6 @@
 # Roadmap · Trading Analytics
 
-Aggiornata al 29 dicembre 2026 (versione 1.38). Ordine = priorità proposta; si cambia in qualsiasi momento.
+Aggiornata al 29 dicembre 2026 (versione 1.39). Ordine = priorità proposta; si cambia in qualsiasi momento.
 
 ## Fatto
 
@@ -53,13 +53,14 @@ Aggiornata al 29 dicembre 2026 (versione 1.38). Ordine = priorità proposta; si 
 | 1.36.1 | Le quote 1 e 2 scritte in Mercati valgono subito anche in "Partite simili" (prima serviva ricaricare la pagina); basta anche la sola quota lay; collegamento "Scrivile in Mercati" quando mancano |
 | 1.37 | Avvisi "Prima del via": le partite di oggi e domani che rispettano le tue soglie sui numeri della vigilia (es. gol nel 1° tempo almeno 75%), con un massimo di partite al giorno e il controllo sul passato (quante volte è uscito davvero); una strategia in diretta può guardare solo le partite di una lista |
 | 1.38 | Percentuali alte in verde e basse in rosso (lista partite, "Da seguire", In breve, Mercati, Gol e tempi) con la stima presa dalle quote di prima del via; tabelle colorate rispetto alla media del campionato; in diretta prima "Uscire adesso?", "Apri il trade" e chiusura registrata da lì, trade aperti in cima a Partite; "Meglio della stima" non è più un segnale verde per entrare; freno dopo una perdita; commissione unica; statistiche della diretta salvate ogni 5 minuti |
+| 1.39 | "Pro e contro" nella pagina partita (scheda "Strategie", ex "Partite simili", con una riga nella Sintesi): scegli la strategia (lay the draw, Over, Under, Goal, gol nel 1° tempo, favorita in casa, pareggio, tre in diretta) e vedi solo le statistiche che c'entrano, divise in pro, contro, nella media e contano poco, con quante volte è riuscita con un dato così; quota in pari, quota di oggi e "Quando entrare" minuto per minuto sullo 0-0 |
 
 ## Prossimi passi
 
 ### 0. Decisi (dicembre 2026), in quest'ordine
-1. **1.39 · Pro e contro per strategia** (chiesto dal proprietario il 29/12): scelta una strategia, per esempio lay the draw, la pagina partita mostra solo le statistiche che c'entrano, divise in a favore e contro. Prima uno studio sull'archivio: quali statistiche spostano davvero il risultato, quando entrare, prima del via o in diretta.
-2. **1.40 · Vista semplice**: prima schermata con pochi numeri e "Vedi tutti i numeri", meno schede nella pagina partita, Registro e Area personale vicini, menu più corto.
-3. **1.41 · Strategie in un posto solo**, in quattro passi, con la prova su due periodi separati (una strategia scelta sul passato va controllata su partite che non ha visto).
+1. **1.40 · Vista semplice**: prima schermata con pochi numeri e "Vedi tutti i numeri", meno schede nella pagina partita, Registro e Area personale vicini, menu più corto.
+2. **1.41 · Strategie in un posto solo**, in quattro passi, con i pro e contro anche per le strategie scritte da chi gioca, con la prova su due periodi separati (una strategia scelta sul passato va controllata su partite che non ha visto).
+3. **Taratura fine della stima** (trovata con la 1.39): le favorite in casa fino a 1,80 vincono 3 punti più spesso di quanto dice la stima (66,0% contro 63,0%), e sullo 0-0 al 60' la probabilità di altri due gol è alta di 2–4 punti. Da correggere in tutta l'app con la solita prova su stagioni non usate.
 
 ### 1. Quote Betfair in diretta e allarmi sui movimenti
 > **In pausa (dicembre 2026):** secondo le notizie trovate dall'agente innovatore, a fine ottobre 2026 Flutter ha annunciato la chiusura di Betfair Italia; articoli di novembre parlano di sito aperto per tutto il 2026 e decisione rinviata al 2027. Prima di chiedere la chiave conviene aspettare notizie certe; intanto The Odds API (1b).
