@@ -54,4 +54,16 @@ Da evitare perché sanno di gioco d'azzardo e spingono a giocare: "cassa", "bomb
 | puoi operare | dentro il limite |
 | chiudi come avevi deciso | esci come da piano |
 
+## Un nome solo per ogni cosa (1.40)
+| Invece di | Si dice |
+|---|---|
+| Registro, Registro trade | Trade (scheda Operazioni) |
+| Area personale, control room | Trade → Andamento |
+| Minuto per minuto (scheda) | Stadio |
+| Partite simili, Strategie e simili (scheda) | Strategie |
+| quota di pareggio (si confonde con la X) | quota per andare in pari ("In pari a quota"), commissione inclusa. "Quota equa" resta 1 ÷ probabilità, senza commissione |
+| GG | Goal (nelle tabelle strette: GG) |
+| regole pre-partita | Prima del via |
+| Mostra tutto | Vedi tutti i numeri |
+
 Percentuali con la preposizione giusta: "nel 45%", ma "nell'80%", "dell'11%", "l'8%", "nello 0%" (funzione `pp` in `app/src/stats/insights.ts`). Singolare e plurale sempre giusti: "1 partita", "2 partite".

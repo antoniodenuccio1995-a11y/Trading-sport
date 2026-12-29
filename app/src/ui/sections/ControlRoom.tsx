@@ -1,17 +1,15 @@
-// Control room: com'è andata oggi, giorno per giorno e con quale disciplina. Solo trade reali (i simulati sono esclusi).
-import { useEffect, useMemo, useState } from "preact/hooks";
-import { byWeekday, capital, dailyRows, discipline, periods, todayStatus, type DayRow, type Tally, type TimeOf } from "../../data/control";
+// Andamento, sotto i totali: calendario, disciplina, obiettivi, saldo e giorno per giorno. Solo trade reali (i simulati sono esclusi).
+import { useMemo, useState } from "preact/hooks";
+import { byWeekday, capital, dailyRows, discipline, periods, type DayRow, type Tally, type TimeOf } from "../../data/control";
 import { dayToIso, todayDay } from "../../data/dates";
 import { getStore } from "../../data/store";
-import { DEFAULT_SETTINGS, enrich, loadTrades, saveGoals, saveSettings, type Goals, type Trade, type TradeSettings } from "../../data/trades";
+import type { Goals, Trade, TradeSettings } from "../../data/trades";
 import { MonthCalendar } from "./MonthCalendar";
 import { GoalsCard } from "./Goals";
 import { BalanceForm } from "../components/BalanceForm";
-import { useOnReturn } from "../components/session";
 import { useChartWidth } from "../components/charts";
 import { Card, Pager, Seg, usePaged, usePref } from "../components/common";
 import { href } from "../router";
-import { publishTrades } from "../../assistant/prefs";
 
 const eur = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(2).replace(".", ",")} €`;
 const money = (v: number) => `${v.toFixed(2).replace(".", ",")} €`;
@@ -23,26 +21,7 @@ const wdShort = (d: string) => ["dom", "lun", "mar", "mer", "gio", "ven", "sab"]
 
 type Range = "30" | "90" | "all";
 
-export function ControlRoom() {
-  const [trades, setTrades] = useState<Trade[] | null>(null);
-  const [set, setSet] = useState<TradeSettings>(DEFAULT_SETTINGS);
-  const [goals, setGoals] = useState<Goals>({});
-  const [err, setErr] = useState("");
-  const load = () => loadTrades().then((r) => { setTrades(r.trades.map(enrich)); setSet(r.settings); setGoals(r.goals); setErr(""); });
-  useEffect(() => { load().catch((e) => setErr((e as Error).message)); }, []);
-  // tornando sull'app si rileggono i trade registrati da un altro dispositivo (se la rete manca restano quelli visti)
-  useOnReturn(() => { load().catch(() => {}); });
-  useEffect(() => { if (trades) publishTrades(trades, set); }, [trades, set]);
-  if (err) return <div class="banner err">{err}</div>;
-  if (trades === null) return <Card title="Control room"><p class="muted">Caricamento del registro…</p></Card>;
-  const real = trades.filter((t) => !t.sim);
-  if (!real.length) return <Card title="Control room"><p class="muted" style="margin:0">Andamento e disciplina compaiono con i primi trade nel <a href="#/registro">registro</a>.</p></Card>;
-  const save = async (v: TradeSettings) => { await saveSettings(v); setSet(v); }; // se fallisce, il modulo resta aperto con l'errore
-  const saveG = async (g: Goals) => { await saveGoals(g); setGoals(g); };
-  return <Room list={real} set={set} onSettings={save} goals={goals} onGoals={saveG} />;
-}
-
-function Room({ list, set, onSettings, goals, onGoals }: {
+export function ControlRoom({ list, set, onSettings, goals, onGoals }: {
   list: Trade[]; set: TradeSettings; onSettings: (v: TradeSettings) => Promise<void>; goals: Goals; onGoals: (g: Goals) => Promise<void>;
 }) {
   const [editBal, setEditBal] = useState(false);
@@ -51,7 +30,6 @@ function Room({ list, set, onSettings, goals, onGoals }: {
   // ordine nella giornata: calcio d'inizio della partita collegata, altrimenti il momento in cui il trade è stato inserito
   const timeOf: TimeOf = (t) => (t.mid ? store.byId.get(t.mid)?.ko : null) ?? Math.floor(t.id / 60000);
   const today = dayToIso(todayDay());
-  const td = todayStatus(list, set, today, timeOf);
   const days = useMemo(() => dailyRows(list, set, timeOf), [list, set]);
   const dis = useMemo(() => discipline(list, set, timeOf), [list, set]);
   const per = periods(list, today), wd = byWeekday(list), cap = capital(list, set);
@@ -63,45 +41,9 @@ function Room({ list, set, onSettings, goals, onGoals }: {
   const best = closedDays.reduce<DayRow | null>((b, d) => (!b || d.pl > b.pl ? d : b), null);
   const worst = closedDays.reduce<DayRow | null>((b, d) => (!b || d.pl < b.pl ? d : b), null);
   const plRange = closedDays.reduce((s, d) => s + d.pl, 0);
-  const light = { ok: ["Dentro il limite", "La perdita di oggi è sotto il limite."], warn: ["Attenzione", "Vicino al limite di perdita di oggi: riduci o fermati."], stop: ["Stop per oggi", "Limite di perdita giornaliero raggiunto."] }[td.light];
-
   return (
     <>
-      <Card title="Control room · oggi" tour="cr-today" right={<a class="btn" href="#/registro">Apri il registro</a>}>
-        <div class={`light ${td.light}`} role="status"><i aria-hidden="true" /><div><b>{light[0]}</b><span>{light[1]}</span></div></div>
-        <div class="tiles" style="margin-top:12px">
-          <div class="tile"><b class={td.pl > 0 ? "pos" : td.pl < 0 ? "neg" : ""}>{eur(td.pl)}</b><span>risultato di oggi</span></div>
-          <div class="tile"><b>{td.n}</b><span>trade oggi{td.open ? ` (${td.open} ${td.open === 1 ? "aperto" : "aperti"})` : ""}</span></div>
-          <div class="tile"><b>{money(td.left)}</b><span>margine prima del limite di oggi (limite {money(td.limit)}, {set.dl}%)</span></div>
-          <div class="tile"><b>{money((cap.now * set.pct) / 100)}</b><span>stake secondo la tua regola ({set.pct}% del saldo attuale)</span></div>
-          <button type="button" class="tile accent tile-btn" onClick={() => { setEditBal(true); setTimeout(() => document.getElementById("cr-balance")?.scrollIntoView({ behavior: "smooth", block: "start" }), 50); }} title="Cambia il saldo di partenza">
-            <b>{money(cap.now)}</b><span>saldo attuale · <u>modifica</u></span></button>
-        </div>
-        {td.lastLoss && td.light !== "stop" && (
-          <p class="pause"><b>Ultimo trade di oggi in perdita.</b> Pausa di almeno 30 minuti. Poi: partendo da zero, faresti questo trade con questo stake? Se no, resta fuori.</p>
-        )}
-        {td.afterLossToday > 0 && <p class="muted" style="margin:6px 0 0">Oggi {td.afterLossToday === 1 ? "un trade è stato aperto" : `${td.afterLossToday} trade sono stati aperti`} subito dopo una perdita.</p>}
-      </Card>
-
-      <div data-tour="goals"><GoalsCard list={list} set={set} goals={goals} today={today} timeOf={timeOf} onSave={onGoals} /></div>
-
-      <Card title="Andamento giornaliero" tour="daily" right={<Seg<Range> label="Periodo" value={range} onChange={setRange} options={[["30", "30 giorni"], ["90", "90 giorni"], ["all", "Tutto"]]} />}>
-        {closedDays.length ? <>
-          <DailyChart days={closedDays} />
-          <div class="tiles" style="margin-top:12px">
-            <div class="tile"><b class={plRange >= 0 ? "pos" : "neg"}>{eur(plRange)}</b><span>risultato nel periodo</span></div>
-            <div class="tile"><b>{pct(green, closedDays.length)}</b><span>giorni in attivo ({green} su {closedDays.length})</span></div>
-            <div class="tile"><b class={plRange >= 0 ? "pos" : "neg"}>{eur(plRange / closedDays.length)}</b><span>media per giorno di trading</span></div>
-            <div class="tile"><b>{(shown.reduce((s, d) => s + d.n, 0) / shown.length).toFixed(1).replace(".", ",")}</b><span>trade medi al giorno</span></div>
-            {best && <div class="tile"><b class="pos">{eur(best.pl)}</b><span>giorno migliore ({dmy(best.d)})</span></div>}
-            {worst && <div class="tile"><b class={worst.pl < 0 ? "neg" : ""}>{eur(worst.pl)}</b><span>giorno peggiore ({dmy(worst.d)})</span></div>}
-          </div>
-        </> : <p class="muted">Nessun trade chiuso in questo periodo.</p>}
-      </Card>
-
       <MonthCalendar days={days} today={today} />
-
-      <DaysTable days={[...shown].reverse()} />
 
       <Card title="Disciplina" tour="discipline">
         <div class="tiles">
@@ -124,6 +66,37 @@ function Room({ list, set, onSettings, goals, onGoals }: {
         </> : <p class="note">Scrivi obiettivo, stop e minuto massimo in «Nuovo trade»: qui vedrai come vanno i trade in cui segui il piano e quelli in cui non lo segui.</p>}
       </Card>
 
+      <div data-tour="goals"><GoalsCard list={list} set={set} goals={goals} today={today} timeOf={timeOf} onSave={onGoals} /></div>
+
+      <Card id="cr-balance" title="Saldo" right={!editBal ? <button type="button" class="btn" onClick={() => setEditBal(true)}>Modifica saldo di partenza</button> : undefined}>
+        <div class="tiles" style="margin:0">
+          <div class="tile accent"><b>{money(cap.now)}</b><span>saldo attuale (partenza {money(set.cap)}{since})</span></div>
+          <div class="tile"><b>{money(cap.peak)}</b><span>massimo raggiunto</span></div>
+          <div class="tile"><b class={cap.fromPeak < 0 ? "neg" : "pos"}>{cap.fromPeak < 0 ? eur(cap.fromPeak) : "al massimo"}</b><span>distanza dal massimo</span></div>
+          <div class="tile"><b class={cap.now >= set.cap ? "pos" : "neg"}>{eur(cap.now - set.cap)}</b><span>dalla partenza ({pct(cap.now - set.cap, set.cap)})</span></div>
+        </div>
+        {editBal && <div style="margin-top:12px"><BalanceForm value={set} onCancel={() => setEditBal(false)} onSave={async (v) => { await onSettings(v); setEditBal(false); }} /></div>}
+        <p class="note">Solo trade reali (i simulati sono esclusi){set.from ? `, dal ${set.from.split("-").reverse().join("/")} in poi: i trade precedenti restano nello storico e nelle statistiche ma non contano per il saldo` : ""}.</p>
+      </Card>
+
+      <details class="more-sec">
+        <summary>Giorno per giorno, settimana e mese</summary>
+      <Card title="Andamento giornaliero" tour="daily" right={<Seg<Range> label="Periodo" value={range} onChange={setRange} options={[["30", "30 giorni"], ["90", "90 giorni"], ["all", "Tutto"]]} />}>
+        {closedDays.length ? <>
+          <DailyChart days={closedDays} />
+          <div class="tiles" style="margin-top:12px">
+            <div class="tile"><b class={plRange >= 0 ? "pos" : "neg"}>{eur(plRange)}</b><span>risultato nel periodo</span></div>
+            <div class="tile"><b>{pct(green, closedDays.length)}</b><span>giorni in attivo ({green} su {closedDays.length})</span></div>
+            <div class="tile"><b class={plRange >= 0 ? "pos" : "neg"}>{eur(plRange / closedDays.length)}</b><span>media per giorno di trading</span></div>
+            <div class="tile"><b>{(shown.reduce((s, d) => s + d.n, 0) / shown.length).toFixed(1).replace(".", ",")}</b><span>trade medi al giorno</span></div>
+            {best && <div class="tile"><b class="pos">{eur(best.pl)}</b><span>giorno migliore ({dmy(best.d)})</span></div>}
+            {worst && <div class="tile"><b class={worst.pl < 0 ? "neg" : ""}>{eur(worst.pl)}</b><span>giorno peggiore ({dmy(worst.d)})</span></div>}
+          </div>
+        </> : <p class="muted">Nessun trade chiuso in questo periodo.</p>}
+      </Card>
+
+      <DaysTable days={[...shown].reverse()} />
+
       <div class="grid2">
         <Card title="Settimana, mese, anno">
           <div class="tw"><table class="t">
@@ -142,17 +115,7 @@ function Room({ list, set, onSettings, goals, onGoals }: {
           </table></div>
         </Card>
       </div>
-
-      <Card id="cr-balance" title="Saldo" right={!editBal ? <button type="button" class="btn" onClick={() => setEditBal(true)}>Modifica saldo di partenza</button> : undefined}>
-        <div class="tiles" style="margin:0">
-          <div class="tile accent"><b>{money(cap.now)}</b><span>saldo attuale (partenza {money(set.cap)}{since})</span></div>
-          <div class="tile"><b>{money(cap.peak)}</b><span>massimo raggiunto</span></div>
-          <div class="tile"><b class={cap.fromPeak < 0 ? "neg" : "pos"}>{cap.fromPeak < 0 ? eur(cap.fromPeak) : "al massimo"}</b><span>distanza dal massimo</span></div>
-          <div class="tile"><b class={cap.now >= set.cap ? "pos" : "neg"}>{eur(cap.now - set.cap)}</b><span>dalla partenza ({pct(cap.now - set.cap, set.cap)})</span></div>
-        </div>
-        {editBal && <div style="margin-top:12px"><BalanceForm value={set} onCancel={() => setEditBal(false)} onSave={async (v) => { await onSettings(v); setEditBal(false); }} /></div>}
-        <p class="note">Solo trade reali (i simulati sono esclusi){set.from ? `, dal ${set.from.split("-").reverse().join("/")} in poi: i trade precedenti restano nello storico e nelle statistiche ma non contano per il saldo` : ""}.</p>
-      </Card>
+      </details>
     </>
   );
 }

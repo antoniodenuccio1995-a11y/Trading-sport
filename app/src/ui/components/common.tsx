@@ -75,14 +75,20 @@ export function Seg<T extends string>({ value, options, onChange, label }: { val
   );
 }
 
-export function Tabs({ tabs, active, link }: { tabs: [string, string][]; active: string; link: (k: string) => string }) {
+/** fit: poche schede, tutte visibili sul telefono. */
+export function Tabs({ tabs, active, link, fit }: { tabs: [string, string][]; active: string; link: (k: string) => string; fit?: boolean }) {
   // sul telefono le schede scorrono: quella aperta resta sempre in vista
   const box = useRef<HTMLElement>(null);
   useEffect(() => {
     const nav = box.current, on = nav?.querySelector<HTMLElement>("a.on");
     if (nav && on) nav.scrollLeft = on.offsetLeft - nav.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2;
   }, [active]);
-  return <nav ref={box} class="tabs" role="tablist">{tabs.map(([k, t]) => <a key={k} role="tab" aria-selected={k === active} class={k === active ? "on" : ""} href={link(k)}>{t}</a>)}</nav>;
+  return <nav ref={box} class={`tabs${fit ? " fit" : ""}`} role="tablist">{tabs.map(([k, t]) => <a key={k} role="tab" aria-selected={k === active} class={k === active ? "on" : ""} href={link(k)}>{t}</a>)}</nav>;
+}
+
+/** Le parti di una scheda (es. Squadre: Statistiche, Gol e tempi, Forma): ognuna ha il suo indirizzo. */
+export function SubTabs({ tabs, active, link, label }: { tabs: [string, string][]; active: string; link: (k: string) => string; label: string }) {
+  return <nav class="sub-tabs" aria-label={label}>{tabs.map(([k, t]) => <a key={k} class={k === active ? "on" : ""} aria-current={k === active ? "page" : undefined} href={link(k)}>{t}</a>)}</nav>;
 }
 
 /**
@@ -180,7 +186,7 @@ export function Pager({ page, pages, total, size, onPage, onSize, label = "righe
       {onSize && (
         <label class="pager-size">
           <select class="input slim" value={size} onChange={(e) => onSize(Number((e.target as HTMLSelectElement).value))} aria-label={`${label} per pagina`}>
-            {SIZES.map((n) => <option key={n} value={n}>{n} per pagina</option>)}
+            {[...new Set([size, ...SIZES])].sort((a, b) => a - b).map((n) => <option key={n} value={n}>{n} per pagina</option>)}
           </select>
         </label>
       )}

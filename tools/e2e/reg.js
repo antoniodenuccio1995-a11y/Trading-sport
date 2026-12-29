@@ -9,6 +9,7 @@ const session = { access_token: jwt, token_type: 'bearer', expires_in: 3600, exp
 const db = new Map(JSON.parse(fs.readFileSync('e2e/trades-big.json', 'utf8')).map((t) => [`trade|${t.id}`, { kind: 'trade', key: String(t.id), value: t }]));
 (async () => {
   const ctx = await chromium.launchPersistentContext(path.resolve('e2e/profile-reg'), { headless: true, ...(process.env.DESKTOP ? { viewport: { width: 1360, height: 900 } } : require('playwright').devices['Pixel 7']) });
+  await ctx.clock.setFixedTime(new Date('2026-12-05T12:00:00')); // il registro di prova finisce il 30 novembre: "30 giorni" deve trovarci dei trade
   const page = ctx.pages()[0];
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
@@ -58,36 +59,44 @@ const db = new Map(JSON.parse(fs.readFileSync('e2e/trades-big.json', 'utf8')).ma
   await list.locator('.pager button:has-text("Succ.")').click(); await page.waitForTimeout(300);
   t.pagerInfo2 = (await list.locator('.pager-info').innerText()).replace(/\s+/g, ' ');
   // periodo a pulsanti
+  await list.locator('.fchips .chip.add').click(); await page.waitForSelector('#trade-filters');
   await page.locator('.period-chips button:has-text("30 giorni")').click(); await page.waitForTimeout(200);
   t.after30 = (await list.locator('.card-h').innerText()).split('\n')[0];
   t.chips = await list.locator('.fchips .chip.on').allInnerTexts();
   // riga della tabella per strategia → filtro
-  const strat = page.locator('.card', { hasText: 'Per strategia' }).locator('tbody tr.pick').first();
+  const trend = async () => { await page.evaluate(() => { location.hash = '#/registro?tab=andamento'; }); await page.waitForSelector('.kpis-reg'); await page.locator('.more-sec summary:has-text("Per strategia")').click(); };
+  await trend();
+  const strat = page.locator('.more-sec .card', { hasText: 'Per strategia' }).locator('tbody tr.pick').first();
   t.pickName = (await strat.locator('td').first().innerText());
-  await strat.click(); await page.waitForTimeout(500);
+  await strat.click(); await page.waitForSelector('#trade-list'); await page.waitForTimeout(500);
   t.afterPick = (await list.locator('.card-h').innerText()).split('\n')[0];
   t.chipsAfterPick = await list.locator('.fchips .chip.on').allInnerTexts();
-  t.pickOn = await page.locator('.card', { hasText: 'Per strategia' }).locator('tbody tr.on').count();
   await shots('top');
   await list.screenshot({ path: 'e2e/shots/reg-mob-list.png' });
-  await page.locator('.grid2').last().screenshot({ path: 'e2e/shots/reg-mob-breakdown.png' });
+  await trend();
+  t.pickOn = await page.locator('.more-sec .card', { hasText: 'Per strategia' }).locator('tbody tr.on').count();
+  await page.locator('.more-sec[open]').first().screenshot({ path: 'e2e/shots/reg-mob-breakdown.png' });
   // togli il filtro dall'etichetta
+  await page.evaluate(() => { location.hash = '#/registro'; }); await page.waitForSelector('#trade-list');
   await list.locator('.fchips .chip.on').last().click(); await page.waitForTimeout(200);
   t.afterUnchip = (await list.locator('.card-h').innerText()).split('\n')[0];
   // control room
-  await page.evaluate(() => { location.hash = '#/personale'; }); await page.waitForSelector('.light', { timeout: 15000 }); await page.waitForTimeout(500);
-  t.light = (await page.locator('.light').innerText()).replace(/\s+/g, ' ');
+  await page.evaluate(() => { location.hash = '#/personale'; }); await page.waitForSelector('#cr-balance', { timeout: 15000 }); await page.waitForTimeout(500);
+  await page.locator('.more-sec summary:has-text("Giorno per giorno")').click();
   t.crTiles = (await page.locator('.card', { hasText: 'Disciplina' }).locator('.tile').allInnerTexts()).map((x) => x.replace(/\s+/g, ' '));
   t.bars = await page.locator('.day-bar').count();
-  t.daysRows = await page.locator('.card', { hasText: 'Giorno per giorno' }).locator('tbody tr').count();
+  t.daysRows = await page.locator('.more-sec .card', { hasText: 'Giorno per giorno' }).locator('tbody tr').count();
   await page.screenshot({ path: 'e2e/shots/reg-mob-control.png', fullPage: true });
   // link "vedi" di un giorno → registro filtrato
-  const vedi = page.locator('.card', { hasText: 'Giorno per giorno' }).locator('a.mini-btn').first();
+  const vedi = page.locator('.more-sec .card', { hasText: 'Giorno per giorno' }).locator('a.mini-btn').first();
   const dayHref = await vedi.getAttribute('href');
   await vedi.click(); await page.waitForSelector('#trade-list'); await page.waitForTimeout(500);
   t.dayLink = dayHref;
   t.dayChips = await page.locator('#trade-list .fchips .chip.on').allInnerTexts();
   t.overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-  console.log(JSON.stringify({ t, errors }, null, 1));
-  await ctx.close();
-})();
+  const fails = [];
+  if (t.pickOn !== 1 || !t.chipsAfterPick.some((x) => x.includes('Strategia'))) fails.push('dalla tabella ai trade');
+  if (!t.dayChips.length || t.overflow > 0 || !t.daysRows || !t.bars) fails.push('giorno per giorno');
+  console.log(JSON.stringify({ t, fails, errors }, null, 1));
+  await ctx.close(); process.exit(fails.length || errors.length ? 1 : 0);
+})().catch((e) => { console.error(e); process.exit(1); });

@@ -1,7 +1,9 @@
 // "Cosa vedere": le sezioni e le colonne che ognuno può nascondere per costruirsi l'app su misura.
 // Si salva nel browser; se hai fatto l'accesso, anche nel tuo account (ta_user_data, kind "settings", key "layout"),
 // così ti segue su telefono e computer. Vince sempre la modifica più recente.
-import { MATCH_TABS } from "./matchTabs";
+// Dalla 1.40 si parte dalla vista semplice: i riquadri in SIMPLE_OFF sono spenti finché non li apri ("Vedi tutti i numeri",
+// o uno alla volta). Le scelte fatte a mano (hidden) valgono in tutte e due le viste.
+import { MATCH_PARTS } from "./matchTabs";
 import { useEffect, useState } from "preact/hooks";
 import { getSession, hasStoredSession, supa } from "./personal";
 
@@ -12,7 +14,7 @@ export const LAYOUT_PAGES: { key: PageKey; label: string; tabs?: [string, string
   { key: "home", label: "Partite del giorno" },
   {
     key: "partita", label: "Pagina partita",
-    tabs: MATCH_TABS,
+    tabs: MATCH_PARTS,
   },
   { key: "lega", label: "Pagina campionato", tabs: [["gol", "Statistiche gol"], ["tempi", "Gol e tempi"]] },
   { key: "squadra", label: "Pagina squadra" },
@@ -81,31 +83,51 @@ export const SECTIONS: SectionDef[] = [
   d("squadra", undefined, "squadra.stagioni", "Andamento per stagione"),
 ];
 const BY_CID = new Map(SECTIONS.map((s) => [s.cid, s]));
+/** Spenti nella vista semplice: restano a un tocco, in fondo alla pagina. */
+export const SIMPLE_OFF = new Set([
+  "partita.punti",
+  "partita.poisson", "partita.risultati", "partita.quote", "partita.tuttimercati", "partita.movimenti",
+  "partita.simstrategie", "partita.simconfronto", "partita.simminuti",
+  "partita.reazione",
+  "partita.scala", "partita.segnali", "partita.storico", "partita.periodo",
+  "partita.tempisquadre", "partita.incrocio",
+  "partita.precedenti", "partita.posizione", "partita.categoria", "partita.classifica",
+  "lega.minuti",
+  "squadra.segnali", "squadra.statistiche", "squadra.esatti", "squadra.posizione", "squadra.storico", "squadra.tempi", "squadra.minuti", "squadra.categoria", "squadra.stagioni",
+]);
 export const sectionDef = (cid: string) => BY_CID.get(cid) ?? null;
 
 // ---------- Stato salvato ----------
 
-export interface LayoutState { hidden: string[]; t: number }
+/** hidden: nascosti a mano; full: "tutti i numeri"; shown: riquadri di SIMPLE_OFF aperti uno per uno nella vista semplice. */
+export interface LayoutState { hidden: string[]; shown: string[]; full: boolean; t: number }
+const EMPTY: LayoutState = { hidden: [], shown: [], full: false, t: 0 };
 const KEY = "ta.layout";
 
 /** Pulisce quello che arriva dal browser o dall'account: solo identificativi conosciuti, senza doppioni. */
 export function cleanLayout(raw: unknown): LayoutState {
-  if (!raw || typeof raw !== "object") return { hidden: [], t: 0 };
+  if (!raw || typeof raw !== "object") return { ...EMPTY };
   const x = raw as Record<string, unknown>;
-  const hidden = Array.isArray(x.hidden) ? [...new Set(x.hidden.filter((c): c is string => typeof c === "string" && BY_CID.has(c)))] : [];
+  const ids = (v: unknown) => (Array.isArray(v) ? [...new Set(v.filter((c): c is string => typeof c === "string" && BY_CID.has(c)))] : []);
   const t = typeof x.t === "number" && Number.isFinite(x.t) && x.t >= 0 ? x.t : 0;
-  return { hidden, t };
+  return { hidden: ids(x.hidden), shown: ids(x.shown).filter((c) => SIMPLE_OFF.has(c)), full: x.full === true, t };
+}
+/** I riquadri che non si vedono adesso: quelli nascosti a mano e, nella vista semplice, quelli spenti in partenza. */
+export function offNow(s: LayoutState): Set<string> {
+  const off = new Set(s.hidden);
+  if (!s.full) for (const c of SIMPLE_OFF) if (!s.shown.includes(c)) off.add(c);
+  return off;
 }
 
-let state: LayoutState = (() => { try { return cleanLayout(JSON.parse(localStorage.getItem(KEY) ?? "null")); } catch { return { hidden: [], t: 0 }; } })();
-let hiddenSet = new Set(state.hidden);
+let state: LayoutState = (() => { try { return cleanLayout(JSON.parse(localStorage.getItem(KEY) ?? "null")); } catch { return { ...EMPTY }; } })();
+let hiddenSet = offNow(state);
 const subs = new Set<() => void>();
 /** Ultima sezione nascosta (per il tasto "Annulla"). */
 let last: { cid: string; at: number } | null = null;
 
 function apply(next: LayoutState, push: boolean) {
   state = next;
-  hiddenSet = new Set(next.hidden);
+  hiddenSet = offNow(next);
   try { localStorage.setItem(KEY, JSON.stringify(state)); } catch { /* memoria non disponibile */ }
   subs.forEach((f) => f());
   if (push) schedulePush();
@@ -120,17 +142,32 @@ export function onLayout(fn: () => void) { subs.add(fn); return () => { subs.del
 export function setHidden(cid: string, hide: boolean) {
   if (!BY_CID.has(cid) || hiddenSet.has(cid) === hide) return;
   last = hide ? { cid, at: Date.now() } : last?.cid === cid ? null : last;
-  apply({ hidden: hide ? [...state.hidden, cid] : state.hidden.filter((c) => c !== cid), t: Date.now() }, true);
+  // nella vista semplice un riquadro spento in partenza torna semplicemente spento: "tutti i numeri" lo mostrerà
+  const opt = SIMPLE_OFF.has(cid) && !state.full, rest = state.hidden.filter((c) => c !== cid), shown = state.shown.filter((c) => c !== cid);
+  apply({ ...state, hidden: hide && !opt ? [...rest, cid] : rest, shown: !hide && opt ? [...shown, cid] : opt ? shown : state.shown, t: Date.now() }, true);
+}
+/** Vista semplice (false) o tutti i numeri (true). Le sezioni nascoste a mano restano nascoste. */
+export function setFull(full: boolean) {
+  if (state.full === full) return;
+  last = null;
+  apply({ ...state, full, t: Date.now() }, true);
 }
 /** Mostra tutto (di una pagina, o di tutta l'app). */
 export function showAll(page?: PageKey) {
-  const keep = page ? state.hidden.filter((c) => BY_CID.get(c)?.page !== page) : [];
-  if (keep.length === state.hidden.length) return;
+  const mine = (c: string) => !page || BY_CID.get(c)?.page === page;
+  if (![...hiddenSet].some(mine)) return;
   last = null;
-  apply({ hidden: keep, t: Date.now() }, true);
+  const hidden = state.hidden.filter((c) => !mine(c));
+  apply(page ? { ...state, hidden, shown: state.full ? state.shown : [...new Set([...state.shown, ...[...SIMPLE_OFF].filter(mine)])], t: Date.now() } : { ...state, hidden, full: true, t: Date.now() }, true);
 }
-/** Sezioni nascoste di una pagina (e scheda, se indicata). */
-export const hiddenIn = (page: PageKey, tab?: string) => SECTIONS.filter((s) => s.page === page && (tab === undefined || s.tab === tab) && hiddenSet.has(s.cid));
+const inPage = (page: PageKey, tab?: string) => SECTIONS.filter((s) => s.page === page && (tab === undefined || s.tab === tab));
+/** Sezioni che non si vedono in una pagina (e scheda, se indicata). */
+export const hiddenIn = (page: PageKey, tab?: string) => inPage(page, tab).filter((s) => hiddenSet.has(s.cid));
+/** Solo quelle nascoste a mano, e solo quelle spente dalla vista semplice. */
+export const mineIn = (page: PageKey, tab?: string) => hiddenIn(page, tab).filter((s) => state.hidden.includes(s.cid));
+export const extraIn = (page: PageKey, tab?: string) => hiddenIn(page, tab).filter((s) => !state.hidden.includes(s.cid));
+/** In questa pagina la vista semplice cambia qualcosa? */
+export const hasExtra = (page: PageKey, tab?: string) => inPage(page, tab).some((s) => SIMPLE_OFF.has(s.cid));
 
 /** Si aggiorna quando cambia qualcosa (anche da un'altra pagina o dall'account). */
 export function useLayout() {
@@ -154,7 +191,7 @@ export function listColumns(hidden: Iterable<string>): ListCols {
 export function useListColumns(): ListCols {
   const [, force] = useState(0);
   useEffect(() => { pullOnce(); return onLayout(() => force((x) => x + 1)); }, []);
-  return listColumns(state.hidden);
+  return listColumns(hiddenSet);
 }
 
 /** Per un componente: la sezione è nascosta? (si ridisegna quando cambia). Senza cid non è mai nascosta. */

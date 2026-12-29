@@ -13,6 +13,7 @@ import { Card, Seg, fmtOdd, fmtPct, useComm, usePref, useStore } from "../compon
 import { useMyTrades } from "../components/useMyTrades";
 import { commText } from "../../data/commission";
 import { hasStoredSession } from "../../data/personal";
+import { useLayout } from "../../data/layout";
 import { DEFAULT_SETTINGS, currentBalance, marketLabel, type Trade } from "../../data/trades";
 import { dayToIso } from "../../data/dates";
 import { leagueName, teamName } from "../../data/store";
@@ -73,7 +74,7 @@ export function MarketCompare({ m, fc }: { m: Match; fc: Forecast }) {
     const next = { ...data, snaps: [...data.snaps, snap].slice(-10) };
     setData(next);
     const where = await saveQuotes(m.id, next);
-    setMsg(where === "cloud" ? "Quote salvate nel tuo account (anche su altri dispositivi)." : hasStoredSession() ? "Quote salvate solo su questo dispositivo: l’account non risponde, riprova più tardi." : "Quote salvate su questo dispositivo. Accedi nell'Area personale per averle ovunque.");
+    setMsg(where === "cloud" ? "Quote salvate nel tuo account (anche su altri dispositivi)." : hasStoredSession() ? "Quote salvate solo su questo dispositivo: l’account non risponde, riprova più tardi." : "Quote salvate su questo dispositivo. Accedi in Impostazioni → Account per averle ovunque.");
   };
   const remove = async (i: number) => { const gone = data.snaps[i]?.t, next = { ...data, snaps: data.snaps.filter((_, k) => k !== i) }; setData(next); await saveQuotes(m.id, next, gone); };
 
@@ -96,6 +97,10 @@ export function MarketCompare({ m, fc }: { m: Match; fc: Forecast }) {
       st: "Da analisi partita", n: p ? `Stima ${Math.round(p * 100)}% · ${EX_NAME[ex]}` : EX_NAME[ex],
     }, r ? currentBalance(r.list, set) : set.cap));
   };
+  // vista semplice: sul telefono ogni mercato è una riga, i campi si aprono toccandola (sul computer è già una riga)
+  const { full } = useLayout();
+  const [open, setOpen] = useState<string[]>([]);
+  const isOpenRow = (k: string) => full || open.includes(k) || !!q[k]?.b || !!q[k]?.l;
   const G = groups(fc);
   const diffs: number[] = [];
   const st = useStore();
@@ -129,7 +134,8 @@ export function MarketCompare({ m, fc }: { m: Match; fc: Forecast }) {
         {(m.oh || m.oo) && <button type="button" class="btn" onClick={() => fill({ "1": m.oh, X: m.od, "2": m.oa, o25: m.oo, u25: m.ou })}>Usa quote medie bookmaker</button>}
         {m.bh && <button type="button" class="btn" onClick={() => fill({ "1": m.bh, X: m.bd, "2": m.ba })}>Usa Betfair (chiusura)</button>}
       </div>
-      {tradeMsg === "login" && <div class="banner" role="status" ref={loginBox}>Per registrare un trade fai l'accesso dall'<a href="#/personale"><b>Area personale</b></a>.</div>}
+      {(m.oh || m.oo) && <p class="muted mkt-src">Qui la stima usa solo le statistiche delle squadre, per confrontarla con le quote. In Sintesi parte dalle quote: è la più precisa.</p>}
+      {tradeMsg === "login" && <div class="banner" role="status" ref={loginBox}>Per registrare un trade fai l'accesso in <a href="#/registro"><b>Trade</b></a>.</div>}
       <div class="tw mkt"><table class="t">
         <thead><tr><th class="l">Mercato</th><th>Stima</th><th>Quota equa</th><th>Back</th><th>Lay</th><th>Mercato</th><th>Scarto</th><th class="l">Lettura</th><th title="Value per 1 € a rischio, al netto della commissione">Value back</th><th title="Value per 1 € a rischio, al netto della commissione">Value lay</th><th></th></tr></thead>
         <tbody>
@@ -143,8 +149,8 @@ export function MarketCompare({ m, fc }: { m: Match; fc: Forecast }) {
                 const vd = r.p !== null && mk !== null ? verdict(r.p, mk) : null;
                 if (vd) diffs.push(vd.diff);
                 return (
-                  <tr key={r.key}>
-                    <td class="l m-name">{r.label}</td>
+                  <tr key={r.key} class={isOpenRow(r.key) ? "" : "shut"}>
+                    <td class="l m-name">{full ? r.label : <button type="button" class="m-open" aria-expanded={isOpenRow(r.key)} onClick={() => setOpen(open.includes(r.key) ? open.filter((k) => k !== r.key) : [...open, r.key])}>{r.label}</button>}</td>
                     <td class="m-v" data-l="stima"><b>{r.p === null ? "—" : fmtPct(r.p * 100)}</b></td>
                     <td class="m-v" data-l="equa">{r.p ? fmtOdd(1 / r.p) : "—"}</td>
                     <td class="m-q" data-l="Back"><input key={`b${ver}`} class="q" inputMode="decimal" aria-label={`Quota back ${r.label}`} defaultValue={q[r.key]?.b ? String(q[r.key]!.b).replace(".", ",") : ""} placeholder={eb.o && !q[r.key]?.b ? fmtOdd(eb.o.v) : "—"} onInput={(e) => setQ(r.key, "b", (e.target as HTMLInputElement).value)} />{eb.o && <Newer o={eb.o} typed={!!q[r.key]?.b} />}</td>
@@ -162,7 +168,7 @@ export function MarketCompare({ m, fc }: { m: Match; fc: Forecast }) {
           })}
         </tbody>
       </table></div>
-      {tradeMsg && tradeMsg !== "login" && <div class="banner" role="status">{tradeMsg} <a href="#/registro"><b>Apri il registro trade →</b></a></div>}
+      {tradeMsg && tradeMsg !== "login" && <div class="banner" role="status">{tradeMsg} <a href="#/registro"><b>Vai ai tuoi trade →</b></a></div>}
       {adding && <TradeForm key={adding.id} isNew value={adding} prices={addPrices} onCancel={() => setAdding(null)} onSave={async (t) => {
         await save(t); // se fallisce, il modulo resta aperto con l'errore
         setAdding(null); setTradeMsg(`Trade registrato: ${t.mk}, ${t.side} a ${String(t.q).replace(".", ",")}.`);
@@ -211,7 +217,7 @@ function ValueCell({ label, model, sim }: { label: string; model: number | null;
   return (
     <td class={`m-x m-val ${model >= 0 ? "" : "neg"}`} data-l={label}>
       {ev(model)}
-      {sim && <small class={`mkt-sim ${sim.v >= 0 ? "pos" : "neg"}`} title={`Con la percentuale uscita in ${sim.n} partite simili${sim.n < MIN_N ? " (poche)" : ""}`}>simili {ev(sim.v)}</small>}
+      {sim && <small class={`mkt-sim${sim.v >= 0 ? "" : " neg"}`} title={`Con la percentuale uscita in ${sim.n} partite simili${sim.n < MIN_N ? " (poche)" : ""}`}>simili {ev(sim.v)}</small>}
       {agree && <span class={`mkt-agree ${agree}`} title={agree === "yes" ? "Stima e partite simili danno entrambe value" : "La stima dà value, le partite simili no"}>{agree === "yes" ? "tutte e due sì" : "in disaccordo"}</span>}
     </td>
   );
@@ -219,7 +225,7 @@ function ValueCell({ label, model, sim }: { label: string; model: number | null;
 
 function Reading({ v, p, c }: { v: "linea" | "back" | "lay"; p: number; c: number }) {
   if (v === "linea") return <span class="pill linea">In linea con la stima</span>;
-  if (v === "back") return <span><span class="pill back">Più probabile per la stima</span> <span class="muted">in pari a quota {fmtOdd(minBack(p, c))}</span></span>;
+  if (v === "back") return <span><span class="pill linea">Più probabile per la stima</span> <span class="muted">in pari a quota {fmtOdd(minBack(p, c))}</span></span>;
   return <span><span class="pill lay">Più probabile per il mercato</span> <span class="muted">in pari a quota {fmtOdd(maxLay(p, c))}</span></span>;
 }
 

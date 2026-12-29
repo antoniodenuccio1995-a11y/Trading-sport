@@ -46,7 +46,7 @@ const session = { access_token: jwt, token_type: 'bearer', expires_in: 3600, exp
       return p;
     };
     let page = await open('#/?d=2026-11-08'); await page.waitForSelector('a.mrow');
-    const dayCount = await page.locator('a.mrow').count();
+    const dayCount = (await page.locator('.mg-n').allInnerTexts()).reduce((a, x) => a + parseInt(x), 0);
     const id = Number((await page.$eval('a.mrow:has-text("Napoli")', (a) => a.getAttribute('href'))).match(/partita\/(\d+)/)[1]);
     o.partiteDelGiorno = dayCount;
     await page.close();
@@ -169,4 +169,5 @@ const session = { access_token: jwt, token_type: 'bearer', expires_in: 3600, exp
   }
   await b.close();
   console.log(JSON.stringify({ out, fails, errors }, null, 1));
+  if (fails.length || errors.length) process.exitCode = 1;
 })();

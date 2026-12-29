@@ -15,6 +15,7 @@ for (let i = 0; i < snap.n; i++) if (snap.h[i] === tid('Napoli') && snap.a[i] ==
   const out = { id }, errors = [], fails = [];
   for (const [theme, w, tag] of [['telecronaca', 1360, 'pc'], ['telecronaca', 390, 'tel'], ['diurna', 390, 'tel-chiaro']]) {
     const ctx = await b.newContext({ viewport: { width: w, height: 900 }, deviceScaleFactor: 2 });
+    await ctx.addInitScript(() => { if (!localStorage.getItem('ta.layout')) localStorage.setItem('ta.layout', '{"hidden":[],"full":true,"t":1}'); }); // tutti i numeri (la vista semplice si prova in semplice.js)
     await ctx.addInitScript((t) => { localStorage.setItem('ta.theme', JSON.stringify(t)); localStorage.setItem('ta.fulvio.quiet', 'true'); }, theme);
     const page = await ctx.newPage();
     page.on('pageerror', (e) => errors.push(e.message));

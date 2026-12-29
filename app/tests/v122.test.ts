@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matchTab, MATCH_TABS } from "../src/data/matchTabs";
+import { mainTab, matchTab, MATCH_PARTS, MATCH_TABS } from "../src/data/matchTabs";
 import type { Match } from "../src/data/types";
 import { liveCurve, liveProbabilities, MINUTE_SHARE, shareLeft } from "../src/stats/live";
 import { probabilities } from "../src/stats/poisson";
@@ -78,6 +78,7 @@ describe("schede della partita", () => {
   it("i collegamenti vecchi aprono la scheda giusta", () => {
     expect(matchTab(null)).toBe("sintesi"); expect(matchTab("panoramica")).toBe("sintesi");
     expect(matchTab("classifica")).toBe("forma"); expect(matchTab("inventata")).toBe("sintesi");
-    for (const [k] of MATCH_TABS) expect(matchTab(k)).toBe(k);
+    for (const [k] of MATCH_PARTS) { expect(matchTab(k)).toBe(k); expect(MATCH_TABS.some(([t]) => t === mainTab(k)), k).toBe(true); }
+    expect(matchTab("squadre")).toBe("statistiche"); expect(mainTab("tempi")).toBe("squadre");
   });
 });

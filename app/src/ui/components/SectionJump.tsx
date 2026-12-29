@@ -5,13 +5,24 @@ import { SECTIONS, useLayout, type PageKey } from "../../data/layout";
 const SHORT: Record<string, string> = {
   "partita.procontro": "Pro e contro", "partita.simstrategie": "Tutte le strategie", "partita.punti": "Punti chiave", "partita.profili": "Profilo", "partita.movimenti": "Movimenti quota", "partita.poisson": "Probabilità",
   "partita.risultati": "Risultati esatti", "partita.quote": "Quote", "partita.tuttimercati": "Tutti i mercati", "partita.mercato": "Confronta le tue quote",
-  "partita.live": "Probabilità", "partita.reazione": "Reazione", "partita.tempimodello": "Stima", "partita.tempisquadre": "Le due squadre", "partita.incrocio": "Incrocio",
+  "partita.live": "Probabilità", "partita.reazione": "Come reagiscono", "partita.tempimodello": "Stima", "partita.tempisquadre": "Le due squadre", "partita.incrocio": "Incrocio",
   "partita.ultime": "Ultime 10", "partita.posizione": "Posizione", "partita.categoria": "Stagioni passate", "partita.classifica": "Classifica",
   "partita.confronto": "Confronto", "partita.scala": "Over", "partita.sede": "Casa / trasferta", "partita.storico": "Storico", "partita.periodo": "Tutte le partite",
   "squadra.profilo": "Profilo", "squadra.prossime": "Prossime", "squadra.esatti": "Risultati esatti", "squadra.posizione": "Posizione",
   "squadra.storico": "Storico", "squadra.risultati": "Risultati", "squadra.categoria": "Categorie", "squadra.stagioni": "Stagioni",
+  "partita.simconfronto": "Campionato, casa e trasferta", "partita.simminuti": "Gol per minuti", "partita.precedenti": "Tutti i precedenti",
+  "partita.minuti": "Minuti dei gol",
 };
-const find = (cid: string) => document.querySelector<HTMLElement>(".content [data-cid='" + cid + "']");
+/** Nome corto di una sezione (pulsanti "Vai a" e riquadri spenti in fondo alla pagina). */
+export const shortName = (cid: string) => SHORT[cid] ?? SECTIONS.find((s) => s.cid === cid)!.label;
+export const find = (cid: string) => document.querySelector<HTMLElement>(".content [data-cid='" + cid + "']");
+
+/** Porta alla sezione; false se in questa pagina non c'è. */
+export function jump(cid: string): boolean {
+  const el = find(cid), calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  el?.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
+  return !!el;
+}
 
 /** Indice delle pagine lunghe: un tocco porta alla sezione. Mostra solo le sezioni presenti (non quelle nascoste). */
 export function SectionJump({ page, tab }: { page: PageKey; tab?: string }) {
@@ -27,14 +38,10 @@ export function SectionJump({ page, tab }: { page: PageKey; tab?: string }) {
   });
   const list = have ? have.split(",") : [];
   if (list.length < 3) return null;
-  const jump = (cid: string) => {
-    const el = find(cid), calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    el?.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "start" });
-  };
   return (
     <nav class="jump" aria-label="Vai a una sezione">
       <span class="jump-l">Vai a</span>
-      {list.map((cid) => <button key={cid} type="button" class="chip" onClick={() => jump(cid)}>{SHORT[cid] ?? SECTIONS.find((s) => s.cid === cid)!.label}</button>)}
+      {list.map((cid) => <button key={cid} type="button" class="chip" onClick={() => jump(cid)}>{shortName(cid)}</button>)}
     </nav>
   );
 }

@@ -30,31 +30,33 @@ afterEach(() => { vi.unstubAllGlobals(); });
 describe("pulizia dei dati salvati", () => {
   it("scarta tutto ciò che non è un oggetto", async () => {
     const { mod } = await fresh();
-    for (const raw of [null, undefined, "x", 5, true, []]) expect(mod.cleanLayout(raw)).toEqual({ hidden: [], t: 0 });
+    for (const raw of [null, undefined, "x", 5, true, []]) expect(mod.cleanLayout(raw)).toEqual({ hidden: [], shown: [], full: false, t: 0 });
   });
   it("tiene solo identificativi conosciuti, senza doppioni, nell'ordine originale", async () => {
     const { mod } = await fresh();
     const out = mod.cleanLayout({ hidden: [1, "partita.h2h", "partita.poisson", "partita.h2h", "non.esiste", null, { a: 1 }, "squadra.tempi"], t: 42 });
-    expect(out).toEqual({ hidden: ["partita.h2h", "partita.poisson", "squadra.tempi"], t: 42 });
+    expect(out).toEqual({ hidden: ["partita.h2h", "partita.poisson", "squadra.tempi"], shown: [], full: false, t: 42 });
   });
   it("hidden non elenco e momento non valido diventano vuoto e 0", async () => {
     const { mod } = await fresh();
-    expect(mod.cleanLayout({ hidden: "partita.h2h", t: 5 })).toEqual({ hidden: [], t: 5 });
+    expect(mod.cleanLayout({ hidden: "partita.h2h", t: 5 })).toEqual({ hidden: [], shown: [], full: false, t: 5 });
     for (const t of [-1, Number.NaN, Number.POSITIVE_INFINITY, "10", null]) expect(mod.cleanLayout({ hidden: [], t }).t).toBe(0);
   });
   it("all'avvio legge il browser e ignora dati rovinati", async () => {
     let r = await fresh("{non è json");
-    expect(r.mod.getLayout()).toEqual({ hidden: [], t: 0 });
-    r = await fresh({ hidden: ["partita.h2h", "zzz", "partita.h2h"], t: 7 });
-    expect(r.mod.getLayout()).toEqual({ hidden: ["partita.h2h"], t: 7 });
+    expect(r.mod.getLayout()).toEqual({ hidden: [], shown: [], full: false, t: 0 });
+    r = await fresh({ hidden: ["partita.h2h", "zzz", "partita.h2h"], full: true, t: 7 });
+    expect(r.mod.getLayout()).toEqual({ hidden: ["partita.h2h"], shown: [], full: true, t: 7 });
     expect(r.mod.isHidden("partita.h2h")).toBe(true);
     expect(r.mod.isHidden("partita.poisson")).toBe(false);
   });
 });
 
+/** "Tutti i numeri": la vista com'era prima della 1.40. */
+const FULL = { hidden: [], full: true, t: 1 };
 describe("nascondere e mostrare", () => {
   it("nasconde, salva nel browser e ricorda l'ultima per «Annulla»", async () => {
-    const { mod, saved } = await fresh();
+    const { mod, saved } = await fresh(FULL);
     const before = Date.now();
     mod.setHidden("partita.poisson", true);
     expect(mod.isHidden("partita.poisson")).toBe(true);
@@ -67,13 +69,13 @@ describe("nascondere e mostrare", () => {
     expect(mod.lastHidden()).toBeNull();
   });
   it("ignora identificativi sconosciuti e cambi che non cambiano niente", async () => {
-    const { mod, ls } = await fresh();
+    const { mod, ls } = await fresh(FULL);
     const calls = vi.fn();
     const off = mod.onLayout(calls);
     mod.setHidden("non.esiste", true);
     mod.setHidden("partita.h2h", false);
     expect(calls).not.toHaveBeenCalled();
-    expect(ls.getItem("ta.layout")).toBeNull();
+    expect(ls.getItem("ta.layout")).toBe(JSON.stringify(FULL));
     mod.setHidden("partita.h2h", true);
     mod.setHidden("partita.h2h", true);
     expect(calls).toHaveBeenCalledTimes(1);
@@ -83,7 +85,7 @@ describe("nascondere e mostrare", () => {
     expect(calls).toHaveBeenCalledTimes(1);
   });
   it("«Mostra tutto» per pagina tocca solo quella pagina; in generale svuota tutto", async () => {
-    const { mod, saved } = await fresh();
+    const { mod, saved } = await fresh(FULL);
     for (const c of ["partita.poisson", "squadra.tempi", "partita.h2h", "home.col.gg", "lega.minuti"]) mod.setHidden(c, true);
     mod.showAll("partita");
     expect(mod.getLayout().hidden).toEqual(["squadra.tempi", "home.col.gg", "lega.minuti"]);
@@ -97,7 +99,7 @@ describe("nascondere e mostrare", () => {
     expect(calls).toHaveBeenCalledTimes(1);
   });
   it("le sezioni nascoste di una pagina e di una scheda", async () => {
-    const { mod } = await fresh();
+    const { mod } = await fresh(FULL);
     mod.setHidden("partita.h2h", true);
     mod.setHidden("partita.poisson", true);
     mod.setHidden("lega.tempi", true);
@@ -108,11 +110,65 @@ describe("nascondere e mostrare", () => {
     expect(mod.hiddenIn("squadra")).toEqual([]);
   });
   it("una scelta fatta resta al riavvio", async () => {
-    const first = await fresh();
+    const first = await fresh(FULL);
     first.mod.setHidden("squadra.esatti", true);
     const raw = first.ls.getItem("ta.layout")!;
     const again = await fresh(raw);
     expect(again.mod.isHidden("squadra.esatti")).toBe(true);
+  });
+});
+
+describe("vista semplice (1.40)", () => {
+  it("si parte semplici: i riquadri di SIMPLE_OFF sono spenti, gli altri no", async () => {
+    const { mod } = await fresh();
+    for (const c of mod.SIMPLE_OFF) { expect(mod.sectionDef(c), c).not.toBeNull(); expect(mod.isHidden(c), c).toBe(true); }
+    for (const c of ["partita.sintesi", "partita.mercato", "partita.procontro", "partita.confronto", "home.col.ht", "home.mappa", "squadra.profilo"]) expect(mod.isHidden(c), c).toBe(false);
+    // ogni scheda ha almeno un riquadro acceso
+    for (const pg of mod.LAYOUT_PAGES) for (const [t] of pg.tabs ?? [["", ""]]) {
+      const l = mod.SECTIONS.filter((x) => x.page === pg.key && (!pg.tabs || x.tab === t));
+      if (l.length) expect(l.some((x) => !mod.isHidden(x.cid)), `${pg.key} ${t}`).toBe(true);
+    }
+  });
+  it("chi aveva già nascosto qualcosa lo ritrova nascosto, anche con tutti i numeri", async () => {
+    const { mod, saved } = await fresh({ hidden: ["partita.h2h", "partita.poisson"], t: 9 });
+    expect(mod.isHidden("partita.h2h")).toBe(true);
+    mod.setFull(true);
+    expect(mod.isHidden("partita.h2h")).toBe(true); expect(mod.isHidden("partita.poisson")).toBe(true);
+    expect(mod.isHidden("partita.risultati")).toBe(false);
+    expect(saved()).toMatchObject({ hidden: ["partita.h2h", "partita.poisson"], full: true });
+    mod.setFull(false);
+    expect(mod.isHidden("partita.risultati")).toBe(true);
+  });
+  it("un riquadro aperto da solo resta aperto al riavvio e si può richiudere", async () => {
+    const a = await fresh();
+    a.mod.setHidden("partita.poisson", false);
+    expect(a.saved()).toMatchObject({ hidden: [], shown: ["partita.poisson"], full: false });
+    const b = await fresh(a.ls.getItem("ta.layout")!);
+    expect(b.mod.isHidden("partita.poisson")).toBe(false); expect(b.mod.isHidden("partita.risultati")).toBe(true);
+    b.mod.setHidden("partita.poisson", true);
+    // torna spento, non "nascosto a mano": con tutti i numeri si vede
+    expect(b.saved()).toMatchObject({ hidden: [], shown: [] });
+    b.mod.setFull(true);
+    expect(b.mod.isHidden("partita.poisson")).toBe(false);
+  });
+  it("aprire un riquadro nascosto a mano quando c'era la vista completa lo mostra davvero", async () => {
+    const { mod } = await fresh({ hidden: ["partita.poisson"], full: false, t: 3 });
+    mod.setHidden("partita.poisson", false);
+    expect(mod.isHidden("partita.poisson")).toBe(false);
+    mod.setFull(true);
+    expect(mod.isHidden("partita.poisson")).toBe(false);
+  });
+  it("mineIn e extraIn dividono le sezioni; «Mostra tutto» per pagina apre solo quella", async () => {
+    const { mod } = await fresh();
+    mod.setHidden("partita.h2h", true);
+    expect(mod.mineIn("partita", "forma").map((x) => x.cid)).toEqual(["partita.h2h"]);
+    expect(mod.extraIn("partita", "forma").map((x) => x.cid)).toEqual(["partita.precedenti", "partita.posizione", "partita.categoria", "partita.classifica"]);
+    expect(mod.hasExtra("partita", "sintesi")).toBe(true); expect(mod.hasExtra("home")).toBe(false);
+    mod.showAll("partita");
+    expect(mod.hiddenIn("partita")).toEqual([]);
+    expect(mod.isHidden("squadra.stagioni")).toBe(true); expect(mod.getLayout().full).toBe(false);
+    mod.showAll();
+    expect(mod.hiddenIn("squadra")).toEqual([]); expect(mod.getLayout().full).toBe(true);
   });
 });
 

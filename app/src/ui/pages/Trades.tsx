@@ -1,12 +1,12 @@
-// Registro trade: riservato a chi ha fatto l'accesso (dati nel proprio account Supabase).
+// Trade: Operazioni (registro) e Andamento (totali, calendario, disciplina, obiettivi). Riservato a chi ha fatto l'accesso.
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { dateShort, dayToIso, todayDay } from "../../data/dates";
 import { tradePL } from "../../data/personal";
 import { getStore, leagueName, teamName } from "../../data/store";
 import {
   DEFAULT_SETTINGS, MARKETS, NO_FILTER, NO_STRATEGY, PERIODS, activeFilters, archiveClosing, clv, deleteTrade, enrich, filterTrades, loadTrades,
-  RES_LABEL, currentBalance, fullOutcomes, marketLabel, marketOf, maxDrawdown, risk, saveSettings, saveTrade, strategyOf, suggestedResult, summarize, tradesCsv,
-  TradeConflict, type Trade, type TradeFilter, type TradeSettings, netError,
+  RES_LABEL, currentBalance, fullOutcomes, marketLabel, marketOf, maxDrawdown, risk, saveGoals, saveSettings, saveTrade, strategyOf, suggestedResult, summarize, tradesCsv,
+  TradeConflict, type Goals, type Trade, type TradeFilter, type TradeSettings, netError,
 } from "../../data/trades";
 import { cleanPlan, exitPL, hasPlan, planClosed, planLine, planProblem, planToAnswer } from "../../data/plan";
 import { played } from "../../data/types";
@@ -15,10 +15,11 @@ import { brake, todayStatus } from "../../data/control";
 import { IcoEdit, IcoTrash } from "../components/icons";
 import { TeamBadge } from "../components/badge";
 import { Legend, PALETTE, useChartWidth } from "../components/charts";
-import { Card, DecimalInput, Pager, Seg, fmtOdd, parseDecimal, usePaged, usePref } from "../components/common";
+import { Card, DecimalInput, Pager, Seg, Tabs, fmtOdd, parseDecimal, usePaged, usePref } from "../components/common";
 import { BalanceForm } from "../components/BalanceForm";
+import { ControlRoom } from "../sections/ControlRoom";
 import { Login, useOnReturn, useSession } from "../components/session";
-import { href, useRoute } from "../router";
+import { go, href, useRoute } from "../router";
 import { getTrades, publishTrades } from "../../assistant/prefs";
 
 /** Percentuale con la virgola (0.123 → "12,3%"). */
@@ -26,13 +27,17 @@ const pc = (v: number) => `${v < 0 ? "−" : ""}${Math.abs(v * 100).toFixed(1).r
 export const eur = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(2).replace(".", ",")} €`;
 const RES = RES_LABEL;
 
+const TABS: [string, string][] = [["", "Operazioni"], ["andamento", "Andamento"]];
 export function TradesPage() {
-  const session = useSession();
+  const session = useSession(), route = useRoute();
+  // #/personale era l'Area personale: ora porta all'Andamento
+  const tab = route.path[0] === "personale" || route.q.get("tab") === "andamento" ? "andamento" : "";
   return (
     <>
-      <div class="page-head"><h1>Registro trade</h1><span class="sub">Le tue operazioni, salvate nel tuo account.</span></div>
+      <div class="page-head"><h1>Trade</h1></div>
+      <Tabs tabs={TABS} active={tab} link={(k) => href(["registro"], { tab: k })} />
       {session === undefined ? <Card><p class="empty">Controllo dell'accesso…</p></Card>
-        : session === null ? <Login title="Accedi per aprire il registro trade" /> : <Register />}
+        : session === null ? <Login title="Accedi per vedere i tuoi trade" /> : <Register trend={tab === "andamento"} />}
     </>
   );
 }
@@ -40,9 +45,10 @@ export function TradesPage() {
 type Curve = "tot" | "strat";
 const uniq = (xs: string[]) => [...new Set(xs.filter(Boolean))].sort((a, b) => a.localeCompare(b, "it"));
 
-function Register() {
+function Register({ trend }: { trend: boolean }) {
   const [trades, setTrades] = useState<Trade[] | null>(null);
   const [set, setSet] = useState<TradeSettings>(DEFAULT_SETTINGS);
+  const [goals, setGoals] = useState<Goals>({});
   const [err, setErr] = useState("");
   const [edit, setEditTrade] = useState<Trade | null>(null);
   const [opened, setOpened] = useState(0); // ogni apertura è un modulo nuovo: non deve restare il trade di prima
@@ -51,16 +57,17 @@ function Register() {
   // filtri ricordati su questo dispositivo (anche dopo la chiusura dell'app)
   const [saved, setSaved] = usePref<Partial<TradeFilter>>("trades.filters", {});
   const [curve, setCurve] = usePref<Curve>("trades.curve", "tot");
-  const [fOpen, setFOpen] = usePref<boolean>("trades.filtersOpen", typeof innerWidth === "number" ? innerWidth > 700 : true);
+  const [fOpen, setFOpen] = useState(false);
   const f: TradeFilter = { ...NO_FILTER, ...saved };
   const setF = (p: Partial<TradeFilter>) => setSaved({ ...f, ...p });
   const store = getStore();
 
-  const reload = () => loadTrades().then((r) => { setTrades(r.trades.map(enrich)); setSet(r.settings); }).catch((e) => setErr((e as Error).message));
+  const read = () => loadTrades().then((r) => { setTrades(r.trades.map(enrich)); setSet(r.settings); setGoals(r.goals); });
+  const reload = () => read().catch((e) => setErr((e as Error).message));
   useEffect(() => { reload(); }, []);
   // Fulvio legge la giornata da qui, senza altre richieste al server
   useEffect(() => { if (trades) publishTrades(trades, set); }, [trades, set]);
-  // link da altre pagine (es. control room): #/registro?giorno=2026-11-28 oppure ?lg=…&st=…&mk=…
+  // link da altre pagine (es. il calendario): #/registro?giorno=2026-11-28 oppure ?lg=…&st=…&mk=…
   const route = useRoute(), qs = route.q.toString();
   useEffect(() => {
     const g = route.q.get("giorno"), p: Partial<TradeFilter> = {};
@@ -80,7 +87,7 @@ function Register() {
   const quick = async (before: Trade, p: Partial<Trade>) => { const now = await persist({ ...before, kept: null, ...p }); if (now) setUndo({ now, before }); };
   const goBack = () => { if (!undo) return; const { now, before } = undo; setUndo(null); persist({ ...now, res: before.res, cl: before.cl ?? null, exitpl: before.exitpl ?? null, kept: before.kept ?? null }); };
   // tornando sull'app si rileggono i trade registrati da un altro dispositivo (non mentre si scrive)
-  useOnReturn(() => { if (!edit) loadTrades().then((r) => { setTrades(r.trades.map(enrich)); setSet(r.settings); }).catch(() => {}); });
+  useOnReturn(() => { if (!edit) read().catch(() => {}); });
   const remove = async (t: Trade) => {
     if (!confirm(`Eliminare il trade ${t.m} · ${t.mk}?`)) return;
     try { await deleteTrade(t.id); setTrades((l) => (l ?? []).filter((x) => x.id !== t.id)); } catch (e) { setErr((e as Error).message); }
@@ -99,11 +106,12 @@ function Register() {
   const toAnswer = all.filter(planToAnswer);
   const toClose = all.filter((t) => tradePL(t) === null && suggestedResult(t));
   const opts = { lg: uniq(all.map((t) => t.lg)), st: uniq(all.map(strategyOf)), mk: uniq(all.map(marketOf)) };
-  const [size, setSize] = usePref<number>("trades.pageSize", 20);
+  const [size, setSize] = usePref<number>("trades.pageSize", typeof innerWidth === "number" && innerWidth <= 700 ? 5 : 20);
   const pg = usePaged(shown, size, JSON.stringify(f));
   const jump = (id: string) => setTimeout(() => document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
-  const openFilters = () => { setFOpen(true); jump("trade-filters"); };
-  const pick = (p: Partial<TradeFilter>) => { setF(p); jump("trade-list"); };
+  const openFilters = () => { setFOpen(!fOpen); if (!fOpen) jump("trade-filters"); };
+  // da una riga delle tabelle ai suoi trade, nell'altra scheda
+  const pick = (p: Partial<TradeFilter>) => { setF({ stato: "all", ...p }); go(["registro"]); jump("trade-list"); };
   const iso = (d: string) => d.split("-").reverse().join("/");
   const chips: [string, string, Partial<TradeFilter>][] = [];
   if (f.per !== "all") chips.push(["per", f.per === "custom" ? (f.from && f.from === f.to ? `Giorno ${iso(f.from)}` : `${f.from ? `Dal ${iso(f.from)}` : ""}${f.to ? ` al ${iso(f.to)}` : ""}` || "Date a scelta") : PERIODS.find(([v]) => v === f.per)![1], { per: "all", from: "", to: "" }]);
@@ -134,14 +142,61 @@ function Register() {
   const capNow = currentBalance(all, set);
   const QUICK: [TradeFilter["per"], string][] = [["all", "Tutto"], ["today", "Oggi"], ["yday", "Ieri"], ["7", "7 giorni"], ["30", "30 giorni"], ["month", "Mese"], ["year", "Anno"], ["custom", "Date…"]];
   const more = nf - (f.per !== "all" ? 1 : 0); // filtri attivi oltre al periodo
+  const filters = (
+    <Card id="trade-filters" title={trend ? "Periodo" : "Filtri"} right={nf > 0 ? <button class="btn" type="button" onClick={() => setSaved({ stato: f.stato })}>Azzera ({nf})</button> : undefined}>
+        <div class="period-chips" role="group" aria-label="Periodo">
+          {QUICK.map(([v, l]) => <button key={v} type="button" class={`chip${f.per === v ? " on" : ""}`} aria-pressed={f.per === v} onClick={() => setF({ per: v })}>{l}</button>)}
+        </div>
+        {f.per === "custom" && <div class="filters" style="margin-top:10px">
+          <label>Dal<input class="input" type="date" value={f.from} onInput={(e) => setF({ from: (e.target as HTMLInputElement).value })} /></label>
+          <label>Al<input class="input" type="date" value={f.to} onInput={(e) => setF({ to: (e.target as HTMLInputElement).value })} /></label>
+        </div>}
+        {(fOpen || !trend) && <div class="filters" style="margin-top:10px">
+          {sel("Campionato", "lg", "Tutti i campionati", opts.lg.map((x) => [x, x]))}
+          {sel("Strategia", "st", "Tutte le strategie", opts.st.map((x) => [x, x]))}
+          {sel("Mercato", "mk", "Tutti i mercati", opts.mk.map((x) => [x, x]))}
+          {sel("Esito", "res", "Tutti", Object.entries(RES).filter(([k]) => k !== "open"))}
+          {sel("Lato", "side", "Back e lay", [["back", "Solo back"], ["lay", "Solo lay"]])}
+          {sel("Tipo", "tipo", "Reali e simulati", [["real", "Solo reali"], ["sim", "Solo simulati"]])}
+          <label>Cerca<input class={`input${f.q ? " on" : ""}`} type="search" placeholder="Squadra, nota…" value={f.q} onInput={(e) => setF({ q: (e.target as HTMLInputElement).value })} /></label>
+        </div>}
+        {trend && <div class="row" style="margin-top:8px">
+          <button type="button" class="link-btn" aria-expanded={fOpen} onClick={() => setFOpen(!fOpen)}>{fOpen ? "Meno filtri ▴" : `Campionato, strategia, mercato e altri ▾${more > 0 ? ` (${more} attivi)` : ""}`}</button>
+        </div>}
+      </Card>
+  );
+  if (trend) return (
+    <>
+      {err && <div class="banner err">{err}</div>}
+      {filters}
+      <div class="tiles kpis-reg">
+        <div class="tile"><b class={sum.pl >= 0 ? "pos" : "neg"}>{eur(sum.pl)}</b><span>profitto netto{nf ? " (con i filtri)" : ""}{f.tipo === "sim" ? " · simulati" : ""}</span></div>
+        <div class="tile"><b>{sum.risk ? pc(sum.pl / sum.risk) : "—"}</b><span>rendimento sul rischio</span></div>
+        <div class="tile"><b>{sum.closed ? `${Math.round((sum.won / sum.closed) * 100)}%` : "—"}</b><span>trade vinti ({sum.won} su {sum.closed})</span></div>
+        <div class="tile"><b class={sum.clvAvg === null ? "" : sum.clvAvg >= 0 ? "pos" : "neg"}>{sum.clvAvg === null ? "—" : `${sum.clvAvg >= 0 ? "+" : ""}${pc(sum.clvAvg)}`}</b><span>CLV medio ({sum.clvN} trade)</span></div>
+        <div class="tile"><b class={dd > 0 ? "neg" : ""}>{dd > 0 ? eur(-dd) : "—"}</b><span>calo massimo dal punto più alto</span></div>
+      </div>
+      {f.tipo === "" && sim.n > 0 && <p class="muted" style="margin-top:-6px">Simulati (esclusi dai totali): {sim.n} trade, {eur(sim.pl)}.</p>}
+
+      <Card title="Profitto cumulato" right={<Seg<Curve> label="Curva" value={curve} onChange={setCurve} options={[["tot", "Totale"], ["strat", "Per strategia"]]} />}>
+        <PLChart list={tot} mode={curve} />
+      </Card>
+      {tot.length > 0 && <details class="more-sec">
+        <summary>Per strategia, mercato, campionato</summary>
+        <p class="section-hint">Tocca una riga per vedere solo quei trade.</p>
+        <Breakdown list={tot} f={f} onPick={pick} />
+      </details>}
+      {real.length
+        ? <ControlRoom list={real} set={set} goals={goals} onSettings={async (v) => { await saveSettings(v); setSet(v); }} onGoals={async (g) => { await saveGoals(g); setGoals(g); }} />
+        : <Card><p class="empty">Calendario e disciplina compaiono con i primi trade.</p></Card>}
+    </>
+  );
   return (
     <>
       {err && <div class="banner err">{err}</div>}
       <div class="reg-actions">
         <button class="btn primary" type="button" onClick={() => setEdit(newTrade(set, {}, capNow))}>＋ Nuovo trade</button>
         <button class="btn" type="button" aria-expanded={showSet} onClick={() => setShowSet(!showSet)}>Saldo e limiti</button>
-        <button class="btn" type="button" disabled={!shown.length} onClick={download} title="Scarica le operazioni visibili (con i filtri attivi)">Esporta CSV ({shown.length})</button>
-        <a class="btn" href="#/personale">Control room →</a>
       </div>
       <div class={`today-strip ${td.light}`} role="status">
         <i class="light-dot" aria-hidden="true" />
@@ -152,6 +207,7 @@ function Register() {
         <button type="button" class="link-btn" title="Cambia il saldo di partenza" onClick={() => setShowSet(true)}>Saldo {capNow.toFixed(2).replace(".", ",")} € · stake {((capNow * set.pct) / 100).toFixed(2).replace(".", ",")} € <IcoEdit size={15} /></button>
       </div>
       {td.lastLoss && td.light !== "stop" && <p class="pause"><b>Ultimo trade di oggi in perdita.</b> Pausa di 30 minuti. Poi: partendo da zero, faresti questo trade con questo stake?</p>}
+      {td.afterLossToday > 0 && <p class="muted">Oggi {td.afterLossToday === 1 ? "un trade è stato aperto" : `${td.afterLossToday} trade sono stati aperti`} subito dopo una perdita.</p>}
       {showSet && <BalanceForm value={set} onCancel={() => setShowSet(false)} onSave={async (v) => { await saveSettings(v); setSet(v); setShowSet(false); }} />}
       {edit && <TradeForm key={opened} value={edit} strategies={opts.st.filter((x) => x !== NO_STRATEGY)} onCancel={() => setEdit(null)} onSave={async (t) => { await store1(t); setEdit(null); }} />}
 
@@ -186,45 +242,13 @@ function Register() {
         </Card>
       )}
 
-      <Card id="trade-filters" title="Filtri" right={nf > 0 ? <button class="btn" type="button" onClick={() => setSaved({ stato: f.stato })}>Azzera ({nf})</button> : undefined}>
-        <div class="period-chips" role="group" aria-label="Periodo">
-          {QUICK.map(([v, l]) => <button key={v} type="button" class={`chip${f.per === v ? " on" : ""}`} aria-pressed={f.per === v} onClick={() => setF({ per: v })}>{l}</button>)}
-        </div>
-        {f.per === "custom" && <div class="filters" style="margin-top:10px">
-          <label>Dal<input class="input" type="date" value={f.from} onInput={(e) => setF({ from: (e.target as HTMLInputElement).value })} /></label>
-          <label>Al<input class="input" type="date" value={f.to} onInput={(e) => setF({ to: (e.target as HTMLInputElement).value })} /></label>
-        </div>}
-        {fOpen && <div class="filters" style="margin-top:10px">
-          {sel("Campionato", "lg", "Tutti i campionati", opts.lg.map((x) => [x, x]))}
-          {sel("Strategia", "st", "Tutte le strategie", opts.st.map((x) => [x, x]))}
-          {sel("Mercato", "mk", "Tutti i mercati", opts.mk.map((x) => [x, x]))}
-          {sel("Esito", "res", "Tutti", Object.entries(RES).filter(([k]) => k !== "open"))}
-          {sel("Lato", "side", "Back e lay", [["back", "Solo back"], ["lay", "Solo lay"]])}
-          {sel("Tipo", "tipo", "Reali e simulati", [["real", "Solo reali"], ["sim", "Solo simulati"]])}
-          <label>Cerca<input class={`input${f.q ? " on" : ""}`} type="search" placeholder="Squadra, nota…" value={f.q} onInput={(e) => setF({ q: (e.target as HTMLInputElement).value })} /></label>
-        </div>}
-        <div class="row" style="margin-top:8px">
-          <button type="button" class="link-btn" aria-expanded={fOpen} onClick={() => setFOpen(!fOpen)}>{fOpen ? "Meno filtri ▴" : `Campionato, strategia, mercato e altri ▾${more > 0 ? ` (${more} attivi)` : ""}`}</button>
-          <span class="spacer" />
-          <span class="note" style="margin:0">Valgono per numeri, elenco, grafico e tabelle; restano salvati su questo dispositivo.</span>
-        </div>
-      </Card>
-
-      <div class="tiles kpis-reg">
-        <div class="tile"><b class={sum.pl >= 0 ? "pos" : "neg"}>{eur(sum.pl)}</b><span>profitto netto{nf ? " (con i filtri)" : ""}{f.tipo === "sim" ? " · simulati" : ""}</span></div>
-        <div class="tile"><b>{sum.risk ? pc(sum.pl / sum.risk) : "—"}</b><span>rendimento sul rischio</span></div>
-        <div class="tile"><b>{sum.closed ? `${Math.round((sum.won / sum.closed) * 100)}%` : "—"}</b><span>trade vinti ({sum.won} su {sum.closed})</span></div>
-        <div class="tile"><b class={sum.clvAvg === null ? "" : sum.clvAvg >= 0 ? "pos" : "neg"}>{sum.clvAvg === null ? "—" : `${sum.clvAvg >= 0 ? "+" : ""}${pc(sum.clvAvg)}`}</b><span>CLV medio ({sum.clvN} trade)</span></div>
-        <div class="tile"><b class={dd > 0 ? "neg" : ""}>{dd > 0 ? eur(-dd) : "—"}</b><span>calo massimo dal punto più alto</span></div>
-      </div>
-      {f.tipo === "" && sim.n > 0 && <p class="muted" style="margin-top:-6px">Simulati (esclusi dai totali): {sim.n} trade, {eur(sim.pl)}.</p>}
-
+      {fOpen && filters}
       <Card id="trade-list" flush title={`Operazioni (${shown.length})`} right={<Seg<TradeFilter["stato"]> label="Stato" value={f.stato} onChange={(v) => setF({ stato: v })}
         options={[["open", `Aperti ${counts.open}`], ["closed", `Chiusi ${counts.closed}`], ["all", `Tutti ${counts.all}`]]} />}>
         <div class="fchips">
           {chips.map(([k, label, clear]) => <button key={k} type="button" class="chip on" onClick={() => setF(clear)} aria-label={`Togli il filtro ${label}`}>{label} <span aria-hidden="true">×</span></button>)}
           {chips.length > 1 && <button type="button" class="chip" onClick={() => setSaved({ stato: f.stato })}>Azzera</button>}
-          <button type="button" class="chip add" onClick={openFilters}>＋ Filtri</button>
+          <button type="button" class="chip add" aria-expanded={fOpen} onClick={openFilters}>{fOpen ? "Chiudi i filtri" : "＋ Filtri"}</button>
         </div>
         {shown.length ? <><div class="tw"><table class="t trades">
           <thead><tr><th class="l">Data</th><th class="l">Partita</th><th class="l">Mercato</th><th class="l">Lato</th><th>Quota</th><th>Stake</th><th>Chiusura</th><th>CLV</th><th class="l">Esito</th><th>P/L</th><th></th></tr></thead>
@@ -262,14 +286,7 @@ function Register() {
         : <p class="empty">{!all.length ? "Nessun trade: aggiungine uno con “Nuovo trade” o dall'analisi di una partita."
           : f.stato === "open" && counts.closed ? "Nessun trade aperto con questi filtri: guarda “Chiusi” o “Tutti”." : "Nessun trade con questi filtri."}</p>}
       </Card>
-
-      <Card title="Profitto cumulato" right={<Seg<Curve> label="Curva" value={curve} onChange={setCurve} options={[["tot", "Totale"], ["strat", "Per strategia"]]} />}>
-        <PLChart list={tot} mode={curve} />
-      </Card>
-      {tot.length > 0 && <>
-        <p class="section-hint">Tocca una riga per vedere solo quei trade nell'elenco.</p>
-        <Breakdown list={tot} f={f} onPick={pick} />
-      </>}
+      {shown.length > 0 && <p class="csv-row"><button class="link-btn" type="button" onClick={download} title="Scarica le operazioni visibili (con i filtri attivi)">Esporta CSV ({shown.length})</button></p>}
       {undo && <div class="hide-toast" role="status"><span><b>{undo.now.m}</b>: {(RES[undo.now.res] ?? undo.now.res).toLowerCase()}{tradePL(undo.now) !== null ? ` (${eur(tradePL(undo.now)!)})` : ""}</span><button type="button" class="btn" onClick={goBack}>Annulla</button></div>}
     </>
   );

@@ -4,7 +4,7 @@ import { currentSeasonOf, teamName } from "../../data/store";
 import { played, type Match } from "../../data/types";
 import { formTable, standings } from "../../stats/standings";
 import { avg, leagueAgg, leagueTeamAgg, pct, teamAgg, teamMatches, type Agg, type Venue } from "../../stats/team";
-import { Card, Form, Pager, PctTd, Seg, Tabs, TeamLink, fmtNum, fmtOdd, fmtPct, usePaged, useSort, useStore, usePref } from "../components/common";
+import { Card, Form, Pager, PctTd, Seg, SubTabs, Tabs, TeamLink, fmtNum, fmtOdd, fmtPct, usePaged, useSort, useStore, usePref } from "../components/common";
 import { href, type Route } from "../router";
 import { PALETTE } from "../components/charts";
 import { SeasonRankChart } from "../sections/RankCharts";
@@ -16,14 +16,21 @@ import { LeagueMoves } from "../sections/OddsMoves";
 import { leagueAll } from "../../stats/derived";
 import { leagueName } from "../../data/store";
 
-const TABS: [string, string][] = [["classifica", "Classifica"], ["andamento", "Classifica nel tempo"], ["gol", "Statistiche gol"], ["tempi", "Gol e tempi"], ["quote", "Movimenti quote"], ["forma", "Forma"], ["risultati", "Risultati"], ["calendario", "Calendario"]];
+/** Quattro schede (dalla 1.40); dentro, le parti di prima con gli stessi indirizzi. */
+const TABS: { key: string; label: string; parts: [string, string][] }[] = [
+  { key: "classifica", label: "Classifica", parts: [["classifica", "Classifica"], ["forma", "Forma"], ["andamento", "Nel tempo"]] },
+  { key: "gol", label: "Gol", parts: [["gol", "Per squadra"], ["tempi", "Per tempo"]] },
+  { key: "calendario", label: "Partite", parts: [["calendario", "Prossime"], ["risultati", "Risultati"]] },
+  { key: "quote", label: "Quote", parts: [["quote", "Quote"]] },
+];
 
 export function League({ route }: { route: Route }) {
   const s = useStore();
   const code = route.path[1];
   const lg = s.leagueByCode.get(code);
   const season = route.q.get("s") ?? currentSeasonOf(code);
-  const tab = route.q.get("tab") ?? "classifica";
+  const q = route.q.get("tab"), main = TABS.find((t) => t.parts.some(([k]) => k === q)) ?? TABS[0];
+  const tab = main.parts.some(([k]) => k === q) ? q! : main.key;
   const [fav, setFav] = usePref<string[]>("favLeagues", []);
   if (!lg) return <Card><p class="empty">Campionato non trovato.</p></Card>;
   const list = s.byLeagueSeason.get(`${code}|${season}`) ?? [];
@@ -49,7 +56,8 @@ export function League({ route }: { route: Route }) {
         <div class="tile"><b>{fmtPct(pct(g.btts, g.n))}</b><span>Entrambe segnano</span></div>
         <div class="tile"><b>{fmtPct(pct(g.ht05, g.htN))}</b><span>Over 0,5 primo tempo{g.htN < g.n ? ` (${g.htN} gare)` : ""}</span></div>
       </div>
-      <Tabs tabs={TABS} active={tab} link={(k) => href(["lega", code], { s: season, tab: k })} />
+      <Tabs tabs={TABS.map((t) => [t.key, t.label])} active={main.key} link={(k) => href(["lega", code], { s: season, tab: k })} fit />
+      {main.parts.length > 1 && <SubTabs label={main.label} tabs={main.parts} active={tab} link={(k) => href(["lega", code], { s: season, tab: k })} />}
       {tab === "classifica" && <div data-tour="standings"><Standings code={code} list={list} season={season} /></div>}
       {tab === "andamento" && <Trend code={code} list={list} season={season} />}
       {tab === "gol" && <div data-tour="leaguegoals"><LeagueDonuts list={list} /><GoalStats list={list} season={season} /></div>}

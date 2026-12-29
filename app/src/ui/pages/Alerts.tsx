@@ -10,6 +10,7 @@ import { matchById, teamName } from "../../data/store";
 import { PROB_LABEL, ruleMatches } from "../../../../supabase/functions/ta-alerts/rules";
 import { Card, Seg, useStore } from "../components/common";
 import { useSession } from "../components/session";
+import { StratHead } from "../sections/stratParts";
 import { href } from "../router";
 
 const SETTINGS = "#/impostazioni";
@@ -53,7 +54,7 @@ export function AlertsPage() {
 
   return (
     <>
-      <div class="page-head"><h1>Avvisi</h1><span class="sub">Le partite che rispettano le tue regole: prima del via e in diretta</span></div>
+      <StratHead active="avvisi" />
       <PreMatchCard rules={pre} live={rules} />
       <Card title="Adesso in diretta" right={<a class="btn" href={SETTINGS}>Imposta le strategie</a>}>
         {err && !file ? <p class="muted">Diretta non raggiungibile: riprovo tra un minuto.</p>

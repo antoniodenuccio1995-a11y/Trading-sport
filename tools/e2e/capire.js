@@ -8,6 +8,7 @@ const DATA = path.resolve('e2e/data'), FILE = 'file://' + path.resolve('e2e/Trad
   for (const [tag, opts] of [['desk', { viewport: { width: 1360, height: 900 } }], ['mob', { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } }]]) {
     // movimento ridotto: lo stadio si ridisegna solo quando cambia qualcosa (qui non c'è scheda grafica e l'animazione rallenta tutto)
     const ctx = await b.newContext({ ...opts, reducedMotion: 'reduce' });
+    await ctx.addInitScript(() => { if (!localStorage.getItem('ta.layout')) localStorage.setItem('ta.layout', '{"hidden":[],"full":true,"t":1}'); }); // tutti i numeri (la vista semplice si prova in semplice.js)
     await ctx.addInitScript(() => { localStorage.setItem('ta.theme', JSON.stringify(window.name || 'telecronaca')); localStorage.setItem('ta.fulvio.on', 'false'); });
     const page = await ctx.newPage(), o = out[tag] = {};
     const ok = (k, v) => { o[k] = v; if (!v) fails.push(`${tag}: ${k}`); };
@@ -28,7 +29,7 @@ const DATA = path.resolve('e2e/data'), FILE = 'file://' + path.resolve('e2e/Trad
     o.altezzaSchermi = await page.evaluate(() => +(document.documentElement.scrollHeight / innerHeight).toFixed(1));
     ok('sintesi corta', o.altezzaSchermi <= 2.6);
     await page.screenshot({ path: `e2e/shots/capire-${tag}-sintesi.png`, fullPage: true });
-    const quote = (await page.locator('.sy-row:has-text("1 X 2")').innerText()).split('Quote')[1].match(/\d+/g).slice(0, 3).map(Number); o.quote = quote;
+    const quote = (await page.locator('.sy-row:has-text("1 X 2")').innerText()).match(/\d+(?=%)/g).slice(0, 3).map(Number); o.quote = quote;
     await page.locator('.sy-row:has-text("intervallo")').click(); await page.waitForSelector('[data-cid="partita.live"]'); await page.waitForTimeout(500);
     ok('minuti larghezza', await wide());
     const pct = async (row) => Number((await page.locator(`.lv-t tr:has(td:text-is("${row}")) td:nth-child(2)`).innerText()).replace(/\D/g, ''));

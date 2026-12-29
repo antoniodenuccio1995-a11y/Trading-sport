@@ -1,8 +1,8 @@
-// Impostazioni, in tre schede: le tue strategie, "Cosa vedere" (sezioni e colonne da mostrare o nascondere) e le altre preferenze.
+// Impostazioni, in quattro schede: le tue strategie, "Cosa vedere" (vista semplice, sezioni e colonne), le altre preferenze e l'account.
 import { useState } from "preact/hooks";
 import { fulvioCmd, getPrefs, setFulvioOn } from "../../assistant/prefs";
 import { NAME } from "../../assistant/name";
-import { getLayout, hiddenIn, isHidden, LAYOUT_PAGES, SECTIONS, setHidden, showAll, useLayout, type SectionDef } from "../../data/layout";
+import { hiddenIn, isHidden, LAYOUT_PAGES, mineIn, SECTIONS, setFull, setHidden, showAll, useLayout, type SectionDef } from "../../data/layout";
 import { Card, DecimalInput, Tabs, useComm } from "../components/common";
 import { EyeOff } from "../components/layout";
 import { MyStudyStrategies } from "../sections/MyStudyStrategies";
@@ -10,24 +10,30 @@ import { href, useRoute } from "../router";
 import { GLOBE_STYLES, getGlobeStyle, setGlobeStyle } from "../sections/globePalettes";
 import { MyStrategies } from "../sections/MyStrategies";
 import { MyPreRules } from "../sections/MyPreRules";
+import { Account } from "../sections/Account";
 
-const TABS: [string, string][] = [["strategie", "Le tue strategie"], ["vedere", "Cosa vedere"], ["altro", "Altre"]];
+const TABS: [string, string][] = [["strategie", "Le tue strategie"], ["vedere", "Cosa vedere"], ["altro", "Altre"], ["account", "Account"]];
 
 export function SettingsPage() {
-  useLayout();
+  const { full, hidden } = useLayout();
   const route = useRoute();
   const q = route.q.get("tab");
   const tab = TABS.some(([k]) => k === q) ? q! : "strategie";
-  const total = getLayout().hidden.length;
+  const total = hidden.length;
   // aperte all'arrivo le pagine con qualcosa di nascosto; poi le apre e chiude solo chi usa l'app
   // (così riaccendendo l'ultima sezione l'elenco non si chiude sotto il dito)
-  const [openAtStart] = useState(() => new Set(LAYOUT_PAGES.filter((p) => hiddenIn(p.key).length).map((p) => p.key)));
+  const [openAtStart] = useState(() => new Set(LAYOUT_PAGES.filter((p) => mineIn(p.key).length).map((p) => p.key)));
   return (
     <>
-      <div class="page-head"><h1>Impostazioni</h1><span class="sub">Le tue strategie e cosa vedere nell'app</span></div>
-      <Tabs tabs={TABS} active={tab} link={(k) => href(["impostazioni"], { tab: k })} />
+      <div class="page-head"><h1>Impostazioni</h1></div>
+      <Tabs tabs={TABS} active={tab} link={(k) => href(["impostazioni"], { tab: k })} fit />
       {tab === "strategie" && <><MyStudyStrategies /><MyPreRules /><MyStrategies /></>}
-      {tab === "vedere" && <Card title="Cosa vedere" tour="vis" right={total ? <button type="button" class="btn" onClick={() => showAll()}>Mostra tutto ({total})</button> : undefined}>
+      {tab === "account" && <Account />}
+      {tab === "vedere" && <Card title="Cosa vedere" tour="vis" right={full && total ? <button type="button" class="btn" onClick={() => showAll()}>Mostra tutto ({total})</button> : undefined}>
+        <button type="button" role="switch" aria-checked={full} class={`vis-row vis-full${full ? "" : " off"}`} onClick={() => setFull(!full)}>
+          <span>Tutti i numeri<small class="muted">Spento: vista semplice, solo i riquadri principali. Gli altri si aprono in fondo a ogni pagina.</small></span>
+          <em class={`vis-sw${full ? " on" : ""}`} aria-hidden="true" />
+        </button>
         <p class="muted vis-intro">Spegni le sezioni che non ti servono: i calcoli non cambiano. Puoi farlo anche sul posto
           con <span class="vis-eye" aria-label="occhio barrato"><EyeOff size={15} /></span>; in fondo a ogni pagina ritrovi quelle nascoste.</p>
         {LAYOUT_PAGES.map((pg) => {
@@ -37,7 +43,7 @@ export function SettingsPage() {
             <details key={pg.key} class="vis-page" open={openAtStart.has(pg.key)}>
               <summary>
                 <span>{pg.label}</span>
-                <span class="muted vis-count">{off.length ? `${off.length} nascost${off.length === 1 ? "a" : "e"} su ${all.length}` : `${all.length} sezioni, tutte visibili`}</span>
+                <span class="muted vis-count">{off.length ? `${all.length - off.length} accese su ${all.length}` : `${all.length} sezioni, tutte accese`}</span>
               </summary>
               {tabs.map(([tab, tabLabel]) => {
                 const list = all.filter((s) => !pg.tabs || s.tab === tab);
@@ -49,7 +55,7 @@ export function SettingsPage() {
                   </div>
                 );
               })}
-              {off.length > 0 && <div class="vis-actions"><button type="button" class="btn" onClick={() => showAll(pg.key)}>Mostra tutto in questa pagina</button></div>}
+              {off.length > 0 && <div class="vis-actions"><button type="button" class="btn" onClick={() => showAll(pg.key)}>Accendi tutto in questa pagina</button></div>}
             </details>
           );
         })}
@@ -76,7 +82,7 @@ function VisRow({ s }: { s: SectionDef }) {
   return (
     <button type="button" role="switch" aria-checked={on} class={`vis-row${on ? "" : " off"}`} data-cid={s.cid} onClick={() => setHidden(s.cid, on)}>
       <span>{s.label}</span>
-      <small class="muted">{on ? "Visibile" : "Nascosta"}</small>
+      <small class="muted">{on ? "Accesa" : "Spenta"}</small>
       <em class={`vis-sw${on ? " on" : ""}`} aria-hidden="true" />
     </button>
   );

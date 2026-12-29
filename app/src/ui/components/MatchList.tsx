@@ -6,10 +6,10 @@ import { matchForecast } from "../../stats/derived";
 import { HI, estimates, level, levelClass } from "../../stats/highlights";
 import { preGoals } from "../../stats/implied";
 import { href } from "../router";
-import { fmtPct } from "./common";
+import { fmtPct, usePref } from "./common";
 import { Flag, TeamBadge } from "./badge";
 import { getStore } from "../../data/store";
-import { listColumns, useListColumns, type ListCols } from "../../data/layout";
+import { listColumns, useLayout, useListColumns, type ListCols } from "../../data/layout";
 import { inLiveWindow, liveClock, useLiveFile } from "../../data/live";
 
 const COL = { ht05: "ht", o25: "o25", gg: "gg" } as const;
@@ -62,7 +62,6 @@ export function MatchHead({ cols = ALL }: { cols?: ListCols }) {
   );
 }
 
-/** Partite raggruppate per campionato. */
 /** Partite in corso, tutte insieme in cima alla pagina Partite. */
 export function LiveGroup({ matches }: { matches: Match[] }) {
   const cols = useListColumns();
@@ -76,20 +75,38 @@ export function LiveGroup({ matches }: { matches: Match[] }) {
   );
 }
 
-export function MatchGroups({ matches, order }: { matches: Match[]; order: string[] }) {
+/** Partite per campionato, da aprire e chiudere (1.40). green: le partite con una percentuale tra le più alte. */
+export function MatchGroups({ matches, order, green }: { matches: Match[]; order: string[]; green: Set<number> }) {
   const groups = new Map<string, Match[]>();
   for (const m of matches) (groups.get(m.lg) ?? groups.set(m.lg, []).get(m.lg)!).push(m);
   const keys = [...groups.keys()].sort((a, b) => order.indexOf(a) - order.indexOf(b));
-  const cols = useListColumns();
+  const cols = useListColumns(), { full } = useLayout();
+  const [fav] = usePref<string[]>("favLeagues", []);
+  // aperti in partenza: i preferiti; senza preferiti il primo. Pochi campionati o "tutti i numeri": tutti. Poi vale la scelta di chi usa l'app
+  const [saved, setSaved] = usePref<Record<string, boolean>>("home.open", {});
+  const hasFav = keys.some((k) => fav.includes(k));
+  const isOpen = (lg: string) => saved[lg] ?? (full || keys.length <= 2 || (hasFav ? fav.includes(lg) : lg === keys[0]));
+  const every = keys.every(isOpen);
   return (
     <>
-      {keys.map((lg) => (
-        <section key={lg} class={`card flush mgroup${cols.desk ? " mcols" : ""}`} style={cols.desk ? `--mt:${cols.desk};--mtp:${cols.phone}` : undefined}>
-          <div class="card-h"><Flag country={getStore().leagueByCode.get(lg)?.country ?? ""} size={14} /><a href={href(["lega", lg])}>{leagueName(lg)}</a><span class="spacer" /><span class="muted" style="font-weight:400;font-size:12px">{groups.get(lg)!.length} {groups.get(lg)!.length === 1 ? "partita" : "partite"}</span></div>
-          <MatchHead cols={cols} />
-          {groups.get(lg)!.map((m) => <MatchRow key={m.id} m={m} cols={cols} />)}
-        </section>
-      ))}
+      {keys.length > 2 && <div class="mg-all"><button type="button" class="link-btn" onClick={() => setSaved({ ...saved, ...Object.fromEntries(keys.map((k) => [k, !every])) })}>{every ? "Chiudi tutti" : "Apri tutti"}</button></div>}
+      {keys.map((lg) => {
+        const list = groups.get(lg)!, on = isOpen(lg), n = list.filter((m) => green.has(m.id)).length;
+        return (
+          <section key={lg} class={`card flush mgroup${on ? "" : " shut"}${cols.desk ? " mcols" : ""}`} style={cols.desk ? `--mt:${cols.desk};--mtp:${cols.phone}` : undefined}>
+            <button type="button" class="card-h mg-h" aria-expanded={on} data-lg={lg} onClick={() => setSaved({ ...saved, [lg]: !on })}>
+              <Flag country={getStore().leagueByCode.get(lg)?.country ?? ""} size={14} /><span class="mg-l">{leagueName(lg)}</span><span class="spacer" />
+              {n > 0 && !on && <span class="mg-w h5">{n} da seguire</span>}
+              <span class="mg-n">{list.length} {list.length === 1 ? "partita" : "partite"}</span><span class="mg-c" aria-hidden="true">{on ? "▾" : "▸"}</span>
+            </button>
+            {on && <>
+              <MatchHead cols={cols} />
+              {list.map((m) => <MatchRow key={m.id} m={m} cols={cols} />)}
+              <a class="mg-more" href={href(["lega", lg])}>Classifica e gol di {leagueName(lg)} ›</a>
+            </>}
+          </section>
+        );
+      })}
     </>
   );
 }

@@ -3,7 +3,7 @@ import { preGoals } from "../stats/implied";
 import { localQuotes } from "../data/personal";
 import { dayLong, dayToIso, isoToDay, relativeDay, todayDay } from "../data/dates";
 import { currentSeasonOf, getStore, leagueName, teamName } from "../data/store";
-import { MATCH_TABS, matchTab } from "../data/matchTabs";
+import { MATCH_PARTS, matchTab } from "../data/matchTabs";
 import { played } from "../data/types";
 import { suggestedResult } from "../data/trades";
 import { tradePL } from "../data/personal";
@@ -31,7 +31,7 @@ export interface View {
   notes: () => Note[];
 }
 
-const TAB_NAMES = Object.fromEntries(MATCH_TABS) as Record<string, string>;
+const TAB_NAMES = Object.fromEntries(MATCH_PARTS) as Record<string, string>;
 const LEAGUE_TABS: Record<string, string> = { classifica: "Classifica", andamento: "Classifica nel tempo", gol: "Statistiche gol", tempi: "Gol e tempi", quote: "Movimenti quote", forma: "Forma", risultati: "Risultati", calendario: "Calendario" };
 
 let mlCache: { matches: unknown; v: Set<string> } | null = null;
@@ -88,10 +88,10 @@ export function viewOf(route: Route): View {
   }
   if (page === "registro" || page === "personale") {
     return {
-      ...base, key: page, label: page === "registro" ? "Registro trade" : "Area personale", outfit: "coach", talkOutfit: "coach",
+      ...base, key: page, label: page === "registro" ? "Trade" : "Andamento", outfit: "coach", talkOutfit: "coach",
       notes: () => {
         const tr = getTrades();
-        if (!tr) return [{ tone: "info", text: "Fai l'accesso e apri il registro: ti dico com'è messa la giornata." }];
+        if (!tr) return [{ tone: "info", text: "Fai l'accesso e apri Trade: ti dico com'è messa la giornata." }];
         return disciplineNotes(tr.list, tr.settings, dayToIso(todayDay()), toCloseCount(tr.list), timeOf).notes;
       },
     };
