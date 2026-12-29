@@ -29,6 +29,7 @@ export const SECTIONS: SectionDef[] = [
   d("home", undefined, "home.mappa", "Campionati nel mondo (globo)"),
 
   d("partita", "sintesi", "partita.sintesi", "In breve"),
+  d("partita", "sintesi", "partita.procontro", "Pro e contro della strategia scelta"),
   d("partita", "sintesi", "partita.punti", "Punti chiave"),
   d("partita", "mercati", "partita.poisson", "Probabilità stimate"),
   d("partita", "mercati", "partita.risultati", "Mappa dei risultati esatti"),

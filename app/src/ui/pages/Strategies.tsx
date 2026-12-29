@@ -95,7 +95,7 @@ export function StrategiesPage() {
   return (
     <>
       <div class="page-head"><h1>Strategie</h1></div>
-      <p class="lead-line">Come funziona ogni strategia e quanto ha reso nel passato.</p>
+      <p class="lead-line">Come funziona ogni strategia e quanto ha reso nel passato. Pro e contro di una partita: nella sua pagina, scheda Sintesi.</p>
 
       <Card title="Filtri">
         <div class="filters">
