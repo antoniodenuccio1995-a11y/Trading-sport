@@ -4,7 +4,7 @@ import { leagueName } from "../../data/store";
 import { runStrategy, STRATS, type FavBand, type Filters, type Rule, type StratDef, type StratId } from "../../stats/strategies";
 import { Card, DecimalInput, Seg, useComm, usePref, useStore } from "../components/common";
 import { builtinRule, openDraft } from "../sections/MyStudyStrategies";
-import { DEFAULT, LiveNumbers, PreNumbers, TrustChip } from "../sections/stratParts";
+import { DEFAULT, LiveNumbers, PreNumbers, StratHead, TrustChip } from "../sections/stratParts";
 
 interface Explain { what: string; win: string; lose: string; trade: string; watch: string }
 
@@ -73,7 +73,7 @@ const GLOSSARY: [string, string][] = [
   ["ROI (rendimento)", "Quanto guadagni o perdi in media per ogni euro rischiato. −5% vuol dire 5 centesimi persi ogni euro, ripetendo la giocata."],
   ["Edge", "Il vantaggio sulla quota: probabilità vera contro quella che la quota dice. Con il 55% vero e quota 2,00 (che dice 50%), l'edge è +10%."],
   ["Hedge", "Copertura: chiudere o coprire una posizione per bloccare un profitto o fermare una perdita."],
-  ["Quota di pareggio", "La quota alla quale la giocata, ripetuta, non guadagna e non perde. Nel back serve una quota più alta; nel lay più bassa."],
+  ["In pari a quota", "La quota alla quale la giocata, ripetuta, non guadagna e non perde. Nel back serve una quota più alta; nel lay più bassa."],
   ["Pattern", "Una situazione che si ripete (es. \"parità al 65'\" o \"favorita netta in casa\") di cui si misura cosa è successo nel passato."],
   ["Commissione", "La parte delle vincite che trattiene l'exchange. I bookmaker non la chiedono, ma il loro margine è già dentro la quota."],
 ];
@@ -94,7 +94,7 @@ export function StrategiesPage() {
   const leagues = s.leagues.filter((l) => s.matches.some((m) => m.lg === l.code));
   return (
     <>
-      <div class="page-head"><h1>Strategie</h1></div>
+      <StratHead active="strategie" />
       <p class="lead-line">Come funziona ogni strategia e quanto ha reso nel passato. Pro e contro di una partita: nella sua pagina, scheda Strategie.</p>
 
       <Card title="Filtri">

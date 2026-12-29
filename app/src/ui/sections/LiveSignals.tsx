@@ -145,7 +145,7 @@ function Entry({ m, g, p, sit, H, A, now, minute }: { m: Match; g: PreGoals; p: 
         </div>}
         {q && q > 1 && !form && <button type="button" class="btn lv-open" disabled={msg === "busy"} onClick={start}>Sei entrato? Apri il trade</button>}
       </>}
-      {msg === "login" && <div class="banner" role="status">Per registrare un trade fai l'accesso dall'<a href="#/personale"><b>Area personale</b></a>.</div>}
+      {msg === "login" && <div class="banner" role="status">Per registrare un trade fai l'accesso in <a href="#/registro"><b>Trade</b></a>.</div>}
       {msg === "ok" && <div class="banner" role="status">Trade registrato: lo trovi qui sopra, in "Uscire adesso?".</div>}
       {form && <TradeForm key={form.t.id} isNew value={form.t} strategies={form.strategies} onCancel={() => setForm(null)} onSave={async (t) => { await save(t); setForm(null); setMsg("ok"); }} />}
       <AllMarkets p={p} g={g} sit={sit} c={c} pick={(k) => setMk(k)} H={H} A={A} />

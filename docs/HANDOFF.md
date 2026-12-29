@@ -1,6 +1,6 @@
 # Passaggio di consegne · Trading Analytics
 
-Aggiornato al 29 dicembre 2026, versione **1.39**. Da leggere all'inizio di una nuova sessione, insieme a [`CLAUDE.md`](../CLAUDE.md).
+Aggiornato al 29 dicembre 2026, versione **1.40**. Da leggere all'inizio di una nuova sessione, insieme a [`CLAUDE.md`](../CLAUDE.md).
 
 ## Come ripartire (messaggio da incollare in una nuova sessione)
 
@@ -19,10 +19,11 @@ Aggiornato al 29 dicembre 2026, versione **1.39**. Da leggere all'inizio di una 
 - **Statistiche:** tabelle in gruppi (Over fino a 6,5) e vista a barre casa contro ospite con la media del campionato, scala degli Over, segnali (forma relativa, SoTR, PDO, serie in corso); pagine squadra e campionato.
 - **Tutti i mercati** (pagina partita): circa 150 giocate da bookmaker in quattro gruppi (principali, gol, risultato, tempi con Parziale/Finale) con probabilità del modello e quota equa; solo puntate a favore.
 - **Schedina come sui bookmaker:** una riga per partita, più giocate sulla stessa partita = combo con una sola quota (scritta da chi gioca), giocate incompatibili rifiutate, massimo 30 partite e vincita fermata a 50.000 €; probabilità che entri tutta, quota equa contro offerta, valore e statistiche di stagione per riga, punto debole, margini; 18+ e Telefono Verde. Solo nel browser.
-- **Registro trade** (solo con accesso): a pagine, filtri, tabelle cliccabili, chiusura parziale, CLV, grafico, esportazione CSV, saldo di partenza con data.
-- **Area personale → control room:** oggi (semaforo del limite), **obiettivi** (risultato, protezione, qualità, disciplina), andamento giornaliero, disciplina (revenge trade misurato), settimana/mese/anno, saldo.
+- **Trade → Operazioni** (ex Registro, solo con accesso): a pagine, filtri, tabelle cliccabili, chiusura parziale, CLV, grafico, esportazione CSV, saldo di partenza con data.
+- **Trade → Andamento** (ex Area personale, 1.40): calendario, disciplina (revenge trade misurato), **obiettivi** (risultato, protezione, qualità, disciplina), saldo, giorno per giorno, settimana/mese/anno.
+- **Vista semplice** (1.40): ogni pagina parte con i riquadri principali; gli altri stanno in fondo, in "Altri numeri", e "Vedi tutti i numeri" li accende ovunque (`data/layout.ts`, `SIMPLE_OFF`). Un riquadro nuovo va deciso: in partenza acceso o spento.
 - **Grafica "Telecronaca"** (1.13, tema predefinito): notte blu, un solo accento giallo, etichette inclinate, pannelli piatti, campo disegnato a linee sullo sfondo, icone a linea; gli altri temi restano sceglibili.
-- **Area creatore** (1.15): voce di menu visibile solo al proprietario dopo l'accesso (tabella `ta_admins`, funzione `ta_is_admin`). Numeri del mese, pareggio, cose da fare (pagamenti da recuperare, prove in scadenza), andamento, conti con tasse stimate, pacchetti, canali, clienti. Oggi con **dati di prova**; il passo dopo è collegare i pagamenti veri (Stripe) in tabelle `ta_*`.
+- **Area creatore** (1.15): collegamento in Impostazioni → Account, visibile solo al proprietario dopo l'accesso (tabella `ta_admins`, funzione `ta_is_admin`). Numeri del mese, pareggio, cose da fare (pagamenti da recuperare, prove in scadenza), andamento, conti con tasse stimate, pacchetti, canali, clienti. Oggi con **dati di prova**; il passo dopo è collegare i pagamenti veri (Stripe) in tabelle `ta_*`.
 - **Personalizza** (1.13): ogni sezione si nasconde dal suo occhio; pagina **Impostazioni → Cosa vedere** per rimetterle; riga in fondo alla pagina con le sezioni nascoste.
 - **App:** installabile (Android, iPhone, PC), funziona offline, si aggiorna da sola e avvisa delle nuove versioni; dati aggiornati alle 00:30, 06:30 e 17:30 UTC più il pulsante "Aggiorna".
 
@@ -61,11 +62,13 @@ Aggiornato al 29 dicembre 2026, versione **1.39**. Da leggere all'inizio di una 
 | 1.37 | Avvisi "Prima del via" (`stats/prematch.ts`): regole pre-partita con massimo al giorno e controllo sul passato salvato con la regola; strategie in diretta collegabili a una lista (`AlertRule.pre`, riga `xg` con `p`); `forecastFrom` + `preIndex` (stessa stima, 15 volte più veloce); `ta-alerts` v4 |
 | 1.38 | Stima dalle quote di prima del via (`stats/implied.ts`), percentuali alte e basse (`stats/highlights.ts`), colore rispetto alla media (`tone`), uscita prima dell'entrata con apertura e chiusura del trade dalla diretta (`sections/LiveTrades.tsx`), freno (`brake`), commissione unica (`data/commission.ts`), storico della diretta (`ta_live_log`, cron `ta-live-log`) |
 | 1.39 | Pro e contro per strategia (`stats/factors.ts`, `sections/ProCons.tsx`): statistiche provate su 26.678 partite, quota in pari e quando entrare sullo 0-0 |
+| 1.40 | Vista semplice (`data/layout.ts`, `components/layout.tsx`), partita a 5 schede (`data/matchTabs.ts`), Sintesi con quota in pari e quota scritta (`stats/verdict.ts`), Trade unico, menu a 5 voci, Account in Impostazioni (`sections/Account.tsx`), campionato a 4 schede |
 | 1.23 | Stadio 3D nella scheda Minuto per minuto al posto dell'onda: le torri sul campo sono le probabilità (esito, prossimo gol, risultati), con squadre che giocano, pubblico e tabellone; tabella "entro quando arriva il gol" provata su circa 11.800 partite. Piano di uscita dal trade: obiettivo, stop e minuto massimo con gli euro accanto, domanda "Hai seguito il piano?" a trade chiuso e confronto dei rendimenti nella control room. Etichette più leggibili nei temi chiari |
 
 ## Decisioni già prese dal proprietario
 - **Verde = percentuale buona** (29 dicembre 2026): vuole vedere a colpo d'occhio, su tutte le statistiche, se un numero è alto o basso; e per ogni strategia (esempio: lay the draw) le statistiche che c'entrano, divise in pro e contro. La prima parte è nella 1.38, la seconda nella 1.39 ("Pro e contro", scheda Strategie della partita, con una riga nella Sintesi). Il 1° tempo era solo un esempio: vale per tutte le statistiche. Un verde va acceso solo se la prova sull'archivio lo giustifica.
-- **Stadio 3D** (dicembre 2026): approvato al posto dell'onda, che non gli diceva nulla. Sta **solo** nella scheda Minuto per minuto: quote, schedina e registro restano semplici. Non è ancora stato provato su un telefono vero: chiedere com'è andata.
+- **Vista semplice** (29 dicembre 2026): ha chiesto un'app con meno passaggi e meno numeri nella prima schermata, senza perdere statistiche. Verde solo su percentuali alte: mai su una quota "migliore della stima". Il parere automatico di Rigio all'apertura delle schede resta, perché l'ha chiesto lui.
+- **Stadio 3D** (dicembre 2026): approvato al posto dell'onda, che non gli diceva nulla. Sta **solo** nella scheda Stadio (minuto per minuto): quote, schedina e registro restano semplici. Non è ancora stato provato su un telefono vero: chiedere com'è andata.
 - **Come parla l'app** (dicembre 2026): sportivo o professionale, pochi commenti, prima il numero ("La probabilità dell'Over 2,5 è del 58%"), niente frasi come "entra tutta", linguaggio anche per i più giovani. Regole e parole in [`docs/TONO.md`](TONO.md): ogni testo nuovo le segue.
 - **Quote della schedina:** contano quelle inserite da chi gioca; l'app non le riempie mai da sola.
 - Il registro trade resta accessibile solo con l'accesso (account Supabase).

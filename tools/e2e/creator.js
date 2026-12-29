@@ -29,7 +29,8 @@ const session = { access_token: jwt, token_type: 'bearer', expires_in: 3600, exp
     return route.fulfill({ status: 200, contentType: 'application/json', body: '[]', headers: H });
   });
   const overflow = () => page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
-  const navHas = () => page.locator('aside .nav a[href="#/creatore"]').count();
+  // dalla 1.40 il collegamento sta in Impostazioni → Account
+  const navHas = async () => { await page.evaluate(() => { location.hash = '#/impostazioni?tab=account'; }); await page.waitForSelector('a[href="#/dati"]'); await page.waitForTimeout(500); return page.locator('a[href="#/creatore"]').count(); };
 
   await page.goto(FILE + '#/?d=2026-11-08'); await page.waitForSelector('.mrow:not(.mhead)', { timeout: 20000 });
   t.menuBefore = await navHas();

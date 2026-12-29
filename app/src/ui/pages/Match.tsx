@@ -11,10 +11,11 @@ import { HI, estimates, level, levelClass, type HiKey } from "../../stats/highli
 import { standings } from "../../stats/standings";
 import { h2h, leagueTeamAgg, teamAgg, teamMatches } from "../../stats/team";
 import { h2hSummary } from "../../stats/h2h";
-import { Card, Form, Pager, Seg, Tabs, TeamLink, fmtOdd, fmtPct, usePaged, usePref, useStore } from "../components/common";
+import { Card, Form, Pager, Seg, SubTabs, Tabs, TeamLink, fmtOdd, fmtPct, usePaged, usePref, useStore } from "../components/common";
 import { CompareBars, CompareLegend, OverLadder, Signals } from "../sections/Compare";
 import { PeriodSeg, periodLabel, periodSeasons, type Period } from "../components/period";
-import { MATCH_TABS, matchTab } from "../../data/matchTabs";
+import { MATCH_TABS, TEAM_TABS, mainTab, matchTab } from "../../data/matchTabs";
+import { useLayout } from "../../data/layout";
 import { LiveMinute, MatchReaction } from "../sections/LiveMinute";
 import { LiveSignals } from "../sections/LiveSignals";
 import { NO_LIVE, inLiveWindow, liveClock, useLive } from "../../data/live";
@@ -79,17 +80,11 @@ function Analysis({ m, tab }: { m: M; tab: string }) {
           <div><TeamBadge id={m.a} size={64} /><div class="tn"><TeamLink id={m.a} season={m.s} badge={false} /></div><div class="muted">{posA ? `${posA.pos}° · ${posA.pts} pt` : ""} <Form list={posA?.form ?? []} /></div></div>
         </div>
         {done && <GoalTimeline m={m} />}
-        {fc && !on && (
-          <div class="bar3" style="margin-top:14px" role="img" aria-label={`Probabilità: 1 ${fmtPct(fc.home * 100)}, X ${fmtPct(fc.draw * 100)}, 2 ${fmtPct(fc.away * 100)}`}>
-            <div class="b1" style={`width:${fc.home * 100}%`}>1 · {fmtPct(fc.home * 100)}</div>
-            <div class="bx" style={`width:${fc.draw * 100}%`}>X · {fmtPct(fc.draw * 100)}</div>
-            <div class="b2" style={`width:${fc.away * 100}%`}>2 · {fmtPct(fc.away * 100)}</div>
-          </div>
-        )}
       </Card>
-      <Tabs tabs={tabs} active={tab} link={(k) => href(["partita", m.id], { tab: k })} />
+      <Tabs tabs={tabs} active={mainTab(tab)} link={(k) => href(["partita", m.id], { tab: k })} fit />
+      {mainTab(tab) === "squadre" && <SubTabs label="Squadre" tabs={TEAM_TABS} active={tab} link={(k) => href(["partita", m.id], { tab: k })} />}
       <SectionJump page="partita" tab={tab} />
-      {tab === "sintesi" && <><MatchSummary m={cur.m} fc={fc} g={g} />{!played(m) && <KeyPoints m={cur.m} fc={fc} />}</>}
+      {tab === "sintesi" && <><MatchSummary m={cur.m} fc={fc} g={g} q={cur.q} live={!!on} />{!played(m) && <KeyPoints m={cur.m} fc={fc} />}</>}
       {tab === "mercati" && <Markets m={m} fc={fc} g={g} />}
       {tab === "simili" && <><ProCons m={cur.m} g={g} odds={cur.odds} /><SimilarTab m={cur.m} odds={cur.odds} /></>}
       {tab === "minuti" && <>{on && <LiveSignals m={m} g={g} live={on} at={live.at} manual={!!live.man}>{live.man ? <ManualPanel m={m} man={live.man} /> : <ManualStart m={m} espn={live.espn} />}</LiveSignals>}{!done && !on && <p class="note lv-soon">{NO_LIVE.has(m.lg) ? inLiveWindow(m.ko) ? "La diretta automatica non c'è per questo campionato (ESPN non lo copre): puoi seguirla a mano qui sotto." : "La diretta automatica non c'è per questo campionato (ESPN non lo copre). Dal fischio d'inizio potrai seguirla a mano qui." : inLiveWindow(m.ko) ? "La diretta si accende qui al fischio d'inizio, con punteggio, minuto, \"Entrare adesso?\" e \"Uscire adesso?\"." : `In diretta: dal fischio d'inizio (ore ${kickoffTime(m.ko)}) qui compaiono punteggio, minuto, "Entrare adesso?" e "Uscire adesso?". Si aggiorna da sola ogni minuto.`}</p>}{!done && !on && inLiveWindow(m.ko) && <ManualStart m={m} espn={null} />}{g ? <LiveMinute key={m.id} m={m} g={g} live={on} /> : <Card><p class="empty">Pochi dati per una stima minuto per minuto.</p></Card>}<MatchReaction m={m} /></>}
@@ -167,6 +162,7 @@ function Stats({ m, all }: { m: M; all: M[] }) {
   const hS = teamAgg(teamMatches(cur, m.h, "home"), m.h), hH = teamAgg(teamMatches(hist, m.h, "home"), m.h);
   const aS = teamAgg(teamMatches(cur, m.a, "away"), m.a), aH = teamAgg(teamMatches(hist, m.a, "away"), m.a);
   const histSeasons = seasons.filter((x) => x < m.s);
+  const { full } = useLayout();
   const [view, setView] = usePref<"chart" | "table">("stats.view", "chart");
   const [basis, setBasis] = usePref<"venue" | "all">("stats.basis", "venue");
   const H = teamName(m.h), A = teamName(m.a), venue = basis === "venue";
@@ -181,7 +177,13 @@ function Stats({ m, all }: { m: M; all: M[] }) {
       {view === "chart" ? <>
         <Card title="Confronto tra le squadre" tour="compare" cid="partita.confronto" right={<Seg<"venue" | "all"> label="Partite" value={basis} onChange={setBasis} options={[["venue", "Casa / trasferta"], ["all", "Tutte"]]} />}>
           <CompareLegend home={`${H}${venue ? " in casa" : ""} · ${nPartite(home.n)}`} away={`${A}${venue ? " in trasferta" : ""} · ${nPartite(away.n)}`} />
-          <CompareBars home={home} away={away} refH={rH} refA={rA} />
+          {full ? <CompareBars home={home} away={away} refH={rH} refA={rA} /> : <>
+            <CompareBars home={home} away={away} refH={rH} refA={rA} skip={REST} />
+            <details class="pc-more">
+              <summary>Over, primo e secondo tempo, tiri</summary>
+              <CompareBars home={home} away={away} refH={rH} refA={rA} skip={["Risultati", "Gol"]} />
+            </details>
+          </>}
           <p class="note">Il lato più acceso è il migliore (per gol subiti, sconfitte e tiri contro vince il valore più basso). Tutti i numeri anche in «Tabella».</p>
         </Card>
         <Card title="Scala degli Over" tour="ladder" cid="partita.scala">
@@ -229,6 +231,9 @@ function Stats({ m, all }: { m: M; all: M[] }) {
     </>
   );
 }
+
+/** Gruppi del confronto che nella vista semplice si aprono con un tocco. */
+const REST = ["Scala degli Over", "Primo e secondo tempo", "Gioco"];
 
 function StandingsTab({ m, season }: { m: M; season: M[] }) {
   const table = standings(season, "all", m.d, teamName);

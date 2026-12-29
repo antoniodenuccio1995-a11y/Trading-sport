@@ -8,6 +8,7 @@ const ICON = fs.readFileSync(path.join(process.env.REPO || '/home/user/Trading-s
   fs.mkdirSync('e2e/shots', { recursive: true });
   for (const [tag, opts] of [['mob', { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } }], ['desk', { viewport: { width: 1360, height: 900 } }]]) {
     const ctx = await b.newContext(opts), page = await ctx.newPage(), o = out[tag] = {};
+    await ctx.addInitScript(() => { if (!localStorage.getItem('ta.layout')) localStorage.setItem('ta.layout', '{"hidden":[],"full":true,"t":1}'); }); // tutti i numeri (la vista semplice si prova in semplice.js)
     const ok = (k, v) => { o[k] = v; if (!v) fails.push(`${tag}: ${k}`); };
     await ctx.addInitScript(() => localStorage.setItem('ta.fulvio.on', 'false'));
     page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
@@ -73,6 +74,7 @@ const ICON = fs.readFileSync(path.join(process.env.REPO || '/home/user/Trading-s
   {
     await (async () => {
       const ctx = await b.newContext({ ...devices['Pixel 7'], viewport: { width: 390, height: 844 } }), page = await ctx.newPage(), o = out.senzaQuote = {};
+      await ctx.addInitScript(() => { if (!localStorage.getItem('ta.layout')) localStorage.setItem('ta.layout', '{"hidden":[],"full":true,"t":1}'); }); // tutti i numeri (la vista semplice si prova in semplice.js)
       const ok = (k, v) => { o[k] = v; if (!v) fails.push(`senza quote: ${k}`); };
       await ctx.addInitScript(() => localStorage.setItem('ta.fulvio.on', 'false'));
       page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));

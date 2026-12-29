@@ -13,7 +13,7 @@ const ME = s("[data-tour=fulvio]", "Io sto qui", "Trascinami dove vuoi. Toccami 
 export const TOURS: Record<string, Tour> = {
   welcome: T("welcome", "Giro dell'app", [
     s(null, "Benvenuto in squadra", `Sono ${NAME}, il capitano. Pochi passaggi e conosci il campo.`),
-    s([".bnav", ".side .nav"], "Il menu", "Partite, Registro trade, Schedina, Area personale e campionati."),
+    s([".bnav", ".side .nav"], "Il menu", "Partite, Trade, Strategie e Schedina. Campionati e impostazioni stanno nel menu ☰."),
     s(".search", "Cerca", "Due lettere di una squadra o di un campionato e ci sei."),
     s(".refresh", "Aggiorna", "Gli ultimi risultati, subito. In automatico arrivano tre volte al giorno."),
     s(".status-pill", "L'ora dei dati", "Quando sono stati pubblicati i dati che vedi."),
@@ -27,9 +27,10 @@ export const TOURS: Record<string, Tour> = {
     s(".mrow:not(.mhead) .o25", "Le percentuali", "Gol nel 1° tempo, Over 2,5 e GG. Verde tra le più alte, rosso tra le più basse."),
   ]),
   "match:sintesi": T("match:sintesi", "Sintesi", [
-    s(".vs", "La partita", "Posizione, forma e probabilità di 1, X e 2."),
+    s(".vs", "La partita", "Posizione in classifica e ultimi risultati."),
     TABS,
-    s("[data-tour=summary]", "In breve", "I numeri essenziali. Tocca una riga per aprire la scheda che li spiega."),
+    s("[data-tour=summary]", "In breve", "Tocca un mercato e scrivi la quota che vedi: ti dico se è troppo bassa."),
+    s(".more-nums", "Altri numeri", "Qui sotto ci sono i riquadri spenti. Un tocco e tornano in campo."),
     s("[data-tour=keypoints]", "Punti chiave", "I numeri che contano, in poche righe. Letture, non certezze."),
     s(".card .card-hide", "Solo quello che usi", "L'occhio barrato nasconde una sezione. La ritrovi in fondo alla pagina o in Impostazioni."),
   ]),
@@ -38,7 +39,7 @@ export const TOURS: Record<string, Tour> = {
     s("[data-tour=allmarkets]", "Tutti i mercati", "Le giocate dei bookmaker con probabilità e quota equa. Tocca per metterle in schedina: due sulla stessa partita fanno una combo."),
     s("[data-tour=market]", "Le tue quote", "Scrivi le quote del tuo exchange e vedi lo scarto con la stima."),
   ]),
-  "match:minuti": T("match:minuti", "Minuto per minuto", [
+  "match:minuti": T("match:minuti", "Stadio", [
     s("[data-stadio]", "Lo stadio", "Le torri sono le probabilità: più alte, più probabile. Trascina per girare, con due dita ti avvicini."),
     s("[data-tour=stage-view]", "Cosa guardare", "Come può finire, entro quando arriva il gol, i risultati più probabili."),
     s("[data-tour=stage-in]", "Minuto e punteggio", "Sposta il minuto e tocca + e −: torri e numeri si aggiornano subito."),
@@ -97,19 +98,18 @@ export const TOURS: Record<string, Tour> = {
     s("[data-tour=profile]", "Il profilo", "Attacco, difesa e gol per tempo a confronto con la media."),
     s("[data-tour=teamresults]", "I risultati", "Con «Vedi tutte» trovi tutta la stagione."),
   ]),
-  registro: T("registro", "Registro trade", [
-    s("[data-tour=login]", "L'accesso", "Il registro è solo tuo: entra con email e password."),
-    s(".reg-actions", "I comandi", "Nuovo trade, saldo e limiti, esportazione."),
+  registro: T("registro", "Trade", [
+    s("[data-tour=login]", "L'accesso", "I trade sono solo tuoi: entra con email e password."),
+    s(".reg-actions", "I comandi", "Nuovo trade, saldo e limiti."),
     s(".today-strip", "La tua giornata", "Risultato di oggi e quanto puoi ancora perdere prima del limite."),
-    s("#trade-filters", "I filtri", "Periodo, esito, campionato, strategia: restano ricordati."),
-    s("#trade-list", "L'elenco", "Tocca un trade per modificarlo o chiuderlo. Esci come da piano."),
+    s("#trade-list", "L'elenco", "Modifica o chiudi un trade da qui. Con «Filtri» scegli quali vedere."),
   ]),
-  personale: T("personale", "Area personale", [
-    s("[data-tour=login]", "L'accesso", "La control room è solo tua: entra con email e password."),
-    s("[data-tour=cr-today]", "Il semaforo", "Verde dentro il limite, giallo rallenta, rosso per oggi basta."),
-    s("[data-tour=goals]", "Gli obiettivi", "Risultato, protezione, qualità e disciplina: il piano della squadra."),
-    s("[data-tour=daily]", "Giorno per giorno", "Come sono andate le giornate e il cumulato."),
+  personale: T("personale", "Andamento", [
+    s("[data-tour=login]", "L'accesso", "I trade sono solo tuoi: entra con email e password."),
+    s("#trade-filters", "Il periodo", "Scegli il periodo: totali, curva e tabelle lo seguono."),
+    s(".kpis-reg", "I totali", "Profitto, rendimento e trade vinti."),
     s("[data-tour=discipline]", "La disciplina", "I trade aperti subito dopo una perdita, e com'è andata."),
+    s("[data-tour=goals]", "Gli obiettivi", "Risultato, protezione, qualità e disciplina: il piano della squadra."),
   ]),
   schedina: T("schedina", "Schedina", [
     s("[data-tour=legs]", "Eventi", "Una riga per partita: singola o combo. Le aggiungi dalla partita con il tasto + o a mano. La quota la inserisci tu, quella del tuo bookmaker."),
@@ -117,7 +117,7 @@ export const TOURS: Record<string, Tour> = {
     s(".sch-dist", "Come finisce", "Quando una multipla è persa, spesso lo è per una partita sola."),
   ]),
   impostazioni: T("impostazioni", "Impostazioni", [
-    s(".content .tabs", "Tre schede", "Le tue strategie, cosa vedere nell'app e le altre preferenze."),
+    s(".content .tabs", "Quattro schede", "Le tue strategie, cosa vedere, le altre preferenze e il tuo account."),
     s("[data-tour=vis]", "Cosa vedere", "Spegni le sezioni che non usi. I calcoli restano uguali, cambia solo quello che vedi."),
     s(".vis-page > summary", "Pagina per pagina", "Tocca una pagina per aprire l'elenco. Se hai nascosto qualcosa, qui c'è «Mostra tutto»."),
   ]),
@@ -135,6 +135,7 @@ export function tourFor(page: string, tab: string | null): string | null {
   if (page === "lega") return `league:${tab ?? "classifica"}`;
   if (page === "squadra") return "team";
   if (page === "impostazioni") return "impostazioni";
+  if (page === "registro" && tab === "andamento") return "personale";
   if (page === "registro" || page === "personale" || page === "dati" || page === "schedina") return page;
   return null;
 }

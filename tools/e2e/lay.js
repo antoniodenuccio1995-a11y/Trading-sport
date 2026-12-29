@@ -9,6 +9,7 @@ const session = { access_token: jwt, token_type: 'bearer', expires_in: 3600, exp
 const db = new Map(JSON.parse(fs.readFileSync('e2e/trades-big.json', 'utf8')).map((t) => [`trade|${t.id}`, { kind: 'trade', key: String(t.id), value: t }]));
 (async () => {
   const ctx = await chromium.launchPersistentContext(path.resolve('e2e/profile-lay'), { headless: true, ...(process.env.DESKTOP ? { viewport: { width: 1360, height: 900 } } : require('playwright').devices['Pixel 7']) });
+  await ctx.addInitScript(() => { if (!localStorage.getItem('ta.layout')) localStorage.setItem('ta.layout', '{"hidden":[],"full":true,"t":1}'); }); // tutti i numeri (la vista semplice si prova in semplice.js)
   const page = ctx.pages()[0];
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
@@ -47,7 +48,7 @@ const db = new Map(JSON.parse(fs.readFileSync('e2e/trades-big.json', 'utf8')).ma
   // accesso, poi una partita da giocare (Napoli–Lazio dei dati di prova)
   await page.evaluate(() => { location.hash = '#/personale'; }); await page.waitForSelector('input[type=email]');
   await page.fill('input[type=email]', 'test@example.com'); await page.fill('input[type=password]', 'segreta123');
-  await page.click('form button.primary'); await page.waitForSelector('.light', { timeout: 15000 });
+  await page.click('form button.primary'); await page.waitForSelector('.kpis-reg', { timeout: 15000 });
   await page.evaluate(() => { location.hash = '#/?d=2026-11-08'; }); await page.waitForSelector('a.mrow');
   const href = await page.evaluate(() => [...document.querySelectorAll('a.mrow')].find((a) => a.textContent.includes('Lazio')).getAttribute('href'));
   await page.evaluate((h) => { location.hash = h + '?tab=mercati'; }, href); await page.waitForSelector('input[aria-label^="Quota back"]'); await page.waitForTimeout(300);

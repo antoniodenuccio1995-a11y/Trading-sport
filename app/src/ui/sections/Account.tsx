@@ -1,23 +1,28 @@
+// Il tuo account, in Impostazioni: uscita, dati salvati e importazione, stato dei dati e (solo per il creatore) la sua area.
 import { useEffect, useState } from "preact/hooks";
 import { clearLocalPersonal, extractPersonal, loadPersonal, supa, uploadPersonal, type Trade, type UserRow } from "../../data/personal";
 import { forgetTrades } from "../../assistant/prefs";
 import { forgetAccountLayout } from "../../data/layout";
 import { Card } from "../components/common";
-import { ControlRoom } from "../sections/ControlRoom";
+import { useIsAdmin } from "../../admin/access";
 import { Login, useSession } from "../components/session";
 
-
-export function Personal() {
-  const session = useSession();
+export function Account() {
+  const session = useSession(), admin = useIsAdmin();
   const [leaving, setLeaving] = useState(false);
-  if (session === undefined) return <Card><p class="empty">Controllo dell'accesso…</p></Card>;
   return (
     <>
-      <div class="page-head"><h1>Area personale</h1><span class="sub">La tua control room: visibile solo a te.</span>
-        {session && <><span class="spacer" /><span class="muted">{session.user.email}</span><button class="btn" type="button" aria-expanded={leaving} onClick={() => setLeaving(!leaving)}>Esci</button></>}
-      </div>
+      {session === undefined ? <Card><p class="empty">Controllo dell'accesso…</p></Card> : session === null ? <Login /> : (
+        <Card title="Il tuo account" right={<button class="btn" type="button" aria-expanded={leaving} onClick={() => setLeaving(!leaving)}>Esci</button>}>
+          <p class="acc-mail">{session.user.email}</p>
+        </Card>
+      )}
       {session && leaving && <SignOut onDone={() => setLeaving(false)} />}
-      {session ? <Signed /> : <Login />}
+      {session && <Saved />}
+      <Card flush>
+        <a class="sy-row acc-link" href="#/dati"><span>Stato dei dati<small class="muted">Campionati, fonti e ultimo aggiornamento</small></span><span class="sy-go" aria-hidden="true">›</span></a>
+        {admin && <a class="sy-row acc-link" href="#/creatore"><span>Area creatore<small class="muted">Solo per te</small></span><span class="sy-go" aria-hidden="true">›</span></a>}
+      </Card>
     </>
   );
 }
@@ -47,7 +52,7 @@ function SignOut({ onDone }: { onDone: () => void }) {
   );
 }
 
-function Signed() {
+function Saved() {
   const [rows, setRows] = useState<UserRow[] | null>(null), [err, setErr] = useState("");
   const reload = () => loadPersonal().then(setRows).catch((e) => setErr((e as Error).message));
   useEffect(() => { reload(); }, []);
@@ -57,7 +62,6 @@ function Signed() {
   return (
     <>
       {err && <div class="banner err">{err}</div>}
-      <ControlRoom />
       <details class="card more-box">
         <summary><b>Dati salvati e importazione</b><span class="muted">{rows === null ? "caricamento…" : `${rows.length} elementi${trades.length ? ` · ${trades.length} trade` : ""}`}</span></summary>
         {rows === null ? <p class="muted">Caricamento…</p> : rows.length === 0 ? <p class="muted">Nessun dato personale ancora. Puoi importare il backup della v0.3 qui sotto.</p> :

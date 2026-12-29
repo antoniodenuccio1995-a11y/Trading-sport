@@ -2,7 +2,8 @@
 import { useState } from "preact/hooks";
 import { roiAt, MIN_N, type Filters, type StratResult } from "../../stats/strategies";
 import { pp } from "../../stats/insights";
-import { DecimalInput, fmtOdd } from "../components/common";
+import { DecimalInput, Tabs, fmtOdd } from "../components/common";
+import { href } from "../router";
 
 export const n1 = (v: number) => v.toFixed(1).replace(".", ",");
 export const sgn = (v: number) => `${v < 0 ? "−" : v > 0 ? "+" : ""}${n1(Math.abs(v))}%`;
@@ -51,7 +52,7 @@ export function LiveNumbers({ r, f }: { r: StratResult; f: Filters }) {
     <>
       <div class="kpis strat-kpis">
         <div class="kpi"><b>{pct(r.p)}</b><span>vincente ({r.wins.toLocaleString("it-IT")} su {nMatch(r.n)})</span></div>
-        <div class="kpi"><b>{fmtOdd(r.be)}</b><span>quota di pareggio (tra {fmtOdd(r.beLow)} e {fmtOdd(r.beHigh)})</span></div>
+        <div class="kpi"><b>{fmtOdd(r.be)}</b><span>in pari a quota (tra {fmtOdd(r.beLow)} e {fmtOdd(r.beHigh)})</span></div>
         {r.goalAfter !== null && <div class="kpi"><b>{pct(r.goalAfter)}</b><span>arriva almeno un gol dopo il {f.minute}'</span></div>}
       </div>
       <p class="strat-read">
@@ -74,3 +75,12 @@ export function LiveNumbers({ r, f }: { r: StratResult; f: Filters }) {
   );
 }
 
+
+const STRAT_TABS: [string, string][] = [["strategie", "Come funzionano"], ["avvisi", "Avvisi"]];
+/** Titolo e schede comuni a Strategie e Avvisi (dalla 1.40 una voce sola nel menu). */
+export const StratHead = ({ active }: { active: "strategie" | "avvisi" }) => (
+  <>
+    <div class="page-head"><h1>Strategie</h1></div>
+    <Tabs tabs={STRAT_TABS} active={active} link={(k) => href([k])} />
+  </>
+);

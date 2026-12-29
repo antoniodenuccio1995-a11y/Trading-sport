@@ -4,7 +4,6 @@ import { DataStatus } from "./pages/DataStatus";
 import { Home } from "./pages/Home";
 import { League } from "./pages/League";
 import { MatchPage } from "./pages/Match";
-import { Personal } from "./pages/Personal";
 import { Team } from "./pages/Team";
 import { TradesPage } from "./pages/Trades";
 import { Schedina } from "./pages/Schedina";
@@ -13,13 +12,12 @@ import { useAlertModelSync } from "../data/alerts";
 import { SettingsPage } from "./pages/Settings";
 import { StrategiesPage } from "./pages/Strategies";
 import { CreatorGate } from "./pages/CreatorGate";
-import { useIsAdmin } from "../admin/access";
 import { PageHidden } from "./components/layout";
 import { useLegs } from "../data/schedina";
 import { requestServerRefresh } from "../data/store";
 import { Flag, TeamBadge } from "./components/badge";
 import { Stadium } from "./components/Stadium";
-import { IcoBall, IcoBell, IcoBook, IcoFolder, IcoGrowth, IcoMenu, IcoRefresh, IcoSlip, IcoSliders, IcoStrategy, IcoUser } from "./components/icons";
+import { IcoBall, IcoBook, IcoMenu, IcoRefresh, IcoSlip, IcoSliders, IcoStrategy } from "./components/icons";
 import { InstallButton } from "./components/Install";
 import { ChartTips } from "./components/charts";
 import { UpdateNotice } from "./components/UpdateNotice";
@@ -63,7 +61,6 @@ export function App() {
   const theme: Theme = themePref === "light" ? "diurna" : themePref === "dark" ? "telecronaca" : (themePref as Theme);
   const [fav] = usePref<string[]>("favLeagues", []);
   const legs = useLegs();
-  const admin = useIsAdmin();
   // avvisi con filtri in percentuale: i gol attesi delle prossime partite vanno al server
   useAlertModelSync(s.status === "ready" ? s.matches : null);
   useEffect(() => {
@@ -103,10 +100,9 @@ export function App() {
   }, [s.leagues]);
 
   let body;
-  if (page === "personale") body = <Personal />;
-  else if (page === "impostazioni") body = <SettingsPage />;
+  if (page === "impostazioni") body = <SettingsPage />;
   else if (page === "creatore") body = <CreatorGate />;
-  else if (page === "registro") body = s.status === "loading" ? <Card><Loading /></Card> : <TradesPage />;
+  else if (page === "registro" || page === "personale") body = s.status === "loading" ? <Card><Loading /></Card> : <TradesPage />;
   else if (s.status === "loading") body = <Card><Loading /></Card>;
   else if (s.status === "error") body = <div class="banner err">{s.error}</div>;
   else if (page === "lega") body = <League route={route} />;
@@ -118,6 +114,8 @@ export function App() {
   else if (page === "avvisi") body = <AlertsPage />;
   else body = <Home route={route} />;
 
+  const trade = page === "registro" || page === "personale", strat = page === "strategie" || page === "avvisi";
+  const setup = page === "impostazioni" || page === "dati" || page === "creatore";
   const active = (p: string, code?: string) => (page === p && (!code || route.path[1] === code) ? "active" : "");
   return (
     <div class="layout">
@@ -127,14 +125,10 @@ export function App() {
         <div class="brand"><span class="brand-mark" aria-hidden="true"><b>TA</b></span><span>Trading Analytics<small>Statistiche, probabilità e quote</small></span></div>
         <nav class="nav">
           <a class={page === "" ? "active" : ""} href="#/"><span class="ico"><IcoBall /></span>Partite</a>
-          <a class={active("registro")} href="#/registro"><span class="ico"><IcoBook /></span>Registro trade</a>
+          <a class={trade ? "active" : ""} href="#/registro"><span class="ico"><IcoBook /></span>Trade</a>
+          <a class={strat ? "active" : ""} href="#/strategie"><span class="ico"><IcoStrategy /></span>Strategie</a>
           <a class={active("schedina")} href="#/schedina"><span class="ico"><IcoSlip /></span>Schedina{legs.length > 0 && <span class="nav-count" aria-label={`${legs.length} scelte`}>{legs.length}</span>}</a>
-          <a class={active("strategie")} href="#/strategie"><span class="ico"><IcoStrategy /></span>Strategie</a>
-          <a class={active("avvisi")} href="#/avvisi"><span class="ico"><IcoBell /></span>Avvisi</a>
-          <a class={active("personale")} href="#/personale"><span class="ico"><IcoUser /></span>Area personale</a>
-          <a class={active("dati")} href="#/dati"><span class="ico"><IcoFolder /></span>Stato dei dati</a>
-          <a class={active("impostazioni")} href="#/impostazioni" data-tour="settings-link"><span class="ico"><IcoSliders /></span>Impostazioni</a>
-          {admin && <a class={active("creatore")} href="#/creatore"><span class="ico"><IcoGrowth /></span>Area creatore</a>}
+          <a class={setup ? "active" : ""} href="#/impostazioni" data-tour="settings-link"><span class="ico"><IcoSliders /></span>Impostazioni</a>
           {fav.length > 0 && <div class="nav-title">Preferiti</div>}
           {fav.map((c) => s.leagueByCode.get(c)).filter(Boolean).map((l) => <a key={l!.code} class={`lg ${active("lega", l!.code)}`} href={href(["lega", l!.code])}>★ {l!.name}</a>)}
           <div class="nav-title">Campionati</div>
@@ -177,10 +171,9 @@ export function App() {
       </div>
       <nav class="bnav" aria-label="Sezioni principali">
         <a class={page === "" || page === "partita" || page === "lega" || page === "squadra" ? "on" : ""} aria-current={page === "" ? "page" : undefined} href="#/"><IcoBall size={22} /><span>Partite</span></a>
-        <a class={page === "registro" ? "on" : ""} aria-current={page === "registro" ? "page" : undefined} href="#/registro"><IcoBook size={22} /><span>Trade</span></a>
-        <a class={page === "strategie" ? "on" : ""} aria-current={page === "strategie" ? "page" : undefined} href="#/strategie"><IcoStrategy size={22} /><span>Strategie</span></a>
+        <a class={trade ? "on" : ""} aria-current={page === "registro" ? "page" : undefined} href="#/registro"><IcoBook size={22} /><span>Trade</span></a>
+        <a class={strat ? "on" : ""} aria-current={page === "strategie" ? "page" : undefined} href="#/strategie"><IcoStrategy size={22} /><span>Strategie</span></a>
         <a class={page === "schedina" ? "on" : ""} aria-current={page === "schedina" ? "page" : undefined} href="#/schedina"><IcoSlip size={22} /><span>Schedina</span>{legs.length > 0 && <i class="bn-n" aria-label={`${legs.length} scelte`}>{legs.length}</i>}</a>
-        <a class={page === "personale" ? "on" : ""} aria-current={page === "personale" ? "page" : undefined} href="#/personale"><IcoUser size={22} /><span>Personale</span></a>
       </nav>
       <ChartTips />
       <UpdateNotice />

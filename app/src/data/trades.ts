@@ -181,7 +181,7 @@ export const activeFilters = (f: TradeFilter) =>
 // --- persistenza (solo account) ---
 async function uid() {
   const s = await getSession();
-  if (!s) throw new Error("Accedi per usare il registro trade.");
+  if (!s) throw new Error("Accedi per usare i trade.");
   return s.user.id;
 }
 export async function loadTrades(): Promise<{ trades: Trade[]; settings: TradeSettings; goals: Goals }> {

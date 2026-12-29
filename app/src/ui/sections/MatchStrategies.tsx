@@ -31,7 +31,7 @@ export function MatchStrategies({ m, odds }: { m: Match; odds?: CurrentOdds }) {
           <ul>{off.map((x) => <li key={x.def.id}><b>{x.def.name}</b>: {x.why}</li>)}</ul>
         </details>
       )}
-      <p class="note">Rendimento: profitto medio sul rischio, con le quote di chiusura dell'archivio (media bookmaker; lay su Betfair dal 2024/25, commissione {String(comm).replace(".", ",")}%). Le strategie in diretta non hanno quote storiche: si vede quante volte la giocata è stata vincente e la quota di pareggio. Con una sola squadra le partite sono poche: il risultato può essere solo caso. Letture del passato, non previsioni.</p>
+      <p class="note">Rendimento: profitto medio sul rischio, con le quote di chiusura dell'archivio (media bookmaker; lay su Betfair dal 2024/25, commissione {String(comm).replace(".", ",")}%). Le strategie in diretta non hanno quote storiche: si vede quante volte la giocata è stata vincente e la quota per andare in pari. Con una sola squadra le partite sono poche: il risultato può essere solo caso. Letture del passato, non previsioni.</p>
     </Card>
   );
 }
@@ -41,7 +41,7 @@ function Row({ x, cols }: { x: MatchStrat; cols: string[] }) {
   const rs = [x.sim, x.home, x.away];
   const evClear = x.ev !== null && x.sim.n >= MIN_N && Math.abs(x.ev) > (x.evMargin ?? 0);
   const brief = !x.sim.n ? "Nessuna partita simile nel passato"
-    : live ? `Nelle simili vincente ${Math.round(x.sim.p * 100)}%, quota di pareggio ${fmtOdd(x.sim.be)}`
+    : live ? `Nelle simili vincente ${Math.round(x.sim.p * 100)}%, in pari a quota ${fmtOdd(x.sim.be)}`
     : `Nelle simili rendimento ${x.sim.roi === null ? "—" : pct(x.sim.roi)}${x.ifWin !== null ? ` · oggi ${eur(RISK * x.ifWin)} / ${eur(-RISK)}` : ""}`;
   return (
     <details class={`mst ${x.def.side}`}>
@@ -65,14 +65,14 @@ function Row({ x, cols }: { x: MatchStrat; cols: string[] }) {
           <tr><td class="l">Trade</td>{rs.map((r, i) => <td key={i}>{r.n}{r.n && r.n < FEW ? <small class="muted"><br />pochi</small> : null}</td>)}</tr>
           <tr><td class="l">Vincenti</td>{rs.map((r, i) => <td key={i}>{r.n ? `${Math.round(r.p * 100)}%` : "—"}</td>)}</tr>
           {live
-            ? <tr><td class="l">Quota di pareggio</td>{rs.map((r, i) => <td key={i}>{r.n ? fmtOdd(r.be) : "—"}</td>)}</tr>
+            ? <tr><td class="l">In pari a quota</td>{rs.map((r, i) => <td key={i}>{r.n ? fmtOdd(r.be) : "—"}</td>)}</tr>
             : <>
               <tr><td class="l">Rendimento</td>{rs.map((r, i) => <Roi key={i} r={r} />)}</tr>
               <tr><td class="l">Ogni 10 trade da {RISK} €</td>{rs.map((r, i) => <td key={i} class={tone(r)}>{r.roi === null ? "—" : eur(r.roi)}</td>)}</tr>
             </>}
         </tbody>
       </table></div>
-      {live && <p class="note mst-note">{x.def.side === "lay" ? "Nel lay conviene entrare sotto la quota di pareggio." : "Nel back conviene entrare sopra la quota di pareggio."}</p>}
+      {live && <p class="note mst-note">{x.def.side === "lay" ? "Nel lay conviene entrare sotto la quota in pari." : "Nel back conviene entrare sopra la quota in pari."}</p>}
     </details>
   );
 }

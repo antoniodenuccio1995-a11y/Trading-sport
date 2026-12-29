@@ -111,7 +111,7 @@ function MyCard({ rule, f, onEdit, onDelete }: { rule: Rule; f: Filters; onEdit:
     <Card title={def.name} right={<TrustChip r={r} />}>
       <p class="strat-short">{rule.side === "back" ? "Back" : "Lay"} {marketLabel(rule)}{rule.when === "live" ? ` dal ${rule.minute}', ${SCORE_LABEL[rule.score]}` : ", prima del via"}</p>
       <p class="muted strat-cond">{rule.league === "all" ? "Tutti i campionati" : leagueName(rule.league)} · {fav}</p>
-      {rule.myP ? <p class="strat-myp">La tua stima: <b>{n1(rule.myP)}%</b> (quota di pareggio {fmtOdd(myBe)}) · nel passato <b>{pct(r.p)}</b></p> : null}
+      {rule.myP ? <p class="strat-myp">La tua stima: <b>{n1(rule.myP)}%</b> (in pari a quota {fmtOdd(myBe)}) · nel passato <b>{pct(r.p)}</b></p> : null}
       <div class="sub-h">Nel passato</div>
       {!r.n ? <p class="empty">Nessuna partita con queste condizioni.</p> : def.kind === "pre" ? <PreNumbers r={r} /> : <LiveNumbers r={r} f={{ ...f, minute: rule.minute }} />}
       <div class="strat-actions">

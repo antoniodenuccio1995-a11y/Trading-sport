@@ -23,6 +23,7 @@ let FILE; // l'app servita da un piccolo server locale: sui file aperti direttam
     const dir = path.resolve(`e2e/profile-pers-${tag}`);
     fs.rmSync(dir, { recursive: true, force: true });
     const ctx = await chromium.launchPersistentContext(dir, { headless: true, ...opts });
+    await ctx.addInitScript(() => { if (!localStorage.getItem('ta.layout')) localStorage.setItem('ta.layout', '{"hidden":[],"full":true,"t":1}'); }); // tutti i numeri (la vista semplice si prova in semplice.js)
     await ctx.addInitScript(() => {
       if (!localStorage.getItem('ta.theme')) localStorage.setItem('ta.theme', JSON.stringify('telecronaca'));
       localStorage.setItem('ta.fulvio.on', 'false');
@@ -81,7 +82,7 @@ let FILE; // l'app servita da un piccolo server locale: sui file aperti direttam
     o.homeClosed = await page.locator('details.vis-page:has(.vis-row[data-cid="home.col.gg"])').evaluate((d) => !d.open);
     o.summary = (await page.locator('details.vis-page[open] > summary').first().innerText()).replace(/\s+/g, ' ');
     check(tag, 'Impostazioni aperta', o.hash === '#/impostazioni?tab=vedere');
-    check(tag, 'interruttore spento e pagina aperta', o.switchOff && o.partitaOpen && o.homeClosed && o.summary.includes('1 nascosta su'));
+    check(tag, 'interruttore spento e pagina aperta', o.switchOff && o.partitaOpen && o.homeClosed && /^Pagina partita \d+ accese su \d+$/.test(o.summary));
     o.overflowSettings = await overflow();
     await page.screenshot({ path: `e2e/shots/pers-${tag}-impostazioni.png`, fullPage: true });
     await sw.click();
@@ -91,9 +92,9 @@ let FILE; // l'app servita da un piccolo server locale: sui file aperti direttam
     check(tag, 'sezione tornata sulla partita', await sec(cid).count() === 1);
 
     // scelta per scheda e ricordata al riavvio: nascondo la prima sezione della scheda Statistiche
-    await page.locator('.tabs a:has-text("Statistiche")').first().click();
+    await page.locator('.tabs a:has-text("Squadre")').first().click();
     const STATS = ['partita.profili', 'partita.confronto', 'partita.scala', 'partita.segnali', 'partita.sede', 'partita.storico', 'partita.periodo'];
-    await page.waitForFunction(() => location.hash.includes('tab=statistiche') && !document.querySelector('[data-tour=poisson]'));
+    await page.waitForFunction(() => /tab=(squadre|statistiche)/.test(location.hash) && !document.querySelector('[data-tour=poisson]'));
     await page.waitForSelector(STATS.map((c) => `section[data-cid="${c}"] .card-hide`).join(', '));
     const cid2 = await page.locator(STATS.map((c) => `section[data-cid="${c}"]`).join(', ')).first().getAttribute('data-cid');
     await sec(cid2).locator('.card-hide').click();

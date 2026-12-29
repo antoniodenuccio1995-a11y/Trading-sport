@@ -11,6 +11,7 @@ const i1 = pick('I1', (i) => snap.fh[i] + snap.fa[i] >= 3 && snap.hh[i] !== null
   const out = { d1, i1 }, errors = [];
   for (const [theme, w] of [['notturna', 1360], ['diurna', 390]]) {
     const ctx = await b.newContext({ viewport: { width: w, height: 900 } });
+    await ctx.addInitScript(() => { if (!localStorage.getItem('ta.layout')) localStorage.setItem('ta.layout', '{"hidden":[],"full":true,"t":1}'); }); // tutti i numeri (la vista semplice si prova in semplice.js)
     await ctx.addInitScript((t) => localStorage.setItem('ta.theme', JSON.stringify(t)), theme);
     const page = await ctx.newPage();
     page.on('pageerror', (e) => errors.push(e.message));

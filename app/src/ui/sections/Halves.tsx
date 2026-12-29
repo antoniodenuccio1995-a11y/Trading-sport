@@ -38,7 +38,7 @@ export function HalfCard({ title, sub, g, bench, color, cid }: { title: string; 
     ["2° tempo con più gol", P(g.more2), R(bench.more2)],
   ];
   return (
-    <section class="card half-card">
+    <section class="card half-card" data-cid={cid}>
       <h3><span style={`color:${color}`}>{title}</span><span class="muted" style="text-transform:none;letter-spacing:0">{sub} · {g.n} gare</span>{cid && <HideButton cid={cid} />}</h3>
       <div class="kpis">
         <div class="kpi"><b>{fmtNum(per(g.f1, g.n))}</b><span>fatti 1° tempo / gara</span></div>

@@ -59,7 +59,6 @@ const db = new Map(JSON.parse(fs.readFileSync('e2e/trades-big.json', 'utf8')).ma
   await form.locator('button.primary:has-text("Salva")').click(); await page.waitForTimeout(600);
   t.after = (await page.locator('#cr-balance .tile').first().innerText()).replace(/\s+/g, ' ');
   t.saved = [...db.values()].find((r) => r.kind === 'settings')?.value;
-  t.todayTile = (await page.locator('.tile-btn').innerText()).replace(/\s+/g, ' ');
   await page.locator('#cr-balance').screenshot({ path: 'e2e/shots/bal-card.png' });
   // registro: la striscia usa lo stesso saldo ed è cliccabile
   await page.evaluate(() => { location.hash = '#/registro'; }); await page.waitForSelector('.today-strip'); await page.waitForTimeout(300);

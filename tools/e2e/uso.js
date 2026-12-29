@@ -10,6 +10,7 @@ const session = { access_token: jwt, token_type: 'bearer', expires_in: 3600, exp
 const db = new Map(JSON.parse(fs.readFileSync('e2e/trades-big.json', 'utf8')).map((t) => [`trade|${t.id}`, { kind: 'trade', key: String(t.id), value: t }]));
 (async () => {
   const ctx = await chromium.launchPersistentContext(path.resolve('e2e/profile-uso'), { headless: true, ...(process.env.DESKTOP ? { viewport: { width: 1360, height: 900 } } : require('playwright').devices['Pixel 7']) });
+  await ctx.addInitScript(() => { if (!localStorage.getItem('ta.layout')) localStorage.setItem('ta.layout', '{"hidden":[],"full":true,"t":1}'); }); // tutti i numeri (la vista semplice si prova in semplice.js)
   const page = ctx.pages()[0];
   const errors = [];
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
@@ -47,7 +48,7 @@ const db = new Map(JSON.parse(fs.readFileSync('e2e/trades-big.json', 'utf8')).ma
   ok('barra solo sul telefono', (await page.locator('.bnav').isVisible()) === !desk);
   await page.screenshot({ path: 'e2e/shots/uso-partite.png' });
   if (!desk) {
-    ok('barra: 5 voci grandi', await page.evaluate(() => { const l = [...document.querySelectorAll('.bnav > *')]; return l.length === 5 && l.every((x) => x.offsetHeight >= 48 && x.scrollWidth <= x.clientWidth); }));
+    ok('barra: 4 voci grandi', await page.evaluate(() => { const l = [...document.querySelectorAll('.bnav > *')]; return l.length === 4 && l.every((x) => x.offsetHeight >= 48 && x.scrollWidth <= x.clientWidth); }));
     ok('Rigio non copre la barra', await page.evaluate(() => { const f = document.querySelector('.fulvio-dock'), b = document.querySelector('.bnav'); return !f || f.getBoundingClientRect().bottom <= b.getBoundingClientRect().top + 1; }));
     await page.locator('.top-menu').click(); await page.waitForTimeout(300);
     ok('il tasto menu apre il menu', await page.locator('.side.open').count() === 1);

@@ -43,6 +43,9 @@ fs.mkdirSync(SHOTS, { recursive: true });
     await page.waitForSelector('.mrow:not(.mhead)', { timeout: 60000 });
     const sec = page.locator('section[data-cid="home.mappa"]');
     const cv = sec.locator('canvas.globe');
+    // vista semplice: il globo si apre con la sua riga
+    check(tag, 'globo chiuso in una riga', await cv.count() === 0 && await page.locator('.globe-row').count() === 1);
+    await page.locator('.globe-row').click();
     await cv.waitFor({ timeout: 20000 });
     await sec.scrollIntoViewIfNeeded();
     await page.waitForTimeout(600);

@@ -126,7 +126,7 @@ function PushCard({ session, count }: { session: boolean; count: number }) {
         : st === "ios-browser" ? <p>Su iPhone le notifiche arrivano solo all'app aggiunta alla schermata Home: apri il sito in Safari, tocca Condividi e poi «Aggiungi alla schermata Home», e attivale da lì.</p>
         : st === "unsupported" ? <p>Questo browser non riceve notifiche. Le partite che rispettano le strategie le vedi comunque nella pagina Avvisi, con l'app aperta.</p>
         : st === "denied" ? <p>Le notifiche sono bloccate per questo sito. Riattivale dalle impostazioni del telefono o del browser, poi torna qui.</p>
-        : !session ? <p>Per ricevere le notifiche serve l'accesso: il server deve sapere a chi mandarle. <a href="#/personale">Accedi dall'Area personale</a>.</p>
+        : !session ? <p>Per ricevere le notifiche serve l'accesso: il server deve sapere a chi mandarle. <a href="#/impostazioni?tab=account">Accedi da Account</a>.</p>
         : st === "on" ? (
           <>
             <p><b>Attive.</b> {count ? `Ti avviso quando una partita rispetta ${count === 1 ? "la tua strategia attiva" : `una delle ${count} strategie attive`}, anche con l'app chiusa. Un avviso per strategia e partita.` : "Accendi almeno una strategia per ricevere avvisi."}</p>

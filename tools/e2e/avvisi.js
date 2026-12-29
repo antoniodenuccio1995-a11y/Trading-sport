@@ -52,7 +52,7 @@ const session = { access_token: jwt, token_type: 'bearer', expires_in: 3600, exp
     let page = await open('#/?d=2026-11-08', true); await page.waitForSelector('a.mrow');
     const link = await page.$eval('a.mrow:has-text("Napoli")', (a) => a.getAttribute('href'));
     const id = Number(link.match(/partita\/(\d+)/)[1]);
-    ok('voce di menu', await page.locator('aside.side a[href="#/avvisi"]').count() === 1);
+    ok('voce di menu', await page.locator('aside.side a[href="#/strategie"]').count() === 1);
     await page.close();
     // 62', 0-0, 7 tiri in porta in tutto, 7 corner
     live = { v: 1, at: '2026-11-08T15:11:30Z', m: { [id]: {
@@ -202,4 +202,5 @@ const session = { access_token: jwt, token_type: 'bearer', expires_in: 3600, exp
   }
   await b.close();
   console.log(JSON.stringify({ out, fails, errors }, null, 1));
+  if (fails.length || errors.length) process.exitCode = 1;
 })();
