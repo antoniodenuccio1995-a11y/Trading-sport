@@ -29,7 +29,6 @@ export const SECTIONS: SectionDef[] = [
   d("home", undefined, "home.mappa", "Campionati nel mondo (globo)"),
 
   d("partita", "sintesi", "partita.sintesi", "In breve"),
-  d("partita", "sintesi", "partita.procontro", "Pro e contro della strategia scelta"),
   d("partita", "sintesi", "partita.punti", "Punti chiave"),
   d("partita", "mercati", "partita.poisson", "Probabilità stimate"),
   d("partita", "mercati", "partita.risultati", "Mappa dei risultati esatti"),
@@ -37,6 +36,7 @@ export const SECTIONS: SectionDef[] = [
   d("partita", "mercati", "partita.tuttimercati", "Tutti i mercati (doppia chance, multigol, tempi…)"),
   d("partita", "mercati", "partita.movimenti", "Movimenti di quota"),
   d("partita", "mercati", "partita.mercato", "Confronta con il mercato"),
+  d("partita", "simili", "partita.procontro", "Pro e contro della strategia scelta"),
   d("partita", "simili", "partita.simstrategie", "Strategie su questa partita"),
   d("partita", "simili", "partita.simconfronto", "Campionato, casa e trasferta"),
   d("partita", "simili", "partita.simminuti", "Gol fatti e subiti per fascia di minuti"),

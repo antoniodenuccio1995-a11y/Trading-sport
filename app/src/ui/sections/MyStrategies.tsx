@@ -262,7 +262,7 @@ export function HistEditor({ value, onValue }: { value: HistFilter | null; onVal
         <IntIn label="Partite, almeno" value={value.n} onValue={(v) => set({ n: v })} min={1} max={100000} />
       </div>
       <button type="button" class="btn" onClick={() => onValue(null)}>Togli il filtro sul passato</button>
-      <p class="note">Gli stessi numeri della scheda «Partite simili»: partite giocate prima di questa, nello stesso campionato con la stessa favorita e fascia di quota, oppure la squadra di casa in casa o l'ospite in trasferta. La strategia deve anche potersi applicare alla partita. Il rendimento c'è solo per le strategie prima del via con le quote nell'archivio: per quelle in diretta usa le vincenti. Sotto {HIST_MIN_N} partite il risultato può essere solo caso. Il passato non garantisce il futuro.</p>
+      <p class="note">Gli stessi numeri della scheda «Strategie» della partita: partite giocate prima di questa, nello stesso campionato con la stessa favorita e fascia di quota, oppure la squadra di casa in casa o l'ospite in trasferta. La strategia deve anche potersi applicare alla partita. Il rendimento c'è solo per le strategie prima del via con le quote nell'archivio: per quelle in diretta usa le vincenti. Sotto {HIST_MIN_N} partite il risultato può essere solo caso. Il passato non garantisce il futuro.</p>
     </div>
   );
 }

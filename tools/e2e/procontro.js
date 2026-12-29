@@ -24,7 +24,14 @@ const C = '[data-cid="partita.procontro"]';
     await page.goto(FILE + '#/?d=2026-11-08'); await page.waitForSelector('a.mrow', { timeout: 20000 });
     const link = await page.evaluate(() => [...document.querySelectorAll('a.mrow')].find((a) => a.textContent.includes('Napoli')).getAttribute('href')), id = link.match(/partita\/(\d+)/)[1];
     const card = page.locator(C), kpi = (i) => card.locator('.kpi').nth(i).innerText();
-    await page.goto(FILE + link.replace(/\?.*$/, '') + '?tab=sintesi'); await page.waitForSelector(C);
+    // dalla Sintesi: una riga con il conto porta al riquadro completo, in cima alla scheda Strategie
+    const row = page.locator('.sy-row', { hasText: 'Lay the draw' });
+    await page.goto(FILE + link.replace(/\?.*$/, '') + '?tab=sintesi'); await row.waitFor();
+    const line = await row.innerText();
+    await row.click(); await page.waitForSelector(C);
+    ok('riga in Sintesi: stesso conto', line.includes(await card.locator('.pc-n').innerText()));
+    ok('riga in Sintesi: stessa percentuale', line.includes('Riesce ' + (await kpi(0)).match(/\d+%/)[0]));
+    ok('primo riquadro della scheda', await page.evaluate((c) => document.querySelector('.content [data-cid]:not([data-cid="partita.sintesi"])')?.getAttribute('data-cid') === c, 'partita.procontro'));
     ok('parte da lay the draw', (await card.locator('select').inputValue()) === 'layDrawPre');
     ok('dieci strategie in due gruppi', (await card.locator('option').count()) === 10 && (await card.locator('optgroup').count()) === 2);
     // il conto in alto è quello delle righe, e ogni riga pro riesce più della media, ogni contro meno
@@ -46,6 +53,9 @@ const C = '[data-cid="partita.procontro"]';
     // la scelta resta dopo il ricarico
     await card.locator('select').selectOption('layDrawPre'); await card.locator('select').selectOption('over25'); await page.reload(); await page.waitForSelector(C);
     ok('scelta ricordata', (await card.locator('select').inputValue()) === 'over25');
+    await page.goto(FILE + link.replace(/\?.*$/, '') + '?tab=sintesi'); await page.waitForSelector('.sy-row');
+    ok('Sintesi segue la scelta', (await page.locator('.sy-row').first().innerText()).includes('Over 2,5'));
+    await page.goto(FILE + link.replace(/\?.*$/, '') + '?tab=simili'); await page.waitForSelector(C);
     // quota lay scritta in Mercati: si confronta con quella in pari
     await card.locator('select').selectOption('layDrawPre');
     const be = parseFloat((await kpi(1)).replace(',', '.'));

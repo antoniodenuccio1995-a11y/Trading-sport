@@ -27,19 +27,27 @@ function today(id: PlayId, o: CurrentOdds): OddNow | null {
   return null;
 }
 
-export function ProCons({ m, g, odds }: { m: Match; g: PreGoals | null; odds: CurrentOdds }) {
+export const Count = ({ r }: { r: { pro: Factor[]; con: Factor[] } }) => <><b class={r.pro.length ? "pos" : ""}>{r.pro.length} pro</b> · <b class={r.con.length ? "neg" : ""}>{r.con.length} contro</b></>;
+
+/** Strategia scelta e statistiche della partita divise per lei: la stessa lettura per il riquadro e per la riga in Sintesi. */
+export function useProCon(m: Match) {
   const s = useStore();
   const [id, setId] = usePref<PlayId>("procontro", "layDrawPre");
-  const [comm] = useComm();
   const play = PLAYS.find((p) => p.id === id) ?? PLAYS[0];
   const vals = useMemo(() => factorValues(m, leagueAll(m.lg), h2h(s.matches, m.h, m.a, m.d, 6)), [m, s.matches]);
   const r = useMemo(() => proCon(play.id, vals), [play, vals]);
   // le percentuali delle due giocate con una condizione valgono solo nelle partite che la rispettano
   const def = play.id === "homeFav" || play.id === "drawEven" ? STRATS.find((d) => d.id === play.id)! : null;
   const fit = def ? fitOf(def, m) : null, out = fit?.fit === "no" ? fit.why : "";
+  return { play, setId, vals, r, out };
+}
+
+export function ProCons({ m, g, odds }: { m: Match; g: PreGoals | null; odds: CurrentOdds }) {
+  const { play, setId, vals, r, out } = useProCon(m);
+  const [comm] = useComm();
   const few = vals.gt === undefined;
   return (
-    <Card title="Pro e contro" cid="partita.procontro" right={!out && <span class="pc-n"><b class={r.pro.length ? "pos" : ""}>{r.pro.length} pro</b> · <b class={r.con.length ? "neg" : ""}>{r.con.length} contro</b></span>}>
+    <Card title="Pro e contro" cid="partita.procontro" right={!out && <span class="pc-n"><Count r={r} /></span>}>
       <label class="pc-pick">Strategia
         <select class="input" value={play.id} onChange={(e) => setId((e.target as HTMLSelectElement).value as PlayId)}>
           {([["pre", "Prima del via"], ["live", "In diretta"]] as const).map(([k, t]) => (

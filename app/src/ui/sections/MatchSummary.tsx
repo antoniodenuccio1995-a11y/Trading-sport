@@ -12,6 +12,9 @@ import { goalsNote, type PreGoals } from "../../stats/implied";
 import { teamMatches } from "../../stats/team";
 import { Card, Form, fmtNum, fmtOdd, fmtPct } from "../components/common";
 import { href } from "../router";
+import { isHidden } from "../../data/layout";
+import { chance00 } from "../../stats/factors";
+import { Count, useProCon } from "./ProCons";
 
 const P = (x: number) => fmtPct(x * 100);
 
@@ -28,6 +31,7 @@ export function MatchSummary({ m, fc, g }: { m: Match; fc: Forecast | null; g: P
   const row = (tab: string, label: string, body: ComponentChildren) => (
     <a class="sy-row" href={href(["partita", m.id], { tab })}><span class="sy-l">{label}</span><span class="sy-b">{body}</span><span class="sy-go" aria-hidden="true">›</span></a>
   );
+  const pc = useProCon(m), at = pc.play.minute ?? 0;
   // stessi numeri e colori della lista Partite
   const e = useMemo(() => (g ? estimates(g) : null), [g]);
   const tile = (k: HiKey) => {
@@ -44,6 +48,7 @@ export function MatchSummary({ m, fc, g }: { m: Match; fc: Forecast | null; g: P
         <p class="note sy-n">{goalsNote(g)}{g.src === "quote" ? " Verde e rosso: solo una partita su sette ci arriva. Alta non vuol dire conveniente: conta la quota." : ""}</p>
       </> : <p class="muted">Pochi dati per una stima.</p>}
       <div class="sy">
+        {!isHidden("partita.procontro") && row("simili", pc.play.name, pc.out ? "Questa partita non rientra" : <><Count r={pc.r} />{g && <><br /><span class="muted">Riesce {P(chance00(pc.play.id, g, at))}{at ? ` se è 0-0 al ${at}'` : ""}, di solito {Math.round(pc.play.avg00 ?? pc.r.avg)}%</span></>}</>)}
         {fc && row("mercati", "1 X 2", <>Statistiche {P(fc.home)} · {P(fc.draw)} · {P(fc.away)}{imp && <><br /><span class="muted">Quote {P(imp.home)} · {P(imp.draw)} · {P(imp.away)}</span></>}</>)}
         {ht && g && row("minuti", "Se è 0-0 all'intervallo", <>Almeno un gol {P(ht.more)} · pareggio {P(ht.draw)}<br /><span class="muted">Gol attesi in tutta la partita {fmtNum(g.lh, 1)}–{fmtNum(g.la, 1)}</span></>)}
         {g && row("minuti", "Stadio 3D", "Esito, prossimo gol e risultati sul campo, minuto per minuto")}
