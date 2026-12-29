@@ -44,6 +44,6 @@ run e2e/capire.js                    # Sintesi, stadio 3D, minuto per minuto, re
 run e2e/piano.js                     # piano di uscita dal trade: scrittura, chiusura, domanda, confronto (telefono e computer)
 run e2e/diretta.js                   # in diretta: punteggio e minuto, quota equa adesso, entrare (giudizio, barra, tutti i mercati, archivio), uscire con il piano (telefono e computer)
 run e2e/strategie.js                 # strategie: spiegazioni, numeri del passato, filtri, minuto di entrata, quota scritta (telefono e computer)
-run e2e/simili.js                    # partite simili nella pagina partita: confronto, gol per fascia, back e lay (telefono e computer)
+run e2e/simili.js                    # partite simili nella pagina partita: confronto, gol per fascia, back e lay, quote scritte in Mercati senza ricaricare (telefono e computer)
 run e2e/avvisi.js                    # avvisi: strategia in Impostazioni, partita segnalata in Avvisi, filtri in percentuale, modifica (telefono e computer)
 echo; [ $fail = 0 ] && echo "Tutte le verifiche sono terminate (controlla le righe \"errors\" qui sopra e le schermate in $W/e2e/shots)." || { echo "Almeno una verifica è fallita."; exit 1; }

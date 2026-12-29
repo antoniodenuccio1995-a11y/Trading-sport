@@ -397,6 +397,13 @@ Revisione completa (calcoli, modello, registro, dati, sicurezza, privacy, grafic
   - La copia del server (`supabase/functions/ta-alerts/model.ts`) è rigenerata con `node tools/ta-alerts/gen-model.mjs`; va ripubblicata la Edge Function `ta-alerts` (index.ts, rules.ts, webpush.ts, model.ts).
 - Verifica: `tests/v136-situazione.test.ts` (caso a mano, ricalcolo indipendente su 3.000 partite casuali, giudizio di valore, `goalBy`), `tests/v123-stadio.test.ts` (ritmo col punteggio fermo ricalcolato a parte con 1,08 e 0,90), `tools/e2e/diretta.js` e `minuti.js` (ricalcoli nel browser).
 
+### v1.36.1 · Quote scritte in Mercati subito valide in "Simili"
+- Errore: la pagina partita leggeva le quote scritte (`useCurrentOdds`) solo all'apertura; scritte in Mercati e passando a "Simili" senza ricaricare, la scheda diceva "Mancano le quote 1 e 2". Ora `storeLocalQuotes` (in `data/personal.ts`, usata da Mercati e da `saveQuotes`) manda l'evento `ta-quotes` e la pagina rilegge le quote di quella partita.
+- `groupOf` (`stats/similar.ts`): favorita e fascia anche dalla sola quota lay (Betfair o scritta a mano) se mancano chiusura e media.
+- Messaggio "Mancano le quote 1 e 2" con il collegamento "Scrivile in Mercati".
+- Le partite non ancora giocate dei campionati principali non hanno quote finché football-data non le mette nel file delle partite in arrivo (pochi giorni prima): in quei casi servono le quote scritte.
+- Verifica: `tests/v136-situazione.test.ts` (fascia dalla lay), `tools/e2e/simili.js` (partita senza quote: si scrivono 1 e 2 in Mercati, "Simili" le usa subito; sola quota lay; senza la correzione la prova fallisce).
+
 ## Cosa manca (prossime fasi)
 
 - Scanner dei mercati, strategie e backtest, validazione cronologica.

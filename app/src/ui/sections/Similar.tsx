@@ -9,6 +9,7 @@ import { MIN_N, breakEven } from "../../stats/strategies";
 import { MatchStrategies } from "./MatchStrategies";
 import { oddSource, type CurrentOdds, type OddKey, type OddNow } from "../../data/currentOdds";
 import { Card, PctTd, Seg, fmtOdd, usePref, useStore } from "../components/common";
+import { href } from "../router";
 
 const nP = (n: number) => `${n.toLocaleString("it-IT")} ${n === 1 ? "partita" : "partite"}`;
 const n1 = (v: number) => v.toFixed(1).replace(".", ",");
@@ -59,7 +60,7 @@ export function SimilarTab({ m, odds }: { m: Match; odds?: CurrentOdds }) {
       <MatchStrategies m={m} odds={odds} />
 
       <Card title="Campionato, casa e trasferta" cid="partita.simconfronto" right={<Seg<Period> label="Periodo" value={period} onChange={setPeriod} options={[["all", "Dal 2021"], ["season", "Stagione"]]} />}>
-        <p class="note sim-intro">{g ? <>Partite di {leagueName(m.lg)} con la stessa situazione di quota ({bandTxt}), {H} in casa e {A} in trasferta. Sempre dal punto di vista della partita: 1 = vince {H}.</> : "Mancano le quote 1 e 2: si confrontano solo le due squadre."}</p>
+        <p class="note sim-intro">{g ? <>Partite di {leagueName(m.lg)} con la stessa situazione di quota ({bandTxt}), {H} in casa e {A} in trasferta. Sempre dal punto di vista della partita: 1 = vince {H}.</> : <>Mancano le quote 1 e 2: si confrontano solo le due squadre. <a href={href(["partita", m.id], { tab: "mercati" })}>Scrivile in Mercati</a> per avere anche le partite con la stessa quota.</>}</p>
         <div class="tw"><table class="t sim-t">
           <thead><tr><th class="l" /><th>{leagueName(m.lg)}<small>stessa fascia</small></th><th>{H}<small>in casa</small></th><th>{A}<small>in trasferta</small></th></tr></thead>
           <tbody>
@@ -75,7 +76,7 @@ export function SimilarTab({ m, odds }: { m: Match; odds?: CurrentOdds }) {
       <ScoredByBand m={m} home={cols.home} away={cols.away} />
 
       <Card title="Back e lay nelle partite simili" cid="partita.simili" right={sim && <Seg<"lg" | "all"> label="Campionati" value={scope} onChange={setScope} options={[["lg", "Questo"], ["all", "Tutti"]]} />}>
-        {!sim ? <p class="empty">Mancano le quote 1 e 2 di questa partita.</p> : <SimTable rows={sim.rows} n={sim.n} band={bandTxt!} comm={comm} odds={odds} lg={scope === "lg" ? leagueName(m.lg) : "tutti i campionati"} />}
+        {!sim ? <p class="empty">Mancano le quote 1 e 2 di questa partita. <a href={href(["partita", m.id], { tab: "mercati" })}>Scrivile in Mercati</a> (back o lay, basta una delle due) e qui compaiono le partite simili.</p> : <SimTable rows={sim.rows} n={sim.n} band={bandTxt!} comm={comm} odds={odds} lg={scope === "lg" ? leagueName(m.lg) : "tutti i campionati"} />}
       </Card>
     </>
   );

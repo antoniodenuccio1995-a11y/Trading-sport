@@ -4,7 +4,7 @@ import { ODD_KEYS, currentOdds, oddSource, withCurrentOdds, type OddKey, type Od
 import { readQuotes, syncSeen } from "../components/useCurrentOdds";
 import { similar } from "../../stats/similar";
 import { MIN_N } from "../../stats/strategies";
-import { mergeSnaps, remoteQuotes, saveQuotes, type MatchQuotes, type QuoteSnap } from "../../data/personal";
+import { mergeSnaps, remoteQuotes, saveQuotes, storeLocalQuotes, type MatchQuotes, type QuoteSnap } from "../../data/personal";
 import type { Match } from "../../data/types";
 import { agreement, evBack, evLay, marketProbs, maxLay, minBack, verdict, type Quote } from "../../stats/market";
 import { GAP_NOTE } from "../../stats/insights";
@@ -57,7 +57,7 @@ export function MarketCompare({ m, fc }: { m: Match; fc: Forecast }) {
     remoteQuotes(m.id).then((snaps) => { if (snaps && snaps.length) setData((d) => ({ ...d, snaps: mergeSnaps(d.snaps, snaps) })); });
   }, [m.id]);
 
-  const update = (next: MatchQuotes) => { setData(next); try { localStorage.setItem(`ta.quotes.${m.id}`, JSON.stringify(next)); } catch { /* memoria piena */ } };
+  const update = (next: MatchQuotes) => { setData(next); storeLocalQuotes(m.id, next); };
   const stamp = () => ({ draftT: Date.now(), draftEx: ex, draftComm: comms[ex] ?? EX[ex].comm });
   const setQ = (key: string, side: "b" | "l", v: string) => update({ ...data, ...stamp(), draft: { ...q, [key]: { ...q[key], [side]: num(v) } } });
   const fill = (vals: Record<string, number | null>) => {

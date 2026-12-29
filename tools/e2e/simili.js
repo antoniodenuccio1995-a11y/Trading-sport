@@ -67,6 +67,63 @@ const ICON = fs.readFileSync(path.join(process.env.REPO || '/home/user/Trading-s
     ok('niente scorrimento orizzontale', await wide());
     await ctx.close();
   }
+
+  // 1.36.1 · partita senza quote scaricate: le quote 1 e 2 scritte in Mercati valgono subito in "Simili", senza ricaricare
+  {
+    await (async () => {
+      const ctx = await b.newContext({ ...devices['Pixel 7'], viewport: { width: 390, height: 844 } }), page = await ctx.newPage(), o = out.senzaQuote = {};
+      const ok = (k, v) => { o[k] = v; if (!v) fails.push(`senza quote: ${k}`); };
+      await ctx.addInitScript(() => localStorage.setItem('ta.fulvio.on', 'false'));
+      page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
+      page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push('console: ' + m.text().slice(0, 200)); });
+      await page.route('https://r2.thesportsdb.com/**', (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: ICON }));
+      let strip = null;
+      await page.route('https://cqfxjvrpspvycocvxghv.supabase.co/**', async (route) => {
+        const req = route.request(), u = new URL(req.url()), H = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
+        if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: H });
+        const m = u.pathname.match(/ta-data\/(.*)$/);
+        if (m && fs.existsSync(path.join(DATA, m[1]))) {
+          let body = fs.readFileSync(path.join(DATA, m[1]));
+          if (/\/m-/.test(m[1])) {
+            // tutte le quote delle partite non giocate tolte, come per le partite di oggi senza quote nei file
+            const snap = JSON.parse(body);
+            for (let i = 0; i < snap.n; i++) if (snap.fh[i] === null) for (const k of ['oh', 'od', 'oa', 'oo', 'ou', 'ch', 'cd', 'ca', 'co', 'cu', 'bh', 'bd', 'ba']) if (snap[k]) snap[k][i] = null;
+            strip = true; body = JSON.stringify(snap);
+          }
+          return route.fulfill({ status: 200, contentType: 'application/json', body, headers: H });
+        }
+        return route.fulfill({ status: 200, contentType: 'application/json', body: '[]', headers: H });
+      });
+      await page.goto(FILE + '#/?d=2026-11-08'); await page.waitForSelector('a.mrow', { timeout: 20000 });
+      ok('dati senza quote', strip === true);
+      const link = (await page.$$eval('a.mrow', (l) => l.map((a) => a.getAttribute('href'))))[1].replace(/\?.*$/, '');
+      await page.goto(FILE + link + '?tab=simili');
+      const card = page.locator('[data-cid="partita.simili"]');
+      await card.waitFor();
+      ok('avviso con il collegamento a Mercati', /Mancano le quote 1 e 2/.test(await card.innerText()) && (await card.locator('a:has-text("Scrivile in Mercati")').count()) === 1);
+      await card.locator('a:has-text("Scrivile in Mercati")').click();
+      await page.waitForSelector('input[aria-label^="Quota back"]');
+      const backs = page.locator('input[aria-label^="Quota back"]');
+      // le prime tre righe sono 1, X, 2
+      await backs.nth(0).fill('1,72'); await backs.nth(0).dispatchEvent('input');
+      await backs.nth(2).fill('4,80'); await backs.nth(2).dispatchEvent('input');
+      await page.locator('nav.tabs a[href*="tab=simili"]').click();
+      await card.waitFor();
+      await page.waitForTimeout(300);
+      const txt = await card.innerText();
+      ok('simili con le quote scritte, senza ricaricare', !/Mancano le quote/.test(txt) && (await card.locator('tbody tr').count()) >= 3);
+      const intro = await page.locator('[data-cid="partita.simconfronto"] .sim-intro').innerText();
+      ok('fascia dalla quota scritta', /favorita in casa, quota 1,50–1,99/.test(intro));
+      // solo la quota lay (chi usa l'exchange): basta anche quella
+      await page.evaluate((id) => localStorage.setItem('ta.quotes.' + id, JSON.stringify({ snaps: [], draft: { '1': { l: 3.1 }, '2': { l: 2.2 } }, draftT: Date.now(), draftEx: 'betfair', draftComm: 5 })), link.match(/partita\/(\d+)/)[1]);
+      await page.reload(); await card.waitFor(); await page.waitForTimeout(300);
+      const intro2 = await page.locator('[data-cid="partita.simconfronto"] .sim-intro').innerText();
+      ok('fascia dalla sola quota lay', /favorita in trasferta, quota 2,00–2,49/.test(intro2));
+      await page.screenshot({ path: 'e2e/shots/simili-senza-quote.png', fullPage: true });
+      ok('niente scorrimento orizzontale', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
+      await ctx.close();
+    })();
+  }
   await b.close();
   console.log(JSON.stringify({ out, fails, errors }, null, 1));
 })();

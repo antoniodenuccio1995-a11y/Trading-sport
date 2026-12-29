@@ -57,6 +57,7 @@ Aggiornato al 28 dicembre 2026, versione **1.28**. Da leggere all'inizio di una 
 | 1.34 | Quote Pinnacle come riferimento (`ps_*`, `pc_*`, `stats/pinnacle.ts`); football-data non le pubblica più da gennaio 2026, quindi solo storico |
 | 1.35 | Riordino: barra in basso con Strategie, menu ☰, partite in corso in cima, Impostazioni in tre schede |
 | 1.36 | "Entrare adesso?" con giudizio a tre livelli (margine 3 punti), barra delle quote e tabella di tutti i mercati; partite come questa nell'archivio (`stats/situation.ts`); distribuzione dei gol con periodo e fatti/subiti; minuti dei gol dal 2021/22; stima in diretta ritarata (`OPEN` 1,08, `LEADER` 0,90; script di taratura non nel repository, metodo in ARCHITETTURA) |
+| 1.36.1 | Quote scritte in Mercati subito valide in Simili (evento `ta-quotes`), fascia anche dalla sola lay |
 | 1.23 | Stadio 3D nella scheda Minuto per minuto al posto dell'onda: le torri sul campo sono le probabilità (esito, prossimo gol, risultati), con squadre che giocano, pubblico e tabellone; tabella "entro quando arriva il gol" provata su circa 11.800 partite. Piano di uscita dal trade: obiettivo, stop e minuto massimo con gli euro accanto, domanda "Hai seguito il piano?" a trade chiuso e confronto dei rendimenti nella control room. Etichette più leggibili nei temi chiari |
 
 ## Decisioni già prese dal proprietario
