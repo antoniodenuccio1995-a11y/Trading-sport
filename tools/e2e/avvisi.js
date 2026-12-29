@@ -1,5 +1,6 @@
 // 1.26 · Avvisi: strategia da un modello, partita in diretta che la rispetta, modifica, spegnimento, salvataggio sull'account.
 // 1.33 · strategie in Impostazioni, partite segnalate in Avvisi, filtri sulle probabilità del modello.
+// 1.37 · in Impostazioni ci sono anche i modelli di "Prima del via" (verificati in prima.js).
 const { chromium, devices } = require('playwright');
 const path = require('path'), fs = require('fs');
 const DATA = path.resolve('e2e/data'), FILE = 'file://' + path.resolve('e2e/TradingAnalytics.html');
@@ -76,7 +77,7 @@ const session = { access_token: jwt, token_type: 'bearer', expires_in: 3600, exp
     ok('larghezza avvisi vuota', await wide());
     await page.screenshot({ path: `e2e/shots/avvisi-${tag}-vuota.png`, fullPage: true });
     await page.goto(SET); await until('.al-tpl-b');
-    ok('quattro modelli in impostazioni', await page.locator('.al-tpl-b').count() === 4);
+    ok('quattro modelli in impostazioni', await page.locator('#strategie-avvisi .al-tpl-b').count() === 4 && await page.locator('#prima-del-via .al-tpl-b').count() === 4);
     ok('larghezza impostazioni', await wide());
     // modello "0-0 con tanti tiri": 55'–70', 0-0, almeno 6 tiri in porta
     await page.locator('.al-tpl-b:has-text("0-0 con tanti tiri")').click();

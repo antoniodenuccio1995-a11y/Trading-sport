@@ -80,10 +80,19 @@ export function probabilities(lh: number, la: number) {
 export function forecast(all: Match[], lg: string, day: number, home: number, away: number): Forecast | null {
   const league = all.filter((m) => m.lg === lg && played(m) && m.d < day && m.d >= day - 365);
   if (league.length < 30) return null;
-  const avgH = league.reduce((s, m) => s + m.fh!, 0) / league.length;
-  const avgA = league.reduce((s, m) => s + m.fa!, 0) / league.length;
   const hm = all.filter((m) => m.lg === lg && played(m) && m.d < day && m.h === home).slice(-19);
   const am = all.filter((m) => m.lg === lg && played(m) && m.d < day && m.a === away).slice(-19);
+  return forecastFrom(league, hm, am);
+}
+
+/**
+ * Lo stesso calcolo di forecast, con le partite già scelte: campionato nei 365 giorni prima, ultime 19 della squadra
+ * di casa in casa e dell'ospite in trasferta (stesso campionato, giocate prima). Serve per rifarlo su molte partite di fila.
+ */
+export function forecastFrom(league: Match[], hm: Match[], am: Match[]): Forecast | null {
+  if (league.length < 30) return null;
+  const avgH = league.reduce((s, m) => s + m.fh!, 0) / league.length;
+  const avgA = league.reduce((s, m) => s + m.fa!, 0) / league.length;
   if (!hm.length || !am.length || avgH <= 0 || avgA <= 0) return null;
   const attH = shrink(hm.reduce((s, m) => s + m.fh!, 0) / hm.length / avgH, hm.length);
   const defH = shrink(hm.reduce((s, m) => s + m.fa!, 0) / hm.length / avgA, hm.length);

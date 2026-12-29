@@ -1,6 +1,6 @@
 // Le tue strategie per gli avvisi (1.26, spostate in Impostazioni nella 1.33): notifiche, elenco, modelli e modulo.
 import { useEffect, useState } from "preact/hooks";
-import { deleteRule, disablePush, EMPTY_RULE, enablePush, histChoices, HIST_MIN_N, pushState, saveRule, syncRules, TEMPLATES, testPush, toggleRule, useRules, type AlertRule, type PushState } from "../../data/alerts";
+import { deleteRule, disablePush, EMPTY_RULE, enablePush, getPreRules, histChoices, HIST_MIN_N, pushState, saveRule, syncRules, TEMPLATES, testPush, toggleRule, usePreRules, useRules, type AlertRule, type PushState } from "../../data/alerts";
 import { NO_LIVE } from "../../data/live";
 import { leagueName } from "../../data/store";
 import { cleanRule, HIST_GROUP, PROB_LABEL, SCORE_LABEL, type HistFilter, type HistGroup, type ProbFilter, type ProbKey, type ScoreRule } from "../../../../supabase/functions/ta-alerts/rules";
@@ -35,6 +35,7 @@ export function ruleSummary(r: AlertRule): string {
   if (r.favMax !== null) out.push(`favorita a quota fino a ${fmtOdd(r.favMax)}`);
   for (const f of r.probs) out.push(probText(f));
   if (r.hist) out.push(histText(r.hist));
+  if (r.pre) out.push(`solo le partite di «${getPreRules().find((p) => p.id === r.pre)?.name ?? "Prima del via"}»`);
   out.push(r.leagues.length ? r.leagues.map(leagueName).join(", ") : "tutti i campionati");
   return out.join(" · ");
 }
@@ -145,7 +146,7 @@ function PushCard({ session, count }: { session: boolean; count: number }) {
   );
 }
 
-function IntIn({ label, value, onValue, min = 0, max = 90 }: { label: string; value: number | null; onValue: (v: number | null) => void; min?: number; max?: number }) {
+export function IntIn({ label, value, onValue, min = 0, max = 90 }: { label: string; value: number | null; onValue: (v: number | null) => void; min?: number; max?: number }) {
   return (
     <label>{label}
       <input class="input" type="number" inputMode="numeric" min={min} max={max} placeholder="—" value={value ?? ""}
@@ -156,6 +157,7 @@ function IntIn({ label, value, onValue, min = 0, max = 90 }: { label: string; va
 
 function RuleEditor({ value, onSave, onCancel, leagues }: { value: Draft; onSave: (r: Draft) => void; onCancel: () => void; leagues: string[] }) {
   const [r, setR] = useState(value);
+  const pre = usePreRules();
   const set = <K extends keyof AlertRule>(k: K, v: AlertRule[K]) => setR((x) => ({ ...x, [k]: v }));
   const toggleLg = (c: string) => set("leagues", r.leagues.includes(c) ? r.leagues.filter((x) => x !== c) : [...r.leagues, c]);
   const setProb = (i: number, f: Partial<ProbFilter>) => set("probs", r.probs.map((x, j) => (j === i ? { ...x, ...f } : x)));
@@ -171,6 +173,15 @@ function RuleEditor({ value, onSave, onCancel, leagues }: { value: Draft; onSave
       <form class="al-form" onSubmit={(e) => { e.preventDefault(); if (!bad) onSave(r); }}>
         <div class="form-grid">
           <label class="span2">Nome<input class="input" maxLength={60} value={r.name} onInput={(e) => set("name", (e.target as HTMLInputElement).value)} /></label>
+          {pre.length > 0 && (
+            <label class="span2">Quali partite
+              <select class="input" value={r.pre ?? ""} onChange={(e) => set("pre", (e.target as HTMLSelectElement).value || null)}>
+                <option value="">Tutte</option>
+                {pre.map((p) => <option key={p.id} value={p.id}>Solo le partite di «{p.name}» (Prima del via)</option>)}
+                {r.pre && !pre.some((p) => p.id === r.pre) && <option value={r.pre}>Lista non più presente</option>}
+              </select>
+            </label>
+          )}
           <IntIn label="Dal minuto" value={r.from} onValue={(v) => set("from", v ?? 0)} />
           <IntIn label="Al minuto" value={r.to} onValue={(v) => set("to", v ?? 90)} />
           <label class="span2">Risultato
@@ -213,7 +224,8 @@ function RuleEditor({ value, onSave, onCancel, leagues }: { value: Draft; onSave
         </div>
         <p class="note">Tiri, tiri in porta e corner sono delle due squadre insieme. La quota della favorita è quella pre-partita (media dei bookmaker): le partite senza quota non entrano nelle condizioni sulla favorita. L'intervallo conta come 45'.
           {r.probs.length > 0 && " Le probabilità sono quelle del modello minuto per minuto (le stesse della scheda In diretta): il modello non conosce espulsioni e andamento della partita."}
-          {(r.probs.length > 0 || r.hist) && " Per le notifiche l'app manda al server questi calcoli per le partite dei prossimi 7 giorni ogni volta che la apri: aprila almeno una volta a settimana."}</p>
+          {r.pre && " «Prima del via»: le partite di quella lista per il giorno della partita, con il suo massimo al giorno."}
+          {(r.probs.length > 0 || r.hist || r.pre) && " Per le notifiche l'app manda al server questi calcoli per le partite dei prossimi 7 giorni ogni volta che la apri: aprila almeno una volta a settimana."}</p>
         {bad && <p class="note err" role="alert">{bad}</p>}
         <div class="row">
           <button class="btn primary" disabled={!!bad}>Salva</button>
@@ -224,7 +236,7 @@ function RuleEditor({ value, onSave, onCancel, leagues }: { value: Draft; onSave
   );
 }
 
-function HistEditor({ value, onValue }: { value: HistFilter | null; onValue: (h: HistFilter | null) => void }) {
+export function HistEditor({ value, onValue }: { value: HistFilter | null; onValue: (h: HistFilter | null) => void }) {
   const choices = histChoices();
   if (!value) return (
     <button type="button" class="btn al-prob-add" onClick={() => onValue({ s: choices[0].id, g: "sim", n: HIST_MIN_N, win: null, roi: null })}>+ Aggiungi un filtro sul passato</button>
