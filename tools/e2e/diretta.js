@@ -1,4 +1,4 @@
-// 1.24 · In diretta: partita vera (live.json simulato), quota equa adesso, entrare adesso, uscire con il piano.
+// 1.24 · In diretta: partita vera (live.json simulato), uscire con il piano, entrare adesso (1.38: stima dalle quote, chiusura dal riquadro, partita senza quote).
 const { chromium, devices } = require('playwright');
 const path = require('path'), fs = require('fs');
 // pagina servita da un indirizzo finto: con file:// Chromium a volte perde localStorage (e l'accesso) al cambio pagina
@@ -10,14 +10,16 @@ const jwt = `${b64({ alg: 'HS256', typ: 'JWT' })}.${b64({ sub: 'u1', email: 'tes
 const session = { access_token: jwt, token_type: 'bearer', expires_in: 3600, expires_at: now + 3600, refresh_token: 'r', user: { id: 'u1', aud: 'authenticated', role: 'authenticated', email: 'test@example.com', app_metadata: {}, user_metadata: {}, created_at: new Date().toISOString() } };
 const seed = () => new Map(JSON.parse(fs.readFileSync('e2e/trades-big.json', 'utf8')).map((t) => [`trade|${t.id}`, { kind: 'trade', key: String(t.id), value: t }]));
 (async () => {
-  const b = await chromium.launch(), errors = [], fails = [], out = {};
-  for (const [tag, opts] of [['mob', { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } }], ['desk', { viewport: { width: 1360, height: 900 } }]]) {
+  // senza scheda grafica lo stadio 3D rallenta tutto di 7 volte: qui è spento, lo prova capire.js
+  const b = await chromium.launch({ args: ['--disable-3d-apis'] }), errors = [], fails = [], out = {}, DAY = Date.UTC(2026, 10, 8) / 864e5;
+  for (const [tag, opts] of [['mob', { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } }], ['desk', { viewport: { width: 1360, height: 900 } }], ['senza', { ...devices['Pixel 7'], viewport: { width: 360, height: 780 } }]]) {
+  if (process.env.SOLO && process.env.SOLO !== tag) continue; // SOLO=mob|desk|senza: un giro solo
   let live = { v: 1, at: '2026-11-08T15:11:30Z', m: {} };
   const db = seed(), ctx = await b.newContext(opts), page = await ctx.newPage(), o = out[tag] = {};
   const ok = (k, v) => { o[k] = v; if (!v) fails.push(`${tag}: ${k}`); };
   await ctx.addInitScript(() => localStorage.setItem('ta.fulvio.on', 'false'));
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
-  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push('console: ' + m.text().slice(0, 200)); });
+  page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|WebGL/.test(m.text())) errors.push('console: ' + m.text().slice(0, 200)); });
   page.on('dialog', (d) => d.accept());
   await page.route('http://ta.test/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: HTML }));
   await page.route('https://r2.thesportsdb.com/**', (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: ICON }));
@@ -26,6 +28,12 @@ const seed = () => new Map(JSON.parse(fs.readFileSync('e2e/trades-big.json', 'ut
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: H });
     const m = u.pathname.match(/ta-data\/(.*)$/);
     if (m && m[1] === 'v1/live.json') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(live), headers: H });
+    // terzo giro: la stessa giornata senza nessuna quota di prima del via
+    if (m && tag === 'senza' && /\/m-/.test(m[1])) {
+      const doc = JSON.parse(fs.readFileSync(path.join(DATA, m[1])));
+      for (const k of ['oh', 'od', 'oa', 'oo', 'ou', 'ch', 'cd', 'ca', 'co', 'cu', 'bh', 'bd', 'ba']) if (doc[k]) doc[k] = doc[k].map((v, i) => (doc.d[i] === DAY ? null : v));
+      return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(doc), headers: H });
+    }
     if (m && fs.existsSync(path.join(DATA, m[1]))) return route.fulfill({ status: 200, contentType: 'application/json', body: fs.readFileSync(path.join(DATA, m[1])), headers: H });
     if (u.pathname.startsWith('/auth/v1/token')) return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(session), headers: H });
     if (u.pathname.startsWith('/auth/v1/')) return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(session.user), headers: H });
@@ -64,6 +72,18 @@ const seed = () => new Map(JSON.parse(fs.readFileSync('e2e/trades-big.json', 'ut
   const rowL = page.locator('a.mrow:has-text("Napoli")');
   ok('lista: punteggio e minuto', (await rowL.locator('.lv-sc-row').count()) === 1 && /1–1/.test(await rowL.locator('.lv-sc-row').innerText()) && /67'/.test(await rowL.locator('.lv-ko').innerText()));
   ok('lista larghezza', await wide());
+  // 1.38 · striscia dei trade aperti, con minuto e punteggio, verso "Uscire adesso?"
+  const strip = page.locator('.ot-row:has-text("Napoli")');
+  ok('partite: trade aperto in cima', (await strip.count()) === 1 && /67' · 1–1/.test(await strip.innerText()) && /Back Over 2,5 a 2,10/.test(await strip.innerText()) && (await strip.getAttribute('href')).includes('tab=minuti'));
+  if (tag === 'senza') {
+    await strip.click(); await page.waitForSelector('.lv-ent');
+    await page.locator('.lv-ent > summary').click(); await page.locator('.lv-form select').selectOption('o25'); await page.locator('.lv-form input').first().fill('1,60'); await page.waitForTimeout(200);
+    const e = (await page.locator('.lv-entry').innerText()).replace(/\s+/g, ' '); o.entrata = e.slice(0, 500);
+    ok('senza quote: nessun giudizio', /Mancano le quote/.test(e) && /non do un giudizio/.test(e) && !/Meglio della stima|Peggio della stima/.test(e) && await page.locator('.lv-scale').count() === 0);
+    ok('senza quote: larghezza', await wide());
+    await page.locator('[data-cid="partita.diretta"]').screenshot({ path: 'e2e/shots/diretta-senza.png' });
+    await ctx.close(); continue;
+  }
   await rowL.screenshot({ path: `e2e/shots/diretta-${tag}-lista.png` });
   await page.goto(FILE + link); await page.waitForSelector('.lv-big');
   ok('punteggio in testa', /1 – 1/.test(await page.locator('.lv-big').innerText()) && /67'/.test(await page.locator('.lv-big').innerText()));
@@ -78,32 +98,36 @@ const seed = () => new Map(JSON.parse(fs.readFileSync('e2e/trades-big.json', 'ut
   const mm = await page.locator('[data-cid="partita.live"] .lv-min b').innerText();
   ok('minuto seguito', mm === "67'");
   ok('punteggio seguito', (await page.locator('[data-cid="partita.live"] .lv-score output').allInnerTexts()).join('-') === '1-1');
+  // con un trade aperto si parte dall'uscita, "Entrare adesso?" è chiuso
+  ok('uscire prima di entrare', await page.evaluate(() => { const x = document.querySelector('.lv-exit'), e = document.querySelector('.lv-ent'); return !e.open && x.getBoundingClientRect().top < e.getBoundingClientRect().top; }));
+  await card.locator('.lv-ent > summary').click(); await page.waitForSelector('.lv-form');
   // entrare adesso: Over 2,5 back a 1,60
   await card.locator('.lv-form select').selectOption('o25');
   await card.locator('.lv-form input').first().fill('1,60'); await page.waitForTimeout(200);
-  const ent = (await card.locator('.lv-sig').first().innerText()).replace(/\s+/g, ' '); o.entrata = ent;
+  const ent = (await card.locator('.lv-entry').innerText()).replace(/\s+/g, ' '); o.entrata = ent;
   // ricalcolo dal testo: stima p, resa = p·0,6·0,95 − (1 − p)
-  const p = Number(ent.match(/Stima del modello: (\d+)%/)[1]) / 100;
+  const p = Number(ent.match(/Stima: (\d+)%/)[1]) / 100;
   const ev = Math.round((p * 0.6 * 0.95 - (1 - p)) * 100);
   o.ricalcolo = { p, ev };
-  ok('resa coerente (±1 per gli arrotondamenti)', (() => { const m = ent.match(/resa attesa secondo il modello è ([+−]?)(\d+)%/); if (!m) return false; const v = (m[1] === '−' ? -1 : 1) * Number(m[2]); return Math.abs(v - ev) <= 1; })());
+  ok('resa coerente (±1 per gli arrotondamenti)', (() => { const m = ent.match(/(?:Sulla carta|la stima dà) ([+−]?)(\d+)%/); if (!m) return /In linea con la stima/.test(ent); const v = (m[1] === '−' ? -1 : 1) * Number(m[2]); return Math.abs(v - ev) <= 1; })());
+  ok('mai un invito a entrare', !/Di valore/i.test(ent) && (!/Meglio della stima/.test(ent) || /Non è un segnale per entrare/.test(ent)));
   // 1.36 · giudizio: ricalcolo delle quote di confine con la stima mostrata (margine 3 punti, commissione 5%)
   const be = (x) => 1 + (1 - x) / (x * 0.95);
   const head = (await card.locator('.lv-vhead').first().innerText()).replace(/\s+/g, ' ');
   o.giudizio = head;
-  const want = 1.6 >= be(p - 0.03) ? 'Di valore' : 1.6 <= be(p + 0.03) ? 'Non di valore' : 'Al limite';
+  const want = 1.6 >= be(p - 0.03) ? 'Meglio della stima' : 1.6 <= be(p + 0.03) ? 'Peggio della stima' : 'In linea con la stima';
   ok('giudizio coerente con la stima', head.includes(want) || Math.abs(1.6 - be(p - 0.03)) < 0.03 || Math.abs(1.6 - be(p + 0.03)) < 0.03);
   ok('barra delle quote con la tacca', (await card.locator('.lv-scale .lv-scale-q').count()) === 1);
   const archT = (await card.locator('.lv-arch').innerText()).replace(/\s+/g, ' '); o.archivio = archT;
   ok('secondo parere dall\'archivio', /partite come questa|troppo poche|Nessuna partita/.test(archT));
-  // tutti i mercati: apri, controlla la soglia del back sull'Over 2,5, tocca un mercato
+  // tutti i mercati: apri, controlla la quota in pari del back sull'Over 2,5, tocca un mercato
   await card.locator('.lv-all summary').click();
   const allRows = card.locator('.lv-allt tbody tr');
   ok('tutti i mercati: righe', (await allRows.count()) >= 4);
   const ovRow = (await card.locator('.lv-allt tbody tr:has-text("Over 2,5")').innerText()).split(/\t|\n/).map((x) => x.trim()).filter(Boolean);
   o.rigaOver = ovRow;
   const pm = Number(ovRow[1].replace('%', '')) / 100, backFrom = Number(ovRow[3].replace(',', '.'));
-  ok('tutti i mercati: back da ricalcolato', Math.abs(backFrom - be(pm - 0.03)) < 0.06);
+  ok('tutti i mercati: back da ricalcolato', backFrom <= be(pm - 0.006) + 0.01 && backFrom >= be(pm + 0.006) - 0.01);
   await card.locator('.lv-allt button:has-text("Under 2,5")').click(); await page.waitForTimeout(150);
   ok('tutti i mercati: tocco sceglie il mercato', (await card.locator('.lv-form select').inputValue()) === 'u25');
   ok('larghezza con tutti i mercati', await wide());
@@ -114,7 +138,7 @@ const seed = () => new Map(JSON.parse(fs.readFileSync('e2e/trades-big.json', 'ut
   await lm.locator('.lv-what button:has-text("Archivio")').click(); await page.waitForSelector('.sit');
   const sitT = (await lm.locator('.sit').innerText()).replace(/\s+/g, ' '); o.sit = sitT.slice(0, 400);
   ok('archivio: frase con il numero di partite', /\d+ partite? .*sul 1-1 al 67'|nessuna partita/i.test(sitT));
-  ok('archivio: tabella con modello e accordo', (await lm.locator('.sit-t tbody tr').count()) >= 6 || /nessuna partita/i.test(sitT));
+  ok('archivio: tabella con stima e accordo', (await lm.locator('.sit-t tbody tr').count()) >= 6 || /nessuna partita/i.test(sitT));
   await lm.locator('.sit-scope button:has-text("Tutti i campionati")').click(); await page.waitForTimeout(150);
   ok('archivio: tutti i campionati', /di tutti i campionati/.test(await lm.locator('.sit-intro').innerText()));
   ok('archivio: larghezza', await wide());
@@ -128,6 +152,34 @@ const seed = () => new Map(JSON.parse(fs.readFileSync('e2e/trades-big.json', 'ut
   ok('stop', /Stop raggiunto/.test(tr) && !/Minuto massimo/.test(tr) && /a mente fredda/.test(tr));
   ok('rosso dopo ingresso', /Espulsione per Lazio al 58'/.test(tr) && /Gol di Lazio al 45'\+2'/.test(tr) && !/al 12'/.test(tr));
   ok('larghezza', await wide());
+  // 1.38 · chiusura registrata da qui: due passi, risultato nel registro, piano, annulla
+  await card.locator('button:has-text("Ho chiuso: registra")').click();
+  ok('chiusura: prima chiede', /Hai già chiuso sull'exchange/.test(await card.locator('.lv-close').innerText()) && db.get(`trade|${tid}`).value.res === 'open');
+  await card.locator('.lv-close').screenshot({ path: `e2e/shots/diretta-${tag}-chiusura.png` });
+  await card.locator('.lv-close button.primary').click(); await page.waitForSelector('.lv-done');
+  const cl = db.get(`trade|${tid}`).value; o.chiuso = { res: cl.res, exitpl: cl.exitpl, n: cl.n };
+  ok('chiusura: registrata', cl.res === 'exit' && cl.exitpl === -4.17 && /Chiuso a 3,60 al 67'/.test(cl.n) && cl.s === 10 && cl.q === 2.1);
+  await card.locator('.lv-done button:has-text("Sì, seguito")').click(); await page.waitForTimeout(300);
+  ok('chiusura: piano seguito', db.get(`trade|${tid}`).value.kept === 1);
+  // 1.38 · Apri il trade subito dopo una perdita: il freno chiede prima di salvare
+  if (!(await card.locator('.lv-ent').evaluate((d) => d.open))) await card.locator('.lv-ent > summary').click();
+  const nBefore = db.size;
+  await card.locator('.lv-form input').first().fill('1,60'); await card.locator('.lv-open').click(); await page.waitForSelector('.brake');
+  const save = page.locator('.lv-entry button.primary');
+  o.freno = (await page.locator('.brake').innerText()).replace(/\s+/g, ' ');
+  ok('freno: fermo dopo una perdita', /Pausa|Fermati per oggi/.test(o.freno) && await save.isDisabled());
+  ok('freno: larghezza', await wide());
+  await page.locator('.brake').screenshot({ path: `e2e/shots/diretta-${tag}-freno.png` });
+  await page.locator('.brake input[type=checkbox]').check(); await save.click();
+  await page.waitForFunction(() => !document.querySelector('.brake')); await page.waitForTimeout(200);
+  const nuovo = [...db.values()].filter((x) => x.kind === 'trade' && x.value.mid === id && x.value.res === 'open').map((x) => x.value)[0];
+  o.nuovo = nuovo && { mkey: nuovo.mkey, q: nuovo.q, comm: nuovo.comm, side: nuovo.side, st: nuovo.st };
+  ok('apri il trade: salvato', db.size === nBefore + 1 && nuovo.mkey === 'o25' && nuovo.q === 1.6 && nuovo.side === 'back' && nuovo.comm === 5);
+  ok('apri il trade: minuto vero, nessun allarme sul rosso di prima', nuovo.em === 67 && !/Espulsione/.test(await card.locator('.lv-trade:has-text("a 1,60")').innerText()));
+  ok('apri il trade: compare in Uscire adesso', (await card.locator('.lv-exit').innerText()).includes('Back Over 2,5 a 1,60'));
+  // annulla la chiusura del primo
+  await card.locator('.lv-done button:has-text("Annulla la chiusura")').click(); await page.waitForTimeout(300);
+  ok('annulla la chiusura', db.get(`trade|${tid}`).value.res === 'open' && await card.locator('.lv-trade').count() === 2);
   await card.screenshot({ path: `e2e/shots/diretta-${tag}.png` });
   // cambio a mano e ritorno alla diretta
   await page.locator('[data-cid="partita.live"] .lv-quick button:has-text("85\'")').click(); await page.waitForTimeout(200);

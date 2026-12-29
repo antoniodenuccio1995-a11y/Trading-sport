@@ -6,10 +6,12 @@ import { leagueName, matchById, teamName } from "../../data/store";
 import { played, type Match as M } from "../../data/types";
 import { leagueAll, matchForecast } from "../../stats/derived";
 import { implied, type Forecast } from "../../stats/poisson";
+import { canJudge, preGoals, type PreGoals } from "../../stats/implied";
+import { HI, estimates, level, levelClass, type HiKey } from "../../stats/highlights";
 import { standings } from "../../stats/standings";
 import { h2h, leagueTeamAgg, teamAgg, teamMatches } from "../../stats/team";
 import { h2hSummary } from "../../stats/h2h";
-import { Card, Form, Pager, Seg, Tabs, TeamLink, fmtOdd, fmtPct, heat, usePaged, usePref, useStore } from "../components/common";
+import { Card, Form, Pager, Seg, Tabs, TeamLink, fmtOdd, fmtPct, usePaged, usePref, useStore } from "../components/common";
 import { CompareBars, CompareLegend, OverLadder, Signals } from "../sections/Compare";
 import { PeriodSeg, periodLabel, periodSeasons, type Period } from "../components/period";
 import { MATCH_TABS, matchTab } from "../../data/matchTabs";
@@ -38,6 +40,7 @@ import { CompLegend, CompTag, VenueTag } from "../components/comp";
 
 /** 1.623 → "1,62" (decimali con la virgola nelle frasi) */
 const dec2 = (v: number) => v.toFixed(2).replace(".", ",");
+const plu = (n: number, one: string, many: string) => `${n} ${n === 1 ? one : many}`;
 const nPartite = (n: number) => `${n} ${n === 1 ? "partita" : "partite"}`;
 
 export function MatchPage({ route }: { route: Route }) {
@@ -60,6 +63,8 @@ function Analysis({ m, tab }: { m: M; tab: string }) {
   const on = !done && live.row && live.row.st !== "pre" ? live.row : null;
   // partita in corso: "In diretta" è la prima scheda e si apre da sola
   const inPlay = !!on && on.st === "in";
+  // da dove partono Sintesi e diretta: le quote di prima del via, altrimenti le statistiche (1.38)
+  const g = useMemo(() => preGoals(m, fc, cur.q), [m, fc, cur.q]);
   const tabs = useMemo(() => (inPlay ? [["minuti", "In diretta"] as [string, string], ...MATCH_TABS.filter(([k]) => k !== "minuti")] : MATCH_TABS), [inPlay]);
   tab = tab || (inPlay ? "minuti" : "sintesi");
 
@@ -73,7 +78,7 @@ function Analysis({ m, tab }: { m: M; tab: string }) {
           <div><TeamBadge id={m.a} size={64} /><div class="tn"><TeamLink id={m.a} season={m.s} badge={false} /></div><div class="muted">{posA ? `${posA.pos}° · ${posA.pts} pt` : ""} <Form list={posA?.form ?? []} /></div></div>
         </div>
         {done && <GoalTimeline m={m} />}
-        {fc && (
+        {fc && !on && (
           <div class="bar3" style="margin-top:14px" role="img" aria-label={`Probabilità: 1 ${fmtPct(fc.home * 100)}, X ${fmtPct(fc.draw * 100)}, 2 ${fmtPct(fc.away * 100)}`}>
             <div class="b1" style={`width:${fc.home * 100}%`}>1 · {fmtPct(fc.home * 100)}</div>
             <div class="bx" style={`width:${fc.draw * 100}%`}>X · {fmtPct(fc.draw * 100)}</div>
@@ -83,19 +88,27 @@ function Analysis({ m, tab }: { m: M; tab: string }) {
       </Card>
       <Tabs tabs={tabs} active={tab} link={(k) => href(["partita", m.id], { tab: k })} />
       <SectionJump page="partita" tab={tab} />
-      {tab === "sintesi" && <><MatchSummary m={cur.m} fc={fc} />{!played(m) && <KeyPoints m={cur.m} fc={fc} />}</>}
-      {tab === "mercati" && <Markets m={m} fc={fc} />}
+      {tab === "sintesi" && <><MatchSummary m={cur.m} fc={fc} g={g} />{!played(m) && <KeyPoints m={cur.m} fc={fc} />}</>}
+      {tab === "mercati" && <Markets m={m} fc={fc} g={g} />}
       {tab === "simili" && <SimilarTab m={cur.m} odds={cur.odds} />}
-      {tab === "minuti" && <>{fc && on && <LiveSignals m={m} fc={fc} live={on} at={live.at} manual={!!live.man}>{live.man ? <ManualPanel m={m} man={live.man} /> : <ManualStart m={m} espn={live.espn} />}</LiveSignals>}{!done && !on && <p class="note lv-soon">{NO_LIVE.has(m.lg) ? inLiveWindow(m.ko) ? "La diretta automatica non c'è per questo campionato (ESPN non lo copre): puoi seguirla a mano qui sotto." : "La diretta automatica non c'è per questo campionato (ESPN non lo copre). Dal fischio d'inizio potrai seguirla a mano qui." : inLiveWindow(m.ko) ? "La diretta si accende qui al fischio d'inizio, con punteggio, minuto, \"Entrare adesso?\" e \"Uscire adesso?\"." : `In diretta: dal fischio d'inizio (ore ${kickoffTime(m.ko)}) qui compaiono punteggio, minuto, "Entrare adesso?" e "Uscire adesso?". Si aggiorna da sola ogni minuto.`}</p>}{fc && !done && !on && inLiveWindow(m.ko) && <ManualStart m={m} espn={null} />}{fc ? <LiveMinute key={m.id} m={m} fc={fc} live={on} /> : <Card><p class="empty">Pochi dati per una stima minuto per minuto.</p></Card>}<MatchReaction m={m} /></>}
+      {tab === "minuti" && <>{on && <LiveSignals m={m} g={g} live={on} at={live.at} manual={!!live.man}>{live.man ? <ManualPanel m={m} man={live.man} /> : <ManualStart m={m} espn={live.espn} />}</LiveSignals>}{!done && !on && <p class="note lv-soon">{NO_LIVE.has(m.lg) ? inLiveWindow(m.ko) ? "La diretta automatica non c'è per questo campionato (ESPN non lo copre): puoi seguirla a mano qui sotto." : "La diretta automatica non c'è per questo campionato (ESPN non lo copre). Dal fischio d'inizio potrai seguirla a mano qui." : inLiveWindow(m.ko) ? "La diretta si accende qui al fischio d'inizio, con punteggio, minuto, \"Entrare adesso?\" e \"Uscire adesso?\"." : `In diretta: dal fischio d'inizio (ore ${kickoffTime(m.ko)}) qui compaiono punteggio, minuto, "Entrare adesso?" e "Uscire adesso?". Si aggiorna da sola ogni minuto.`}</p>}{!done && !on && inLiveWindow(m.ko) && <ManualStart m={m} espn={null} />}{g ? <LiveMinute key={m.id} m={m} g={g} live={on} /> : <Card><p class="empty">Pochi dati per una stima minuto per minuto.</p></Card>}<MatchReaction m={m} /></>}
       {tab === "statistiche" && <><MatchProfiles m={m} /><Stats m={m} all={all} /></>}
-      {tab === "tempi" && <><div data-tour="halves"><MatchHalves m={m} leagueAll={all} model={fc?.halves ?? null} /></div><div data-tour="minutes"><MatchMinutes m={m} /></div></>}
+      {tab === "tempi" && <><div data-tour="halves"><MatchHalves m={m} leagueAll={all} model={fc?.halves ?? null} g={g} /></div><div data-tour="minutes"><MatchMinutes m={m} /></div></>}
       {tab === "forma" && <><FormTab m={m} /><StandingsTab m={m} season={season} /></>}
     </>
   );
 }
 
-function Markets({ m, fc }: { m: M; fc: Forecast | null }) {
+/** Stesso mercato con la stima dalle quote (null se di quel mercato mancano): percentuale e colore. */
+function QuoteTd({ k, g, e }: { k: string; g: PreGoals; e: ReturnType<typeof estimates> }) {
+  const p: Record<string, number> = { "1": e.home, X: e.draw, "2": e.away, o15: e.o15, o25: e.o25, o35: e.o35, gg: e.gg, ht05: e.ht05, ht15: e.ht15, h2goal: e.h2 };
+  if (!canJudge(g.src, k)) return <td class="muted">—</td>;
+  return <td class={k in HI ? levelClass(level(k as HiKey, p[k], g.src)) : ""}>{fmtPct(p[k] * 100)}</td>;
+}
+
+function Markets({ m, fc, g }: { m: M; fc: Forecast | null; g: PreGoals | null }) {
   const imp = implied(m.oh, m.od, m.oa);
+  const e = useMemo(() => (g ? estimates(g) : null), [g]);
   return (
     <>
       <div class="grid2">
@@ -103,14 +116,15 @@ function Markets({ m, fc }: { m: M; fc: Forecast | null }) {
           {fc ? (
             <>
               <div class="tw"><table class="t">
-                <thead><tr><th class="l">Mercato</th><th>Probabilità</th><th>Quota equa</th><th class="addcol"><span class="sr">Schedina</span></th></tr></thead>
+                <thead><tr><th class="l">Mercato</th><th>Statistiche</th><th>Quota equa</th><th>Dalle quote</th><th class="addcol"><span class="sr">Schedina</span></th></tr></thead>
                 <tbody>
                   {([["1", fc.home, "1"], ["X", fc.draw, "X"], ["2", fc.away, "2"], ["Over 1,5", fc.o15, "o15"], ["Over 2,5", fc.o25, "o25"], ["Over 3,5", fc.o35, "o35"], ["Goal (GG)", fc.btts, "gg"],
                     ["Gol nel 1° tempo", fc.ht05, "ht05"], ["Over 1,5 nel 1° tempo", fc.ht15, "ht15"], ...(fc.halves ? [["Gol nel 2° tempo", fc.halves.h2.goal, "h2goal"]] : [])] as [string, number, string][])
-                    .map(([k, p, ev]) => <tr key={k}><td class="l">{k}</td><td class={k.length > 1 ? heat(p * 100) : ""}>{fmtPct(p * 100)}</td><td>{fmtOdd(1 / p)}</td><td class="addcol"><AddLeg m={m} fc={fc} ev={ev} /></td></tr>)}
+                    .map(([k, p, ev]) => <tr key={k}><td class="l">{k}</td><td>{fmtPct(p * 100)}</td><td>{fmtOdd(1 / p)}</td>{g && e ? <QuoteTd k={ev} g={g} e={e} /> : <td class="muted">—</td>}<td class="addcol"><AddLeg m={m} fc={fc} ev={ev} /></td></tr>)}
                 </tbody>
               </table></div>
               <SlipBar m={m} />
+              <p class="note">Statistiche: dalle partite delle due squadre. Dalle quote: quanto si aspetta il mercato; verde tra le più alte, rosso tra le più basse. Quando sono lontane, di solito ha ragione la quota.</p>
               <p class="note">Gol attesi {dec2(fc.lh)}–{dec2(fc.la)}. Risultati più probabili: {fc.top.map((t) => `${t.score} (${fmtPct(t.p * 100)})`).join(", ")}.
                 Base: {nPartite(fc.sample.home)} in casa, {fc.sample.away} fuori, {fc.sample.league} del campionato negli ultimi 12 mesi.{fc.halves ? "" : " 1° tempo stimato senza i risultati all'intervallo."}</p>
             </>
@@ -189,7 +203,7 @@ function Stats({ m, all }: { m: M; all: M[] }) {
           { label: `${teamName(m.a)} (trasf.)`, agg: aAway, ref: LA },
           { label: "Media lega in trasf.", agg: LA, isRef: true },
         ]} />
-        <p class="note">▲▼ scarto dalla media del campionato, stessa sede e stesso periodo.</p>
+        <p class="note">▲▼ scarto dalla media del campionato, stessa sede e stesso periodo. Verde o rosso: scarto più grande di quello che di solito fa il caso.</p>
       </Card>
       <Card title="Questa stagione rispetto allo storico" cid="partita.storico">
         {histSeasons.length ? (
@@ -258,7 +272,7 @@ function H2HCard({ m, meetings }: { m: M; meetings: M[] }) {
   const dec = (v: number) => (v / x.n).toFixed(1).replace(".", ",");
   return (
     <Card title={`Scontri diretti · ${x.n === 1 ? "l'unico precedente" : `ultimi ${x.n} precedenti`}`} tour="h2h" cid="partita.h2h">
-      <div class="bar3" role="img" aria-label={`${H} ${x.w} vittorie, ${x.d} pareggi, ${A} ${x.l} vittorie`}>
+      <div class="bar3" role="img" aria-label={`${H} ${plu(x.w, "vittoria", "vittorie")}, ${plu(x.d, "pareggio", "pareggi")}, ${A} ${plu(x.l, "vittoria", "vittorie")}`}>
         {x.w > 0 && <div class="b1" style={w(x.w)}>{x.w}</div>}
         {x.d > 0 && <div class="bx" style={w(x.d)}>{x.d}</div>}
         {x.l > 0 && <div class="b2" style={w(x.l)}>{x.l}</div>}
@@ -270,7 +284,7 @@ function H2HCard({ m, meetings }: { m: M; meetings: M[] }) {
         <div class="kpi"><b>{r(x.gg, x.n)}</b><span>entrambe a segno ({x.gg} su {x.n})</span></div>
         <div class="kpi"><b>{r(x.ht05, x.htN)}</b><span>gol nel 1° tempo ({x.ht05} su {x.htN})</span></div>
       </div>
-      <p class="muted" style="margin:0">Con {H} in casa: {x.same.n ? `${x.same.w} vittorie, ${x.same.d} pareggi, ${x.same.l} sconfitte su ${x.same.n}` : "nessun precedente in archivio"}.</p>
+      <p class="muted" style="margin:0">Con {H} in casa: {x.same.n ? `${plu(x.same.w, "vittoria", "vittorie")}, ${plu(x.same.d, "pareggio", "pareggi")}, ${plu(x.same.l, "sconfitta", "sconfitte")} su ${x.same.n}` : "nessun precedente in archivio"}.</p>
       <p class="note">Rose e allenatori cambiano: i precedenti sono contesto, non previsione. Archivio dal 2021/22.</p>
     </Card>
   );
@@ -319,7 +333,7 @@ function KeyPoints({ m, fc }: { m: M; fc: Forecast | null }) {
   return (
     <Card title="Punti chiave" tour="keypoints" cid="partita.punti">
       <ul class="keypts">{pts.map((p, i) => <li key={i} class={p.tone}>{p.text}</li>)}</ul>
-      <p class="note">Letture del passato, non certezze. Soglie di quota sulle medie dei bookmaker, con commissione Betfair al 5%.</p>
+      <p class="note">Letture del passato, non certezze. Soglie di quota sulle medie dei bookmaker, con commissione al 5%.</p>
     </Card>
   );
 }

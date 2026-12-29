@@ -7,6 +7,8 @@ export interface Metric {
   label: string; f: (g: Agg) => number | null; unit: "pct" | "num" | "int"; heat?: "up" | "down" | null; hint?: string;
   /** nel confronto tra squadre non c'è un lato "migliore" (Over, GG, totali: più alto non vuol dire meglio) */
   neutral?: boolean;
+  /** quota sui tiri, non sulle partite: colore a soglie fisse */
+  share?: boolean;
 }
 export interface Group { title: string; rows: Metric[] }
 
@@ -58,8 +60,8 @@ export const GROUPS: Group[] = [
     N("Tiri contro (media)", (g) => avg(g.shA, g.shN), "down"),
     N("Tiri in porta a favore", (g) => avg(g.soF, g.soN), "up"),
     N("Tiri in porta contro", (g) => avg(g.soA, g.soN), "down"),
-    P("Quota dei tiri in porta (SoTR)", (g) => { const v = sotr(g); return v === null ? null : v * 100; }, "up",
-      "Tiri in porta della squadra sul totale dei tiri in porta della partita: sopra il 50% domina."),
+    { ...P("Quota dei tiri in porta (SoTR)", (g) => { const v = sotr(g); return v === null ? null : v * 100; }, "up",
+      "Tiri in porta della squadra sul totale dei tiri in porta della partita: sopra il 50% domina."), share: true },
     { label: "Indice di fortuna (PDO)", f: (g) => pdo(g), unit: "int",
       hint: "Gol sui tiri in porta + parate, × 1000. Normale intorno a 1000: molto sopra = sta andando meglio di quanto gioca (tende a calare), molto sotto = il contrario." },
     N("Corner a favore (media)", (g) => avg(g.coF, g.coN), "up"),

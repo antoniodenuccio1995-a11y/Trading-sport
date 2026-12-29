@@ -2,6 +2,7 @@
 // da chi gioca (scheda Mercati). Le quote che non ha toccato restano quelle scaricate.
 // La quota scaricata vale "da quando è cambiata l'ultima volta" (lo ricorda questo dispositivo),
 // così una quota scritta a mano non viene sostituita a ogni aggiornamento se quella scaricata è sempre la stessa.
+import { getComm } from "./commission";
 import { played, type Match } from "./types";
 import type { MatchQuotes } from "./personal";
 
@@ -24,7 +25,7 @@ export interface CurrentOdds {
   other: (key: string, side: "b" | "l") => OddNow | null;
 }
 
-const EXN: Record<string, string> = { betfair: "Betfair", betflag: "Betflag", book: "bookmaker" };
+const EXN: Record<string, string> = { betfair: "Betfair", betflag: "Betflag", exchange: "exchange", book: "bookmaker" };
 const DL_BACK: Record<OddKey, (m: Match) => number | null> = { "1": (m) => m.oh, X: (m) => m.od, "2": (m) => m.oa, o25: (m) => m.oo, u25: (m) => m.ou };
 const DL_LAY: Record<"1" | "X" | "2", (m: Match) => number | null> = { "1": (m) => m.bh, X: (m) => m.bd, "2": (m) => m.ba };
 
@@ -45,7 +46,7 @@ function manual(q: MatchQuotes, key: string, side: "b" | "l"): OddNow | null {
     if (!best || t >= (best.t ?? 0)) best = { v, src: "tua", t, comm: ex === "book" ? 0 : comm, from: EXN[ex] ?? ex };
   };
   for (const s of q.snaps) take(s.q[key]?.[side], s.t, s.ex, s.comm);
-  if (q.draft) take(q.draft[key]?.[side], q.draftT ?? 0, q.draftEx ?? "betfair", q.draftComm ?? 5);
+  if (q.draft) take(q.draft[key]?.[side], q.draftT ?? 0, q.draftEx ?? "exchange", q.draftComm ?? getComm());
   return best;
 }
 
@@ -59,7 +60,7 @@ export function currentOdds(m: Match, q: MatchQuotes, seen: Seen): CurrentOdds {
   };
   const back = {} as CurrentOdds["back"], lay = {} as CurrentOdds["lay"];
   for (const k of ODD_KEYS) back[k] = pick(DL_BACK[k](m), seen[`b${k}`]?.[1] ?? null, "media", 0, manual(q, k, "b"));
-  for (const k of ["1", "X", "2"] as const) lay[k] = pick(DL_LAY[k](m), seen[`l${k}`]?.[1] ?? null, "Betfair", 5, manual(q, k, "l"));
+  for (const k of ["1", "X", "2"] as const) lay[k] = pick(DL_LAY[k](m), seen[`l${k}`]?.[1] ?? null, "Betfair", getComm(), manual(q, k, "l"));
   return { back, lay, other: (key, side) => (played(m) ? null : manual(q, key, side)) };
 }
 

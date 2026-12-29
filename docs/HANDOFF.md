@@ -1,6 +1,6 @@
 # Passaggio di consegne · Trading Analytics
 
-Aggiornato al 28 dicembre 2026, versione **1.28**. Da leggere all'inizio di una nuova sessione, insieme a [`CLAUDE.md`](../CLAUDE.md).
+Aggiornato al 29 dicembre 2026, versione **1.38**. Da leggere all'inizio di una nuova sessione, insieme a [`CLAUDE.md`](../CLAUDE.md).
 
 ## Come ripartire (messaggio da incollare in una nuova sessione)
 
@@ -59,9 +59,11 @@ Aggiornato al 28 dicembre 2026, versione **1.28**. Da leggere all'inizio di una 
 | 1.36 | "Entrare adesso?" con giudizio a tre livelli (margine 3 punti), barra delle quote e tabella di tutti i mercati; partite come questa nell'archivio (`stats/situation.ts`); distribuzione dei gol con periodo e fatti/subiti; minuti dei gol dal 2021/22; stima in diretta ritarata (`OPEN` 1,08, `LEADER` 0,90; script di taratura non nel repository, metodo in ARCHITETTURA) |
 | 1.36.1 | Quote scritte in Mercati subito valide in Simili (evento `ta-quotes`), fascia anche dalla sola lay |
 | 1.37 | Avvisi "Prima del via" (`stats/prematch.ts`): regole pre-partita con massimo al giorno e controllo sul passato salvato con la regola; strategie in diretta collegabili a una lista (`AlertRule.pre`, riga `xg` con `p`); `forecastFrom` + `preIndex` (stessa stima, 15 volte più veloce); `ta-alerts` v4 |
+| 1.38 | Stima dalle quote di prima del via (`stats/implied.ts`), percentuali alte e basse (`stats/highlights.ts`), colore rispetto alla media (`tone`), uscita prima dell'entrata con apertura e chiusura del trade dalla diretta (`sections/LiveTrades.tsx`), freno (`brake`), commissione unica (`data/commission.ts`), storico della diretta (`ta_live_log`, cron `ta-live-log`) |
 | 1.23 | Stadio 3D nella scheda Minuto per minuto al posto dell'onda: le torri sul campo sono le probabilità (esito, prossimo gol, risultati), con squadre che giocano, pubblico e tabellone; tabella "entro quando arriva il gol" provata su circa 11.800 partite. Piano di uscita dal trade: obiettivo, stop e minuto massimo con gli euro accanto, domanda "Hai seguito il piano?" a trade chiuso e confronto dei rendimenti nella control room. Etichette più leggibili nei temi chiari |
 
 ## Decisioni già prese dal proprietario
+- **Verde = percentuale buona** (29 dicembre 2026): vuole vedere a colpo d'occhio, su tutte le statistiche, se un numero è alto o basso; e per ogni strategia (esempio: lay the draw) le statistiche che c'entrano, divise in pro e contro. La prima parte è nella 1.38, la seconda è la 1.39 (vedi ROADMAP, punto 0). Un verde va acceso solo se la prova sull'archivio lo giustifica.
 - **Stadio 3D** (dicembre 2026): approvato al posto dell'onda, che non gli diceva nulla. Sta **solo** nella scheda Minuto per minuto: quote, schedina e registro restano semplici. Non è ancora stato provato su un telefono vero: chiedere com'è andata.
 - **Come parla l'app** (dicembre 2026): sportivo o professionale, pochi commenti, prima il numero ("La probabilità dell'Over 2,5 è del 58%"), niente frasi come "entra tutta", linguaggio anche per i più giovani. Regole e parole in [`docs/TONO.md`](TONO.md): ogni testo nuovo le segue.
 - **Quote della schedina:** contano quelle inserite da chi gioca; l'app non le riempie mai da sola.

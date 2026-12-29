@@ -1,6 +1,6 @@
 // Tabella statistiche squadra con confronto rispetto alla media del campionato, in gruppi.
 import type { Agg } from "../../stats/team";
-import { fmtNum, fmtPct, heat } from "../components/common";
+import { fmtNum, fmtPct, heat, tone } from "../components/common";
 import { GROUPS, type Metric } from "./metrics";
 
 export interface Col { label: string; agg: Agg; ref?: Agg | null; isRef?: boolean }
@@ -28,7 +28,7 @@ export function StatTable({ cols, refCol, refName = "la media lega" }: { cols: C
             <tr key={m.label}><td class="l" title={m.hint}>{m.label}{m.hint ? <span class="hint-i" aria-hidden="true"> ⓘ</span> : null}</td>
               {cols.map((c, i) => {
                 const v = m.f(c.agg), r = c.ref ? m.f(c.ref) : null;
-                const cls = c.isRef || m.unit !== "pct" || !m.heat ? (c.isRef ? "ref" : "") : heat(v, m.heat === "down");
+                const cls = c.isRef || m.unit !== "pct" || !m.heat ? (c.isRef ? "ref" : "") : c.ref && !m.share ? tone(v, r, c.agg.n, m.heat === "down") : heat(v, m.heat === "down");
                 return <td key={i} class={cls}>{fmtMetric(m, v)}<Delta v={v} r={r} m={m} refName={refName} /></td>;
               })}
               {refCol && <td class="ref">{fmtMetric(m, m.f(refCol.agg))}</td>}

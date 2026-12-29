@@ -24,7 +24,7 @@ export const TOURS: Record<string, Tour> = {
     s(".datebar", "Il giorno", "Scegli il giorno: il numero accanto conta le partite."),
     s(".mgroup", "Le partite", "Tocca una partita per l'analisi completa."),
     s(".mrow:not(.mhead) .x12", "1 X 2", "Probabilità stimate; sotto, la quota media dei bookmaker."),
-    s(".mrow:not(.mhead) .o25", "Over e GG", "Frequenza in stagione, casa in casa e ospite fuori. Verde spesso, rosso di rado."),
+    s(".mrow:not(.mhead) .o25", "Le percentuali", "Gol nel 1° tempo, Over 2,5 e GG. Verde tra le più alte, rosso tra le più basse."),
   ]),
   "match:sintesi": T("match:sintesi", "Sintesi", [
     s(".vs", "La partita", "Posizione, forma e probabilità di 1, X e 2."),
@@ -36,7 +36,7 @@ export const TOURS: Record<string, Tour> = {
   "match:mercati": T("match:mercati", "Mercati", [
     s("[data-tour=poisson]", "Le probabilità", "Probabilità e quota equa per ogni mercato. La quota equa è il prezzo giusto secondo i dati."),
     s("[data-tour=allmarkets]", "Tutti i mercati", "Le giocate dei bookmaker con probabilità e quota equa. Tocca per metterle in schedina: due sulla stessa partita fanno una combo."),
-    s("[data-tour=market]", "Le tue quote", "Scrivi le quote di Betfair o Betflag e vedi lo scarto con la stima."),
+    s("[data-tour=market]", "Le tue quote", "Scrivi le quote del tuo exchange e vedi lo scarto con la stima."),
   ]),
   "match:minuti": T("match:minuti", "Minuto per minuto", [
     s("[data-stadio]", "Lo stadio", "Le torri sono le probabilità: più alte, più probabile. Trascina per girare, con due dita ti avvicini."),

@@ -14,7 +14,7 @@ export const DEFAULT_SETTINGS: TradeSettings = { cap: 100, pct: 2, dl: 10 };
 export const MARKETS: { key: string; label: string }[] = [
   { key: "1", label: "1 · Vittoria casa" }, { key: "X", label: "X · Pareggio" }, { key: "2", label: "2 · Vittoria ospite" },
   { key: "o15", label: "Over 1,5" }, { key: "u15", label: "Under 1,5" }, { key: "o25", label: "Over 2,5" }, { key: "u25", label: "Under 2,5" },
-  { key: "o35", label: "Over 3,5" }, { key: "u35", label: "Under 3,5" }, { key: "gg", label: "Goal (GG)" }, { key: "ng", label: "No goal (NG)" },
+  { key: "o35", label: "Over 3,5" }, { key: "u35", label: "Under 3,5" }, { key: "o05", label: "Over 0,5" }, { key: "o45", label: "Over 4,5" }, { key: "u45", label: "Under 4,5" }, { key: "gg", label: "Goal (GG)" }, { key: "ng", label: "No goal (NG)" },
   { key: "o05h1", label: "Over 0,5 1° tempo" }, { key: "u05h1", label: "Under 0,5 1° tempo" }, { key: "o15h1", label: "Over 1,5 1° tempo" },
   { key: "u15h1", label: "Under 1,5 1° tempo" }, { key: "o05h2", label: "Over 0,5 2° tempo" }, { key: "u05h2", label: "Under 0,5 2° tempo" },
 ];
@@ -29,6 +29,7 @@ export function selectionWon(key: string, m: Match): boolean | null {
   switch (key) {
     case "1": return h > a; case "X": return h === a; case "2": return a > h;
     case "o15": return t > 1.5; case "u15": return t < 1.5; case "o25": return t > 2.5; case "u25": return t < 2.5;
+    case "o05": return t > 0.5; case "o45": return t > 4.5; case "u45": return t < 4.5;
     case "o35": return t > 3.5; case "u35": return t < 3.5; case "gg": return h > 0 && a > 0; case "ng": return !(h > 0 && a > 0);
     case "o05h1": return ht === null ? null : ht > 0; case "u05h1": return ht === null ? null : ht === 0;
     case "o15h1": return ht === null ? null : ht > 1; case "u15h1": return ht === null ? null : ht < 2;

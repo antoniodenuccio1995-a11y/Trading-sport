@@ -48,7 +48,7 @@ export function Team({ route }: { route: Route }) {
   const last = teamAgg(teamMatches(all, id, "all", { last: 10 }), id);
   const trend = seasons.map((x) => {
     const lgOf = all.find((m) => m.s === x && isLeague(m.lg))?.lg;
-    return { s: x, lg: lgOf, g: teamAgg(all.filter((m) => m.s === x && m.lg === lgOf && played(m)), id) };
+    return { s: x, lg: lgOf, L: lgOf ? leagueTeamAgg(s.matches.filter((m) => m.s === x && m.lg === lgOf)) : null, g: teamAgg(all.filter((m) => m.s === x && m.lg === lgOf && played(m)), id) };
   });
   if (!team) return <Card><p class="empty">Squadra non trovata.</p></Card>;
   const today = todayDay();
@@ -115,18 +115,19 @@ export function Team({ route }: { route: Route }) {
       <Card title="Andamento per stagione" flush cid="squadra.stagioni">
         <div class="tw"><table class="t">
           <thead><tr><th class="l">Stagione</th><th class="l">Campionato</th><th>G</th><th>Pt/G</th><th>GF</th><th>GS</th><th>O2,5</th><th>GG</th><th>CS</th><th>1T O0,5</th></tr></thead>
-          <tbody>{trend.map(({ s: x, lg, g }) => <TrendRow key={x} s={x} lg={lg} g={g} />)}</tbody>
+          <tbody>{trend.map(({ s: x, lg, g, L }) => <TrendRow key={x} s={x} lg={lg} g={g} L={L} />)}</tbody>
         </table></div>
+        <p class="note" style="padding:0 14px 12px">Verde o rosso: più o meno spesso della media del campionato in quella stagione.</p>
       </Card>
     </>
   );
 }
 
-function TrendRow({ s, lg, g }: { s: string; lg?: string; g: Agg }) {
+function TrendRow({ s, lg, g, L }: { s: string; lg?: string; g: Agg; L: Agg | null }) {
   return (
     <tr><td class="l">{s}</td><td class="l">{lg ? leagueName(lg) : "—"}</td><td>{g.n}</td><td>{fmtNum(avg(g.pts, g.n))}</td>
       <td>{fmtNum(avg(g.gf, g.n))}</td><td>{fmtNum(avg(g.ga, g.n))}</td>
-      <PctTd v={pct(g.o25, g.n)} n={g.n} /><PctTd v={pct(g.btts, g.n)} n={g.n} /><PctTd v={pct(g.cs, g.n)} n={g.n} /><PctTd v={pct(g.ht05, g.htN)} n={g.htN} /></tr>
+      <PctTd v={pct(g.o25, g.n)} avg={L ? pct(L.o25, L.n) : null} n={g.n} /><PctTd v={pct(g.btts, g.n)} avg={L ? pct(L.btts, L.n) : null} n={g.n} /><PctTd v={pct(g.cs, g.n)} avg={L ? pct(L.cs, L.n) : null} n={g.n} /><PctTd v={pct(g.ht05, g.htN)} avg={L ? pct(L.ht05, L.htN) : null} n={g.htN} /></tr>
   );
 }
 

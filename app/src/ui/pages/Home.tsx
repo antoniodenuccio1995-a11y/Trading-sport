@@ -7,6 +7,8 @@ import { Card, useStore, usePref } from "../components/common";
 import { InstallBanner } from "../components/Install";
 import { go, href, type Route } from "../router";
 import { LeagueMap } from "../sections/LeagueMap";
+import { WatchList } from "../sections/Highlights";
+import { OpenNow } from "../sections/LiveTrades";
 
 export function Home({ route }: { route: Route }) {
   const s = useStore();
@@ -51,11 +53,13 @@ export function Home({ route }: { route: Route }) {
         <span class="spacer" />
         {fav.length > 0 && <label class="row" style="gap:6px"><input type="checkbox" checked={onlyFav} onChange={(e) => setOnlyFav((e.target as HTMLInputElement).checked)} /> Solo campionati preferiti</label>}
       </div>
+      <OpenNow file={lf} />
       <LiveGroup matches={liveNow} />
+      <WatchList matches={rest} />
       {list.length
         ? <MatchGroups matches={rest} order={order} />
         : <Card><p class="empty">Nessuna partita per questo giorno{onlyFav && all.length ? " nei campionati preferiti" : ""}.</p></Card>}
-      <p class="note">1 X 2: stima e, sotto, quota media. O2,5 e GG: quante volte è successo quest'anno (casa in casa, ospite fuori). <a href="#/impostazioni?tab=vedere">Scegli le colonne</a>.</p>
+      <p class="note">1T (almeno un gol nel 1° tempo), O2,5 e GG: stima dalle quote di prima del via. Verde tra le più alte, rosso tra le più basse; senza colore se mancano le quote.<span class="d-only-i"> 1 X 2: stima dalle statistiche e, sotto, quota media.</span> <a href="#/impostazioni?tab=vedere">Scegli le colonne</a>.</p>
       <LeagueMap day={day} />
     </>
   );

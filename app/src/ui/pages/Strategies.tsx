@@ -2,7 +2,7 @@
 import { useMemo } from "preact/hooks";
 import { leagueName } from "../../data/store";
 import { runStrategy, STRATS, type FavBand, type Filters, type Rule, type StratDef, type StratId } from "../../stats/strategies";
-import { Card, DecimalInput, Seg, usePref, useStore } from "../components/common";
+import { Card, DecimalInput, Seg, useComm, usePref, useStore } from "../components/common";
 import { builtinRule, openDraft } from "../sections/MyStudyStrategies";
 import { DEFAULT, LiveNumbers, PreNumbers, TrustChip } from "../sections/stratParts";
 
@@ -88,7 +88,8 @@ export function StrategiesPage() {
   const [mins, setMins] = usePref<Partial<Record<StratId, number>>>("strat.min", {});
   const [mine] = usePref<Rule[]>("strat.mine", []);
   const copy = (d: StratDef, minute: number) => openDraft({ ...builtinRule(d.id as StratId, f, minute), id: String(Date.now()), name: `${d.name} (mia)` });
-  const f: Filters = { ...DEFAULT, ...saved };
+  const [commission, setComm] = useComm();
+  const f: Filters = { ...DEFAULT, ...saved, commission };
   const set = (p: Partial<Filters>) => setSaved({ ...saved, ...p });
   const leagues = s.leagues.filter((l) => s.matches.some((m) => m.lg === l.code));
   return (
@@ -110,9 +111,9 @@ export function StrategiesPage() {
               {FAV.map(([k, t]) => <option key={k} value={k}>{t}</option>)}
             </select>
           </label>
-          <label>Commissione exchange (%)<DecimalInput class="input" value={f.commission} onValue={(v) => set({ commission: v === null ? 5 : Math.max(0, Math.min(20, v)) })} /></label>
+          <label>Commissione exchange (%)<DecimalInput class="input" value={f.commission} onValue={setComm} /></label>
         </div>
-        <p class="note">Favorita: la quota più bassa prima del via. La commissione conta solo sugli exchange.</p>
+        <p class="note">Favorita: la quota più bassa prima del via. La commissione conta solo sugli exchange ed è la stessa in tutta l'app.</p>
       </Card>
 
       <Card title="Le tue strategie" right={<a class="btn" href="#/impostazioni?tab=strategie">{mine.length ? "Apri" : "+ Nuova"}</a>}>

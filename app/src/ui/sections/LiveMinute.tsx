@@ -6,7 +6,7 @@ import type { Match } from "../../data/types";
 import { leagueAll } from "../../stats/derived";
 import { liveCurve, liveProbabilities, nextGoal, type LiveProb, type NextGoal } from "../../stats/live";
 import { median, theMin } from "../../stats/minutes";
-import type { Forecast } from "../../stats/poisson";
+import { goalsNote, type PreGoals } from "../../stats/implied";
 import { leagueHalfReaction, leagueReaction, sidedLeagues, teamHalfReaction, teamReaction, type Wdl } from "../../stats/reaction";
 import { useChartWidth } from "../components/charts";
 import { Card, Seg, fmtNum, fmtOdd, fmtPct, usePref } from "../components/common";
@@ -102,7 +102,7 @@ const VIEW_NOTE: Record<StageView, string> = {
 };
 
 /** Minuto e punteggio a scelta: stadio, tabella e curva si aggiornano insieme. */
-export function LiveMinute({ m, fc, live }: { m: Match; fc: Forecast; live?: LiveRow | null }) {
+export function LiveMinute({ m, g, live }: { m: Match; g: PreGoals; live?: LiveRow | null }) {
   const [min, setMinRaw] = useState(0);
   const [h, setHRaw] = useState(0);
   const [a, setARaw] = useState(0);
@@ -122,10 +122,10 @@ export function LiveMinute({ m, fc, live }: { m: Match; fc: Forecast; live?: Liv
   const [show, setShow] = usePref("stadio.on", true);
   const [goal, setGoal] = useState<{ n: number; side: "h" | "a" }>({ n: 0, side: "h" });
   const H = teamName(m.h), A = teamName(m.a), tot = h + a, start = min === 0 && tot === 0;
-  const p = useMemo(() => liveProbabilities(fc.lh, fc.la, { min, h, a }), [fc, min, h, a]);
-  const next = useMemo(() => nextGoal(fc.lh, fc.la, { min, h, a }, p), [fc, min, h, a, p]);
-  const pre = useMemo(() => liveProbabilities(fc.lh, fc.la, { min: 0, h: 0, a: 0 }), [fc]);
-  const pts = useMemo(() => liveCurve(fc.lh, fc.la, h, a), [fc, h, a]);
+  const p = useMemo(() => liveProbabilities(g.lh, g.la, { min, h, a }), [g, min, h, a]);
+  const next = useMemo(() => nextGoal(g.lh, g.la, { min, h, a }, p), [g, min, h, a, p]);
+  const pre = useMemo(() => liveProbabilities(g.lh, g.la, { min: 0, h: 0, a: 0 }), [g]);
+  const pts = useMemo(() => liveCurve(g.lh, g.la, h, a), [g, h, a]);
   const state = useMemo(() => ({ view: stage, min, h, a, p, next }), [stage, min, h, a, p, next]);
   const sit = useSituation(m, { min, h, a }, scope, what === "archivio");
   const score = (side: "h" | "a", old: number, set: (v: number) => void) => (v: number) => { set(v); if (v > old) setGoal({ n: goal.n + 1, side }); };
@@ -156,7 +156,7 @@ export function LiveMinute({ m, fc, live }: { m: Match; fc: Forecast; live?: Liv
       {show && what !== "archivio" && <p class="note lv-key">{VIEW_NOTE[stage]}</p>}
       {what === "gol" && <NextTable next={next} H={H} A={A} first={!tot} keys={show} />}
       {what === "risultati" && <ScoreTable p={p} />}
-      {what === "archivio" && sit && <SituationView x={sit} p={p} q={{ min, h, a }} H={H} A={A} lh={fc.lh} la={fc.la} scope={scope} setScope={setScope} lgCode={m.lg} />}
+      {what === "archivio" && sit && <SituationView x={sit} p={p} q={{ min, h, a }} H={H} A={A} lh={g.lh} la={g.la} scope={scope} setScope={setScope} lgCode={m.lg} />}
       {what === "esito" && <div class="grid2 lv-out">
         <div class="tw"><table class="t lv-t">
           <thead><tr><th class="l">Al {min === 0 ? "via" : min === 45 ? "45'" : `${min}'`} sul {h}-{a}</th><th>Stima</th><th>Quota equa</th>{!start && <th>Vigilia</th>}</tr></thead>
@@ -170,8 +170,8 @@ export function LiveMinute({ m, fc, live }: { m: Match; fc: Forecast; live?: Liv
         </div>
       </div>}
       {what === "archivio" ? null : what === "gol"
-        ? <p class="note">Controllata su 11.000 partite del 2024/25 e 2025/26, mai usate per regolarla: «almeno un altro gol» sbaglia di solito di meno di un punto percentuale (al 60' dice 66,8%, è uscito il 67,0%). Nella stagione in corso i gol sono un po' di più: lì la stima è bassa di 1-3 punti.</p>
-        : <p class="note">Gol attesi da qui alla fine: {fmtNum(p.left, 1)}. La stima guarda minuto, punteggio e forza delle squadre. Non vede espulsioni, cambi e come sta andando la partita: per quello guarda il campo. Sui gol, provata su 11.000 partite, sbaglia di solito di meno di un punto (nella stagione in corso è bassa di 1-3 punti).</p>}
+        ? <p class="note">{goalsNote(g)} Controllata su 11.000 partite del 2024/25 e 2025/26, mai usate per regolarla: «almeno un altro gol» sbaglia di solito di meno di un punto percentuale (al 60' dice 66,8%, è uscito il 67,0%). Nella stagione in corso i gol sono un po' di più: lì la stima è bassa di 1-3 punti.</p>
+        : <p class="note">Gol attesi da qui alla fine: {fmtNum(p.left, 1)}. {goalsNote(g)} Guarda minuto, punteggio e forza delle squadre. Non vede espulsioni, cambi e come sta andando la partita: per quello guarda il campo. Sui gol, provata su 11.000 partite, sbaglia di solito di meno di un punto (nella stagione in corso è bassa di 1-3 punti).</p>}
     </Card>
   );
 }

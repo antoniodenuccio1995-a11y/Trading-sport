@@ -1,21 +1,25 @@
-// Diretta (1.24): partita vera mentre si gioca, quota equa adesso, entrare o uscire secondo il modello e il tuo piano.
+// Diretta (1.24): partita vera mentre si gioca. Dalla 1.38 la stima parte dalle quote prese prima del via, l'uscita viene
+// prima dell'entrata e una quota "meglio della stima" non è un invito a entrare: nelle prove era in pari.
 import type { ComponentChildren } from "preact";
-import { useEffect, useMemo, useState } from "preact/hooks";
-import { teamName } from "../../data/store";
-import type { Match } from "../../data/types";
+import { useMemo, useState } from "preact/hooks";
+import { commText } from "../../data/commission";
+import { dayToIso } from "../../data/dates";
 import { liveClock, isStale, modelMinute, type LiveRow, type LiveStats } from "../../data/live";
-import { hasStoredSession, tradePL, type Trade } from "../../data/personal";
-import { exitPL, hasPlan, planLine } from "../../data/plan";
-import { loadTrades, marketLabel } from "../../data/trades";
+import { hasStoredSession, type Trade } from "../../data/personal";
+import { leagueName, teamName } from "../../data/store";
+import { DEFAULT_SETTINGS, NO_STRATEGY, currentBalance, marketLabel, strategyOf } from "../../data/trades";
+import type { Match } from "../../data/types";
+import { canJudge, goalsNote, type PreGoals } from "../../stats/implied";
 import { liveProbabilities, type LiveProb } from "../../stats/live";
-import type { Forecast } from "../../stats/poisson";
-import { closeStake, EDGE, entryMinute, expected, marketProb, planAlarms, valueLine, verdict, type ValueLine } from "../../stats/signals";
+import { EDGE, expected, marketProb, valueLine, verdict, type ValueLine } from "../../stats/signals";
 import { sitProb, SIT_MIN, type Situation } from "../../stats/situation";
 import { Agree, sitWhere, useSituation } from "./LiveArchive";
-import { Card, DecimalInput, Seg, fmtOdd, fmtPct, usePref } from "../components/common";
+import { LiveTrades, openOn } from "./LiveTrades";
+import { Card, DecimalInput, Seg, fmtOdd, fmtPct, useComm, usePref } from "../components/common";
+import { useMyTrades } from "../components/useMyTrades";
+import { TradeForm, newTrade } from "../pages/Trades";
 
 const P = (x: number) => fmtPct(x * 100);
-const eur = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(2).replace(".", ",")} €`;
 const signed = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(Math.round(v * 100))}%`;
 const hhmm = (iso: string) => new Date(iso).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
 
@@ -46,10 +50,7 @@ function Stats({ h, a, H, A }: { h: LiveStats; a: LiveStats; H: string; A: strin
 const SIDE = { back: "Back", lay: "Lay" } as const;
 const mkLabel = (k: string) => MARKETS.find((x) => x[0] === k)?.[1] ?? k;
 
-/**
- * La barra delle quote: rosso dove non è di valore, grigio "al limite" (dentro l'errore tipico del modello), verde di valore.
- * Le quote sono in scala logaritmica, la tacca è la quota scritta.
- */
+/** La barra delle quote: rosso peggio della stima, grigio chiaro in linea (dentro l'errore della stima), grigio pieno meglio. */
 function Scale({ side, v, q }: { side: "back" | "lay"; v: ValueLine; q: number | null }) {
   if (v.even === null) return null;
   const lowCut = side === "back" ? v.none : v.value, highCut = side === "back" ? v.value : v.none;
@@ -59,7 +60,7 @@ function Scale({ side, v, q }: { side: "back" | "lay"; v: ValueLine; q: number |
   const a = lowCut ? X(lowCut) : 0, b = highCut ? X(highCut) : 100;
   const [left, right] = side === "back" ? ["no", "value"] : ["value", "no"];
   return (
-    <div class="lv-scale" role="img" aria-label={`${SIDE[side]}: ${side === "back" ? `di valore da ${fmtOdd(v.value)} in su` : `di valore fino a ${fmtOdd(v.value)}`}${q ? `, quota scritta ${fmtOdd(q)}` : ""}`}>
+    <div class="lv-scale" role="img" aria-label={`${SIDE[side]}: meglio della stima ${side === "back" ? `da ${fmtOdd(v.value)} in su` : `fino a ${fmtOdd(v.value)}`}${q ? `, quota scritta ${fmtOdd(q)}` : ""}`}>
       <div class="lv-scale-bar">
         <i class={left} style={`left:0;width:${a}%`} /><i class="thin" style={`left:${a}%;width:${b - a}%`} /><i class={right} style={`left:${b}%;width:${100 - b}%`} />
         {q && q > 1 && <b class="lv-scale-q" style={`left:${X(q)}%`}><span>{fmtOdd(q)}</span></b>}
@@ -68,94 +69,103 @@ function Scale({ side, v, q }: { side: "back" | "lay"; v: ValueLine; q: number |
         {lowCut && <span style={`left:${a}%`}>{fmtOdd(lowCut)}</span>}
         {highCut && <span style={`left:${b}%`}>{fmtOdd(highCut)}</span>}
       </div>
-      <p class="lv-scale-leg"><span><i class="value" />di valore</span><span><i class="thin" />al limite</span><span><i class="no" />non di valore</span></p>
+      <p class="lv-scale-leg"><span><i class="no" />peggio della stima</span><span><i class="thin" />in linea</span><span><i class="value" />meglio</span></p>
     </div>
   );
 }
 
-/** Il giudizio in grande: di valore, al limite, non di valore; e da che quota cambia. */
-function VerdictBox({ side, q, pr, c, v }: { side: "back" | "lay"; q: number | null; pr: number; c: number; v: ValueLine }) {
-  const from = v.value === null ? null : side === "back" ? <>da <b>{fmtOdd(v.value)}</b> in su</> : <>fino a <b>{fmtOdd(v.value)}</b></>;
-  const never = <>Con una stima così {side === "back" ? "bassa" : "alta"} il {side} non è mai di valore con margine: il modello è poco preciso agli estremi.</>;
-  if (!q || q <= 1) {
+/** Il giudizio in grande: come sta la quota rispetto alla stima. Mai un invito a entrare. */
+function VerdictBox({ side, q, pr, c, v, judge }: { side: "back" | "lay"; q: number | null; pr: number; c: number; v: ValueLine; judge: boolean }) {
+  const even = <>Il {side} va in pari {side === "back" ? "da" : "fino a"} <b>{fmtOdd(v.even)}</b>.</>;
+  if (!judge) {
     return (
       <div class="lv-vbox wait">
-        <p class="lv-vhead">Scrivi la quota che vedi sull'exchange</p>
-        <p>{from ? <>Il {side} è di valore {from} (in pari a {fmtOdd(v.even)}).</> : never}</p>
+        <p class="lv-vhead">Senza quote di prima del via non do un giudizio</p>
+        <p>La stima viene solo dalle statistiche: è troppo imprecisa per dire se una quota è alta. La prossima volta scrivi le quote in Mercati prima del calcio d'inizio.</p>
       </div>
     );
   }
-  const k = verdict(side, q, pr, c), ev = expected(side, q, pr, c);
-  const head = { value: "✓ Di valore", thin: "≈ Al limite", no: "✗ Non di valore" }[k];
+  if (!q || q <= 1) return <div class="lv-vbox wait"><p class="lv-vhead">Scrivi la quota che vedi sull'exchange</p><p>{even}</p></div>;
+  const k = verdict(side, q, pr, c), ev = <b>{signed(expected(side, q, pr, c))}</b>;
   return (
     <div class={`lv-vbox ${k}`}>
-      <p class="lv-vhead">{head} <span>a {fmtOdd(q)}</span></p>
-      <p class="lv-verdict-t">A {fmtOdd(q)} la resa attesa secondo il modello è <b>{signed(ev)}</b> per ogni euro.</p>
-      <p>{k === "value" ? <>Resta di valore {from}.</>
-        : k === "thin" ? <>La quota è vicina alla stima: la differenza sta dentro l'errore tipico del modello (circa {Math.round(EDGE * 100)} punti). {from ? <>Diventa di valore {from}.</> : never}</>
-        : from ? <>Diventa di valore {from}.</> : never}</p>
+      <p class="lv-vhead">{{ value: "Meglio della stima", thin: "In linea con la stima", no: "Peggio della stima" }[k]} <span>a {fmtOdd(q)}</span></p>
+      {k === "value" ? <>
+          <p><b>Non è un segnale per entrare.</b> Sulla carta {ev} per ogni euro, ma in 394 casi così di partite vere il risultato è stato +1%, con un margine di ±15: in pari.</p>
+          <p>Guarda la partita: il mercato può aver visto un'espulsione, un infortunio, un assedio.</p>
+        </>
+        : k === "thin" ? <p>La differenza sta dentro l'errore della stima (circa {Math.round(EDGE * 100)} punti): nessun vantaggio. {even}</p>
+        : <p>Alla lunga si perde: a {fmtOdd(q)} la stima dà {ev} per ogni euro. {even}</p>}
     </div>
   );
 }
 
-/** Entrare adesso: quota offerta contro la stima del modello e contro l'archivio, commissione compresa. */
-function Entry({ p, sit, H, A }: { p: LiveProb; sit: Situation | null; H: string; A: string }) {
+/** Entrare adesso: la quota offerta contro la stima, commissione compresa, e quante volte è successo nell'archivio. */
+function Entry({ m, g, p, sit, H, A, now, minute }: { m: Match; g: PreGoals; p: LiveProb; sit: Situation | null; H: string; A: string; now: string; minute: number }) {
   const [mk, setMk] = useState("o25");
   const [side, setSide] = useState<"back" | "lay">("back");
   const [q, setQ] = useState<number | null>(null);
-  const [comm, setComm] = useState<number | null>(5);
+  const [c] = useComm();
+  const { load, save } = useMyTrades();
+  const [form, setForm] = useState<{ t: Trade; strategies: string[] } | null>(null), [msg, setMsg] = useState<"" | "login" | "ok" | "busy">("");
   const pr = marketProb(mk, p);
-  const c = comm ?? 0;
   const gone = pr !== null && (pr < 0.005 || pr > 0.995);
-  const v = pr === null ? null : valueLine(side, pr, c);
+  const v = pr === null ? null : valueLine(side, pr, c), judge = canJudge(g.src, mk);
   const ar = sit ? sitProb(mk, sit.s) : null, n = sit?.s.n ?? 0;
-  const arEv = ar !== null && q && q > 1 ? expected(side, q, ar, c) : null;
-  const mEv = pr !== null && q && q > 1 ? expected(side, q, pr, c) : null;
+  const start = async () => {
+    if (!hasStoredSession()) { setMsg("login"); return; }
+    setMsg("busy");
+    const s = await load(), set = s?.settings ?? DEFAULT_SETTINGS, list = s?.list ?? [];
+    setMsg("");
+    setForm({
+      strategies: [...new Set(list.map(strategyOf))].filter((x) => x !== NO_STRATEGY),
+      t: { ...newTrade(set, { mid: m.id, mkey: mk, mk: marketLabel(mk), d: dayToIso(m.d), lg: leagueName(m.lg), m: `${H} – ${A}`, side, q: q ?? 0, comm: c, st: "In diretta", n: `Stima ${P(pr!)} · ${now}` }, currentBalance(list, set)), em: minute },
+    });
+  };
   return (
-    <div class="lv-sig lv-entry">
-      <h3>Entrare adesso?</h3>
+    <div class="lv-entry">
+      <p class="note">{goalsNote(g)}</p>
       <div class="lv-form">
         <label><span>Mercato</span>
-          <select value={mk} onChange={(e) => setMk((e.target as HTMLSelectElement).value)}>{MARKETS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
+          <select class="input" value={mk} onChange={(e) => setMk((e.target as HTMLSelectElement).value)}>{MARKETS.map(([k, l]) => <option key={k} value={k}>{l}</option>)}</select>
         </label>
         <Seg<"back" | "lay"> label="Back o lay" value={side} onChange={setSide} options={[["back", "Back"], ["lay", "Lay"]]} />
-        <label><span>Quota dell'exchange</span><DecimalInput value={q} onValue={setQ} placeholder="es. 2,10" /></label>
-        <label><span>Commissione %</span><DecimalInput value={comm} onValue={setComm} /></label>
+        <label><span>Quota dell'exchange</span><DecimalInput class="input" value={q} onValue={setQ} placeholder="es. 2,10" /></label>
       </div>
       {pr === null || !v ? <p class="muted">Mercato non coperto dal conto in diretta.</p> : gone ? <p class="muted">Con questo punteggio il mercato è già deciso.</p> : <>
-        <VerdictBox side={side} q={q} pr={pr} c={c} v={v} />
-        <Scale side={side} v={v} q={q} />
-        <p class="lv-say">Stima del modello: <b>{P(pr)}</b>, quota equa <b>{fmtOdd(1 / pr)}</b>. Con la commissione, il {side} è in pari {side === "back" ? "da" : "fino a"} <b>{fmtOdd(v.even)}</b>.</p>
+        <VerdictBox side={side} q={q} pr={pr} c={c} v={v} judge={judge} />
+        {judge && <Scale side={side} v={v} q={q} />}
+        <p class="lv-say">Stima: <b>{P(pr)}</b>, quota equa <b>{fmtOdd(1 / pr)}</b>.</p>
+        <p class="note">Commissione {commText(c)} compresa. Si cambia in <a href="#/impostazioni?tab=altro">Impostazioni</a>.</p>
         {sit && <div class="lv-arch">
-          <h4>Il secondo parere: l'archivio</h4>
+          <h4>Nell'archivio</h4>
           {ar === null || !n ? <p class="muted">Nessuna partita come questa nell'archivio.</p>
-            : n < SIT_MIN ? <p class="muted">Solo {n} {n === 1 ? "partita" : "partite"} come questa ({sitWhere(sit)}): troppo poche per un giudizio.</p>
-            : <>
-              <p>In <b>{n.toLocaleString("it-IT")}</b> partite come questa ({sitWhere(sit)}) {mkLabel(mk)} è uscito nel <b>{P(ar)}</b>; il modello dice {P(pr)}. <Agree model={pr} p={ar} n={n} /></p>
-              {arEv !== null && mEv !== null && <p class={`lv-pro ${(arEv > 0) === (mEv > 0) ? "same" : "diff"}`}>{(arEv > 0) === (mEv > 0)
-                ? <>Con la percentuale dell'archivio la resa sarebbe {signed(arEv)}: {arEv > 0 ? "anche l'archivio dice di sì." : "anche l'archivio dice di no."}</>
-                : <>Con la percentuale dell'archivio la resa sarebbe {signed(arEv)}: {mEv > 0 ? "il modello dice sì, l'archivio no. Prudenza." : "il modello dice no, l'archivio sì. Non basta per entrare."}</>}</p>}
-            </>}
+            : n < SIT_MIN ? <p class="muted">Solo {n} {n === 1 ? "partita" : "partite"} come questa ({sitWhere(sit)}): troppo poche.</p>
+            : <p>In <b>{n.toLocaleString("it-IT")}</b> partite come questa ({sitWhere(sit)}) {mkLabel(mk)} è uscito nel <b>{P(ar)}</b>; la stima dice {P(pr)}. <Agree model={pr} p={ar} n={n} /></p>}
         </div>}
+        {q && q > 1 && !form && <button type="button" class="btn lv-open" disabled={msg === "busy"} onClick={start}>Sei entrato? Apri il trade</button>}
       </>}
-      <AllMarkets p={p} sit={sit} c={c} pick={(k) => setMk(k)} H={H} A={A} />
+      {msg === "login" && <div class="banner" role="status">Per registrare un trade fai l'accesso dall'<a href="#/personale"><b>Area personale</b></a>.</div>}
+      {msg === "ok" && <div class="banner" role="status">Trade registrato: lo trovi qui sopra, in "Uscire adesso?".</div>}
+      {form && <TradeForm key={form.t.id} isNew value={form.t} strategies={form.strategies} onCancel={() => setForm(null)} onSave={async (t) => { await save(t); setForm(null); setMsg("ok"); }} />}
+      <AllMarkets p={p} g={g} sit={sit} c={c} pick={(k) => setMk(k)} H={H} A={A} />
     </div>
   );
 }
 
-/** Tutti i mercati in una tabella: da che quota il back è di valore, fino a che quota il lay. */
-function AllMarkets({ p, sit, c, pick, H, A }: { p: LiveProb; sit: Situation | null; c: number; pick: (k: string) => void; H: string; A: string }) {
+/** Tutti i mercati in una tabella: stima, archivio e quota a cui back e lay vanno in pari. */
+function AllMarkets({ p, g, sit, c, pick, H, A }: { p: LiveProb; g: PreGoals; sit: Situation | null; c: number; pick: (k: string) => void; H: string; A: string }) {
   const [open, setOpen] = usePref("lv.allmk", false);
   const name = (k: string, l: string) => (k === "1" ? `1 · ${H}` : k === "2" ? `2 · ${A}` : l);
   const rows = MARKETS.map(([k, l]) => ({ k, l: name(k, l), pr: marketProb(k, p) })).filter((r) => r.pr !== null && r.pr >= 0.005 && r.pr <= 0.995);
   const n = sit?.s.n ?? 0;
   return (
     <details class="lv-all" open={open} onToggle={(e) => setOpen((e.currentTarget as HTMLDetailsElement).open)}>
-      <summary>Tutti i mercati: da che quota conviene</summary>
+      <summary>Tutti i mercati: le quote in pari</summary>
       <div class="tw"><table class="t lv-t lv-allt">
-        <thead><tr><th class="l">Mercato</th><th>Modello</th><th>Archivio</th><th>Back da</th><th>Lay fino a</th></tr></thead>
+        <thead><tr><th class="l">Mercato</th><th>Stima</th><th>Archivio</th><th>Back da</th><th>Lay fino a</th></tr></thead>
         <tbody>{rows.map((r) => {
-          const b = valueLine("back", r.pr!, c).value, l = valueLine("lay", r.pr!, c).value, ar = sit && n ? sitProb(r.k, sit.s) : null;
+          const ok = canJudge(g.src, r.k), b = ok ? valueLine("back", r.pr!, c).even : null, l = ok ? valueLine("lay", r.pr!, c).even : null, ar = sit && n ? sitProb(r.k, sit.s) : null;
           return (
             <tr key={r.k}>
               <td class="l"><button type="button" class="linkish" onClick={() => pick(r.k)} aria-label={`Scegli ${r.l} nel calcolo`}>{r.l}</button></td>
@@ -167,45 +177,19 @@ function AllMarkets({ p, sit, c, pick, H, A }: { p: LiveProb; sit: Situation | n
           );
         })}</tbody>
       </table></div>
-      <p class="note">Back da: la quota da cui il back è di valore anche se la stima del modello sbagliasse di {Math.round(EDGE * 100)} punti, commissione compresa. Lay fino a: lo stesso per il lay. Tocca un mercato per provarlo nel calcolo qui sopra. Archivio: {n ? `${n.toLocaleString("it-IT")} partite come questa${n < SIT_MIN ? " (poche: in grigio)" : ""}` : "nessuna partita come questa"}.</p>
+      <p class="note">Back da, lay fino a: le quote a cui non si vince e non si perde, commissione compresa. {rows.some((r) => !canJudge(g.src, r.k)) ? "Il trattino vuol dire che mancano le quote di prima del via. " : ""}Tocca un mercato per provarlo qui sopra. Archivio: {n ? `${n.toLocaleString("it-IT")} partite come questa${n < SIT_MIN ? " (poche: in grigio)" : ""}` : "nessuna partita come questa"}.</p>
     </details>
   );
 }
 
-/** Un trade aperto su questa partita: piano, allarmi, quanto puntare per chiudere. */
-function OpenTrade({ t, p, minute, live, m }: { t: Trade; p: ReturnType<typeof liveProbabilities>; minute: number; live: LiveRow; m: Match }) {
-  const [now, setNow] = useState<number | null>(null);
-  const pr = marketProb(t.mkey, p);
-  const entered = entryMinute(Math.floor(t.id / 60000), m.ko);
-  const alarms = planAlarms(t, now, minute, live, entered === null ? null : Math.max(entered, 1), { h: teamName(m.h), a: teamName(m.a) });
-  const rule = alarms.some((x) => x.k === "target" || x.k === "stop" || x.k === "minute");
-  const stake = now ? closeStake(t, now) : null, pl = now ? exitPL(t, now) : null;
-  const ev = pr !== null && now && now > 1 ? expected(t.side, now, pr, t.comm ?? 5) : null;
-  return (
-    <div class="lv-trade">
-      <div class="row"><b>{t.side === "lay" ? "Lay" : "Back"} {marketLabel(t.mkey, t.mk)} a {fmtOdd(t.q)}</b><span class="muted">puntata {t.s} €</span></div>
-      {hasPlan(t) ? <p class="muted">Il tuo piano: {planLine(t.plan!)}</p> : <p class="muted">Nessun piano di uscita scritto per questo trade.</p>}
-      <label class="lv-now-q"><span>Quota di adesso sull'exchange</span><DecimalInput value={now} onValue={setNow} placeholder="es. 3,00" /></label>
-      {stake !== null && pl !== null && <p class="lv-say">Per chiudere: <b>{t.side === "lay" ? "back" : "lay"} di {stake.toFixed(2).replace(".", ",")} €</b> a {fmtOdd(now)}. Risultato su tutti gli esiti: <b class={pl >= 0 ? "pos" : "neg"}>{eur(pl)}</b>{pl > 0 ? " (commissione tolta)" : ""}.</p>}
-      {alarms.length > 0 && <ul class="lv-alarms">{alarms.map((x, i) => <li key={i} class={x.k}>{x.text}</li>)}</ul>}
-      {rule && <p class="lv-plan-first">Il piano l'hai scritto prima di entrare, a mente fredda: di solito conviene seguirlo, anche se il modello dice altro.</p>}
-      {pr !== null && <p class="lv-say">Stima del modello adesso: {P(pr)}, quota equa {fmtOdd(1 / pr)}.{ev !== null && <> Se entrassi adesso a {fmtOdd(now)}, la resa attesa sarebbe {signed(ev)}{ev <= 0 ? ": restare dentro non ha margine per il modello." : "."}</>}</p>}
-    </div>
-  );
-}
-
-export function LiveSignals({ m, fc, live, at, manual, children }: { m: Match; fc: Forecast; live: LiveRow; at: string | null; manual?: boolean; children?: ComponentChildren }) {
+export function LiveSignals({ m, g, live, at, manual, children }: { m: Match; g: PreGoals | null; live: LiveRow; at: string | null; manual?: boolean; children?: ComponentChildren }) {
   const H = teamName(m.h), A = teamName(m.a);
-  const minute = modelMinute(live);
-  const p = useMemo(() => liveProbabilities(fc.lh, fc.la, { min: minute, h: live.h, a: live.a }), [fc, minute, live.h, live.a]);
-  const sit = useSituation(m, { min: minute, h: live.h, a: live.a }, "auto", live.st !== "post");
-  const [trades, setTrades] = useState<Trade[]>([]);
-  useEffect(() => {
-    if (!hasStoredSession()) return;
-    let alive = true;
-    loadTrades().then((r) => { if (alive) setTrades(r.trades.filter((t) => t.mid === m.id && tradePL(t) === null && t.res !== "void")); }).catch(() => {});
-    return () => { alive = false; };
-  }, [m.id]);
+  const minute = modelMinute(live), done = live.st === "post";
+  const p = useMemo(() => (g ? liveProbabilities(g.lh, g.la, { min: minute, h: live.h, a: live.a }) : null), [g, minute, live.h, live.a]);
+  const sit = useSituation(m, { min: minute, h: live.h, a: live.a }, "auto", !done);
+  const inTrade = openOn(useMyTrades().snap?.list, m.id).length > 0;
+  // null = scelta automatica: con un trade aperto "Entrare adesso?" resta chiuso
+  const [openE, setOpenE] = useState<boolean | null>(null);
   const old = at ? isStale(at) : true;
   const reds = [live.rh && `${H} in ${11 - live.rh}`, live.ra && `${A} in ${11 - live.ra}`].filter(Boolean).join(", ");
   return (
@@ -216,17 +200,22 @@ export function LiveSignals({ m, fc, live, at, manual, children }: { m: Match; f
       </div>
       {manual
         ? <p class="note">Scritta da te, solo su questo telefono o computer. Fonte: tu.</p>
-        : <p class="note">{at ? `Aggiornato alle ${hhmm(at)}, ogni minuto circa. Fonte: ESPN.` : "Fonte: ESPN."}{old && live.st !== "post" ? " I dati non arrivano da qualche minuto: controlla il risultato sull'exchange." : ""}</p>}
+        : <p class="note">{at ? `Aggiornato alle ${hhmm(at)}, ogni minuto circa. Fonte: ESPN.` : "Fonte: ESPN."}{old && !done ? " I dati non arrivano da qualche minuto: controlla il risultato sull'exchange." : ""}</p>}
       {manual && children}
+      {reds && <p class="lv-warn">Espulsione: {reds}. Le stime qui sotto non ne tengono conto, quindi per la squadra in inferiorità sono troppo alte.</p>}
+      {!done && <LiveTrades m={m} p={p} minute={minute} live={live} />}
       {live.ev.length > 0 && <ul class="lv-ev">{live.ev.map((e, i) => (
         <li key={i}><span class={`lv-ek ${e.k}`}>{e.k === "g" ? "Gol" : "Rosso"}</span> {e.min} {e.side === "h" ? H : e.side === "a" ? A : ""}{e.by ? ` · ${e.by}` : ""}{e.og ? " (autogol)" : e.pen ? " (rigore)" : ""}</li>
       ))}</ul>}
-      {reds && <p class="lv-warn">Espulsione: {reds}. Le stime qui sotto non ne tengono conto, quindi per la squadra in inferiorità sono troppo alte.</p>}
       {!manual && <Stats h={live.sh} a={live.sa} H={H} A={A} />}
-      {live.st !== "post" && <Entry p={p} sit={sit} H={H} A={A} />}
-      {live.st !== "post" && trades.length > 0 && <div class="lv-sig"><h3>Uscire adesso?</h3>{trades.map((t) => <OpenTrade key={t.id} t={t} p={p} minute={minute} live={live} m={m} />)}</div>}
+      {!done && (g && p
+        ? <details class="lv-sig lv-ent" open={openE ?? !inTrade} onToggle={(e) => { const o = (e.currentTarget as HTMLDetailsElement).open; if (o !== (openE ?? !inTrade)) setOpenE(o); }}>
+            <summary>Entrare adesso?{inTrade && <span class="muted"> Hai già un trade aperto su questa partita</span>}</summary>
+            <Entry m={m} g={g} p={p} sit={sit} H={H} A={A} minute={minute} now={`${liveClock(live)}, ${live.h}-${live.a}`} />
+          </details>
+        : <p class="muted">Pochi dati e nessuna quota di prima del via: niente stima per questa partita.</p>)}
       {!manual && children}
-      <p class="note">Le stime guardano forza delle squadre, minuto e punteggio. Non vedono tiri, cambi ed espulsioni. Sui gol, provate su 11.000 partite, sbagliano di solito di meno di un punto percentuale. Sono una lettura dei numeri, non una certezza.</p>
+      <p class="note">Le stime guardano forza delle squadre, minuto e punteggio. Non vedono tiri, cambi ed espulsioni. Sono una lettura dei numeri, non una certezza.</p>
     </Card>
   );
 }

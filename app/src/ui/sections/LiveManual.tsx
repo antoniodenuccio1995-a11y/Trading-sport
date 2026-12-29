@@ -19,7 +19,7 @@ export function ManualStart({ m, espn }: { m: Match; espn: LiveRow | null }) {
 
 function Step({ label, v, on }: { label: string; v: number; on: (d: 1 | -1) => void }) {
   return (
-    <div class="lv-step">
+    <div class="lv-mstep">
       <button class="btn" aria-label={`${label}: meno uno`} onClick={() => on(-1)} disabled={v === 0}>−</button>
       <b>{v}</b>
       <button class="btn" aria-label={`${label}: più uno`} onClick={() => on(1)}>+</button>

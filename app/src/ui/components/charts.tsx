@@ -112,14 +112,14 @@ export function SplitBar({ a, b, la, lb }: { a: number; b: number; la: string; l
 }
 
 /** Barra orizzontale di una percentuale, con un segno di riferimento (es. media lega). */
-export function PctBar({ v, mark, color = "var(--accent)", children }: { v: number | null; mark?: number | null; color?: string; children?: ComponentChildren }) {
+export function PctBar({ v, mark, color = "var(--accent)", cls = "", children }: { v: number | null; mark?: number | null; color?: string; cls?: string; children?: ComponentChildren }) {
   return (
     <div class="pbar">
       <div class="pbar-track">
         {v !== null && <div class="pbar-fill" style={`width:${Math.max(0, Math.min(100, v))}%;background:${color}`} />}
         {mark !== null && mark !== undefined && <div class="pbar-ref" style={`left:${Math.max(0, Math.min(100, mark))}%`} title={`Media lega ${Math.round(mark)}%`} />}
       </div>
-      <span class="pbar-val">{v === null ? "—" : `${Math.round(v)}%`}</span>
+      <span class={`pbar-val ${cls}`}>{v === null ? "—" : `${Math.round(v)}%`}</span>
       {children}
     </div>
   );
