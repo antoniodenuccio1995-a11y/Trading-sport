@@ -112,6 +112,22 @@ export function todayStatus(list: Trade[], set: TradeSettings, today: string, ti
   };
 }
 
+/** Freno prima di un nuovo trade (1.38): limite del giorno raggiunto, oppure oggi è appena finita male. */
+export interface Brake { k: "limit" | "pause" | "loss"; text: string; /** rischio più alto di quello appena perso */ up: string | null }
+export const PAUSE_MIN = 30;
+export function brake(all: Trade[], set: TradeSettings, today: string, now: number, next?: Pick<Trade, "side" | "q" | "s"> & { id?: number }): Brake | null {
+  const list = all.filter((t) => !t.sim && t.d === today && t.id !== next?.id);
+  const closed = list.filter((t) => tradePL(t) !== null && t.res !== "void").sort((a, b) => (a.upd ?? a.id) - (b.upd ?? b.id));
+  const last = closed[closed.length - 1], lost = last ? tradePL(last)! : 0, st = todayStatus(list, set, today);
+  const eur = (v: number) => `${v.toFixed(2).replace(".", ",")} €`;
+  const r = next ? risk(next as Trade) : 0, up = last && lost < 0 && r > risk(last) * 1.2 ? `Rischi ${eur(r)}, più dei ${eur(risk(last))} dell'ultimo trade perso.` : null;
+  if (st.light === "stop") return { k: "limit", text: `Oggi sei a −${eur(-st.pl)}: hai raggiunto il limite di perdita che ti sei dato (${eur(st.limit)}).`, up };
+  if (!last || lost >= 0) return null;
+  const min = Math.max(0, Math.floor((now - (last.upd ?? last.id)) / 60000)); // l'ora della pagina può essere un attimo indietro
+  if (min < PAUSE_MIN) return { k: "pause", text: `Hai chiuso in perdita (−${eur(-lost)}) ${min < 1 ? "adesso" : min === 1 ? "un minuto fa" : `${min} minuti fa`}. Aspetta ancora ${min === PAUSE_MIN - 1 ? "un minuto" : `${PAUSE_MIN - min} minuti`}.`, up };
+  return { k: "loss", text: `L'ultimo trade chiuso oggi è in perdita (−${eur(-lost)}).`, up };
+}
+
 /** Risultato per giorno della settimana (lunedì = 0). */
 export function byWeekday(list: Trade[]): Tally[] {
   const out = Array.from({ length: 7 }, () => [] as Trade[]);

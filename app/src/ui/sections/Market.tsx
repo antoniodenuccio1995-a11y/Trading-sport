@@ -1,4 +1,4 @@
-// Confronto quote di mercato (Betfair, Betflag, bookmaker) con il modello.
+// Confronto delle quote di mercato (exchange o bookmaker) con la stima.
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { ODD_KEYS, currentOdds, oddSource, withCurrentOdds, type OddKey, type OddNow } from "../../data/currentOdds";
 import { readQuotes, syncSeen } from "../components/useCurrentOdds";
@@ -9,17 +9,19 @@ import type { Match } from "../../data/types";
 import { agreement, evBack, evLay, marketProbs, maxLay, minBack, verdict, type Quote } from "../../stats/market";
 import { GAP_NOTE } from "../../stats/insights";
 import type { Forecast } from "../../stats/poisson";
-import { Card, DecimalInput, Seg, fmtOdd, fmtPct, usePref, useStore } from "../components/common";
+import { Card, Seg, fmtOdd, fmtPct, useComm, usePref, useStore } from "../components/common";
+import { useMyTrades } from "../components/useMyTrades";
+import { commText } from "../../data/commission";
 import { hasStoredSession } from "../../data/personal";
-import { DEFAULT_SETTINGS, currentBalance, loadTrades, marketLabel, saveTrade, type Trade } from "../../data/trades";
+import { DEFAULT_SETTINGS, currentBalance, marketLabel, type Trade } from "../../data/trades";
 import { dayToIso } from "../../data/dates";
 import { leagueName, teamName } from "../../data/store";
 import { TradeForm, newTrade } from "../pages/Trades";
 
-type Ex = "betfair" | "betflag" | "book";
-const EX: Record<Ex, { name: string; comm: number }> = {
-  betfair: { name: "Betfair Exchange", comm: 5 }, betflag: { name: "Betflag Exchange", comm: 5 }, book: { name: "Bookmaker (quota fissa)", comm: 0 },
-};
+type Ex = "exchange" | "book";
+/** Le istantanee di prima della 1.38 dicono ancora quale exchange era. */
+const EX_NAME: Record<string, string> = { exchange: "Exchange", betfair: "Betfair Exchange", betflag: "Betflag Exchange", book: "Bookmaker (quota fissa)" };
+const toEx = (v: string): Ex => (v === "book" ? "book" : "exchange");
 const LABELS: Record<string, string> = { mattina: "Mattina", ingresso: "Ingresso", chiusura: "Chiusura", altro: "Altro" };
 
 interface Row { key: string; label: string; p: number | null }
@@ -42,14 +44,14 @@ const signed = (x: number) => `${x >= 0 ? "+" : "−"}${Math.abs(x).toFixed(1).r
 const ev = (v: number | null) => (v === null ? "—" : `${signed(v * 100)}%`);
 
 export function MarketCompare({ m, fc }: { m: Match; fc: Forecast }) {
-  const [ex, setEx] = usePref<Ex>("mkt.ex", "betfair");
-  const [comms, setComms] = usePref<Record<Ex, number>>("mkt.comm", { betfair: 5, betflag: 5, book: 0 });
+  const [exRaw, setEx] = usePref<string>("mkt.ex", "exchange"), ex = toEx(exRaw);
+  const [exComm] = useComm(), comm = ex === "book" ? 0 : exComm;
   const [data, setData] = useState<MatchQuotes>(() => readQuotes(m.id));
   const [label, setLabel] = useState("mattina");
   const [msg, setMsg] = useState("");
   const [ver, setVer] = useState(0); // cambia quando le quote vengono caricate dall'esterno
   const q = data.draft ?? {};
-  const c = (comms[ex] ?? EX[ex].comm) / 100;
+  const c = comm / 100;
 
   useEffect(() => {
     setData(readQuotes(m.id));
@@ -58,16 +60,16 @@ export function MarketCompare({ m, fc }: { m: Match; fc: Forecast }) {
   }, [m.id]);
 
   const update = (next: MatchQuotes) => { setData(next); storeLocalQuotes(m.id, next); };
-  const stamp = () => ({ draftT: Date.now(), draftEx: ex, draftComm: comms[ex] ?? EX[ex].comm });
+  const stamp = () => ({ draftT: Date.now(), draftEx: ex, draftComm: comm });
   const setQ = (key: string, side: "b" | "l", v: string) => update({ ...data, ...stamp(), draft: { ...q, [key]: { ...q[key], [side]: num(v) } } });
   const fill = (vals: Record<string, number | null>) => {
     const d = { ...q };
     for (const [k, v] of Object.entries(vals)) if (v) d[k] = { ...d[k], b: v };
     update({ ...data, ...stamp(), draft: d }); setVer(ver + 1);
   };
-  const save = async () => {
+  const saveSnap = async () => {
     if (!Object.values(q).some((x) => x?.b || x?.l)) { setMsg("Inserisci almeno una quota."); return; }
-    const snap: QuoteSnap = { t: Date.now(), label, ex, comm: comms[ex] ?? EX[ex].comm, q };
+    const snap: QuoteSnap = { t: Date.now(), label, ex, comm, q };
     const next = { ...data, snaps: [...data.snaps, snap].slice(-10) };
     setData(next);
     const where = await saveQuotes(m.id, next);
@@ -75,6 +77,7 @@ export function MarketCompare({ m, fc }: { m: Match; fc: Forecast }) {
   };
   const remove = async (i: number) => { const gone = data.snaps[i]?.t, next = { ...data, snaps: data.snaps.filter((_, k) => k !== i) }; setData(next); await saveQuotes(m.id, next, gone); };
 
+  const { load, save } = useMyTrades();
   const [adding, setAdding] = useState<Trade | null>(null);
   const [addPrices, setAddPrices] = useState<{ back?: number | null; lay?: number | null }>({});
   const [tradeMsg, setTradeMsg] = useState("");
@@ -84,14 +87,14 @@ export function MarketCompare({ m, fc }: { m: Match; fc: Forecast }) {
     if (!hasStoredSession()) { setTradeMsg("login"); return; }
     const b = q[key]?.b ?? null, l = q[key]?.l ?? null;
     const side: "back" | "lay" = !b && l ? "lay" : "back";
-    const r = await loadTrades().catch(() => null), set = r?.settings ?? DEFAULT_SETTINGS;
+    const r = await load(), set = r?.settings ?? DEFAULT_SETTINGS;
     setTradeMsg("");
     setAddPrices({ back: b, lay: ex === "book" ? null : l });
     setAdding(newTrade(set, {
       mid: m.id, mkey: key, mk: marketLabel(key), d: dayToIso(m.d), lg: leagueName(m.lg), m: `${teamName(m.h)} – ${teamName(m.a)}`,
-      side, q: (side === "lay" ? l : b) ?? 0, comm: ex === "book" ? 0 : (comms[ex] ?? 5),
-      st: "Da analisi partita", n: p ? `Modello ${Math.round(p * 100)}% · ${EX[ex].name}` : EX[ex].name,
-    }, r ? currentBalance(r.trades, set) : set.cap));
+      side, q: (side === "lay" ? l : b) ?? 0, comm,
+      st: "Da analisi partita", n: p ? `Stima ${Math.round(p * 100)}% · ${EX_NAME[ex]}` : EX_NAME[ex],
+    }, r ? currentBalance(r.list, set) : set.cap));
   };
   const G = groups(fc);
   const diffs: number[] = [];
@@ -120,11 +123,8 @@ export function MarketCompare({ m, fc }: { m: Match; fc: Forecast }) {
   return (
     <Card title="Confronta con il mercato" cid="partita.mercato">
       <div class="mkt-head">
-        <Seg<Ex> label="Mercato" value={ex} onChange={setEx} options={[["betfair", "Betfair"], ["betflag", "Betflag"], ["book", "Bookmaker"]]} />
-        <label class="row" style="gap:6px">Commissione
-          <DecimalInput key={ex} class="q input" style="width:64px" aria-label="Commissione in percentuale" value={comms[ex] ?? EX[ex].comm}
-            onValue={(n) => setComms({ ...comms, [ex]: Math.max(0, Math.min(20, n ?? 0)) })} /> %
-        </label>
+        <Seg<Ex> label="Mercato" value={ex} onChange={setEx} options={[["exchange", "Exchange"], ["book", "Bookmaker"]]} />
+        {ex === "exchange" && <a class="muted mkt-comm" href="#/impostazioni?tab=altro" title="Si cambia in Impostazioni">Commissione {commText(comm)}</a>}
         <span class="spacer" />
         {(m.oh || m.oo) && <button type="button" class="btn" onClick={() => fill({ "1": m.oh, X: m.od, "2": m.oa, o25: m.oo, u25: m.ou })}>Usa quote medie bookmaker</button>}
         {m.bh && <button type="button" class="btn" onClick={() => fill({ "1": m.bh, X: m.bd, "2": m.ba })}>Usa Betfair (chiusura)</button>}
@@ -164,7 +164,7 @@ export function MarketCompare({ m, fc }: { m: Match; fc: Forecast }) {
       </table></div>
       {tradeMsg && tradeMsg !== "login" && <div class="banner" role="status">{tradeMsg} <a href="#/registro"><b>Apri il registro trade →</b></a></div>}
       {adding && <TradeForm key={adding.id} isNew value={adding} prices={addPrices} onCancel={() => setAdding(null)} onSave={async (t) => {
-        await saveTrade(t); // se fallisce, il modulo resta aperto con l'errore
+        await save(t); // se fallisce, il modulo resta aperto con l'errore
         setAdding(null); setTradeMsg(`Trade registrato: ${t.mk}, ${t.side} a ${String(t.q).replace(".", ",")}.`);
       }} />}
       <Agreement diffs={diffs} />
@@ -174,7 +174,7 @@ export function MarketCompare({ m, fc }: { m: Match; fc: Forecast }) {
             {Object.entries(LABELS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
         </label>
-        <button type="button" class="btn primary" onClick={save}>Salva queste quote</button>
+        <button type="button" class="btn primary" onClick={saveSnap}>Salva queste quote</button>
         <button type="button" class="btn" onClick={() => { update({ ...data, draft: {} }); setVer(ver + 1); }}>Svuota</button>
         {msg && <span class="muted" role="status">{msg}</span>}
       </div>
@@ -184,16 +184,16 @@ export function MarketCompare({ m, fc }: { m: Match; fc: Forecast }) {
           {data.snaps.map((s, i) => (
             <div class="snap" key={s.t}>
               <b>{LABELS[s.label] ?? s.label}</b>
-              <span class="muted">{new Date(s.t).toLocaleString("it-IT", { dateStyle: "short", timeStyle: "short" })} · {EX[s.ex as Ex]?.name ?? s.ex}</span>
+              <span class="muted">{new Date(s.t).toLocaleString("it-IT", { dateStyle: "short", timeStyle: "short" })} · {EX_NAME[s.ex] ?? s.ex}</span>
               <span>{Object.entries(s.q).filter(([, v]) => v?.b || v?.l).map(([k, v]) => `${k} ${v.b ?? "—"}${v.l ? `/${v.l}` : ""}`).join(" · ")}</span>
               <span class="spacer" />
-              <button type="button" class="mini-btn" onClick={() => { setEx((s.ex as Ex) || "betfair"); update({ ...data, draft: s.q }); setVer(ver + 1); }}>Ricarica</button>
+              <button type="button" class="mini-btn" onClick={() => { setEx(toEx(s.ex)); update({ ...data, draft: s.q }); setVer(ver + 1); }}>Ricarica</button>
               <button type="button" class="mini-btn" onClick={() => remove(i)}>Elimina</button>
             </div>
           ))}
         </div>
       )}
-      <p class="note">Value: quanto guadagni in media per 1 € rischiato, secondo la stima e (sotto) secondo quante volte l'esito è uscito nelle partite simili. «✓ d'accordo» quando danno value tutte e due. Per i conti vale la quota più recente, la tua o quella scaricata. «In pari»: la quota a cui la stima non vince e non perde, commissione compresa. Il value dice quanto la tua quota si scosta dalla stima, non quanto guadagni: {GAP_NOTE.charAt(0).toLowerCase() + GAP_NOTE.slice(1)}</p>
+      <p class="note">Value: quanto guadagni in media per 1 € rischiato, secondo la stima e (sotto) secondo quante volte l'esito è uscito nelle partite simili. Per i conti vale la quota più recente, la tua o quella scaricata. «In pari»: la quota a cui la stima non vince e non perde, commissione compresa. Il value dice quanto la quota si scosta dalla stima, non quanto guadagni: {GAP_NOTE.charAt(0).toLowerCase() + GAP_NOTE.slice(1)}</p>
     </Card>
   );
 }
@@ -212,7 +212,7 @@ function ValueCell({ label, model, sim }: { label: string; model: number | null;
     <td class={`m-x m-val ${model >= 0 ? "" : "neg"}`} data-l={label}>
       {ev(model)}
       {sim && <small class={`mkt-sim ${sim.v >= 0 ? "pos" : "neg"}`} title={`Con la percentuale uscita in ${sim.n} partite simili${sim.n < MIN_N ? " (poche)" : ""}`}>simili {ev(sim.v)}</small>}
-      {agree && <span class={`mkt-agree ${agree}`} title={agree === "yes" ? "Stima e partite simili danno entrambe value" : "La stima dà value, le partite simili no"}>{agree === "yes" ? "✓ d'accordo" : "≠ non d'accordo"}</span>}
+      {agree && <span class={`mkt-agree ${agree}`} title={agree === "yes" ? "Stima e partite simili danno entrambe value" : "La stima dà value, le partite simili no"}>{agree === "yes" ? "tutte e due sì" : "in disaccordo"}</span>}
     </td>
   );
 }

@@ -7,8 +7,10 @@ import { MIN_N, STRATS, type Rule } from "../stats/strategies";
 import { leagueAll, matchForecast } from "../stats/derived";
 import { cleanPreRule, MAX_PRE, preIndex, preSelect, type PreHit, type PreIndex, type PreRule } from "../stats/prematch";
 import { currentOdds, withCurrentOdds } from "./currentOdds";
+import { getComm } from "./commission";
 import { todayDay } from "./dates";
 import { getStore, type Store } from "./store";
+import { preGoals, type PreGoals } from "../stats/implied";
 import { liveProbabilities } from "../stats/live";
 import type { LiveRow } from "./live";
 import type { Match } from "./types";
@@ -220,11 +222,13 @@ export async function testPush(): Promise<string> {
 // ---------------------------------------------------------------------------
 // Filtri in percentuale (1.29): probabilità del modello in diretta
 // ---------------------------------------------------------------------------
+/** Gol attesi da cui parte la diretta: dalle quote prese prima del via, altrimenti dalle statistiche (1.38). */
+const goalsOf = (m: Match): PreGoals | null => preGoals(m, matchForecast(m), localQuotes(m.id));
 /** Probabilità del modello per una partita in diretta, in percentuale (null se il modello non ha la partita). */
 export function liveProbsFor(m: Match, row: LiveRow): Record<ProbKey, number | null> | null {
-  const fc = matchForecast(m), min = ruleMinute(row);
-  if (!fc || min === null) return null;
-  return probValues(liveProbabilities(fc.lh, fc.la, { min, h: row.h, a: row.a }), favSide({ lg: m.lg, oh: m.oh ?? m.ch, oa: m.oa ?? m.ca }));
+  const g = goalsOf(m), min = ruleMinute(row);
+  if (!g || min === null) return null;
+  return probValues(liveProbabilities(g.lh, g.la, { min, h: row.h, a: row.a }), favSide({ lg: m.lg, oh: m.oh ?? m.ch, oa: m.oa ?? m.ca }));
 }
 
 // ---- filtro sui numeri del passato (1.33): stessi numeri della pagina Strategie e della scheda Partite simili ----
@@ -235,7 +239,7 @@ export function histChoices(): { id: string; name: string }[] {
 }
 /** Strategie della partita (calcolate una volta per partita, con la commissione della pagina Strategie). */
 export function matchStratsFor(m: Match, all: Match[]): MatchStrats {
-  return matchStrategies(m, all, { commission: pref<{ commission?: number }>("strat.f", {}).commission ?? 5, rules: pref<Rule[]>("strat.mine", []) });
+  return matchStrategies(m, all, { commission: getComm(), rules: pref<Rule[]>("strat.mine", []) });
 }
 export interface HistCheck { ok: boolean; x: MatchStrat | null; text: string }
 /** La partita rispetta il filtro sul passato? Con il testo da mostrare (es. "Lay X: 54% vincenti, ROI +3% su 230 partite simili"). */
@@ -252,9 +256,10 @@ export function histCheck(h: HistFilter, ms: MatchStrats): HistCheck {
 }
 export const HIST_MIN_N = MIN_N;
 
-const XG_AT = "ta.alerts.xgAt";
+// nome cambiato nella 1.38: i gol attesi partono dalle quote e vanno rimandati subito
+const XG_AT = "ta.alerts.xgAt2";
 /**
- * Il server non ha il modello della vigilia: l'app gli lascia sull'account i gol attesi (casa, ospite) delle partite
+ * Il server non ha il modello: l'app gli lascia sull'account i gol attesi (casa, ospite) delle partite
  * dei prossimi 7 giorni, così può calcolare le stesse probabilità in diretta, e (1.33) per ogni strategia con il filtro
  * sul passato l'elenco delle partite che lo rispettano. Al massimo ogni 6 ore, e solo se serve a una strategia attiva.
  */
@@ -272,8 +277,8 @@ export async function syncModelInputs(matches: Match[], force = false): Promise<
   for (const x of matches) {
     if (x.ko === null || x.ko < now - 180 || x.ko > now + 7 * 1440 || x.fh !== null) continue;
     days.add(x.d);
-    const fc = matchForecast(x);
-    if (fc) m[String(x.id)] = [Math.round(fc.lh * 1000) / 1000, Math.round(fc.la * 1000) / 1000];
+    const g = goalsOf(x);
+    if (g) m[String(x.id)] = [Math.round(g.lh * 1000) / 1000, Math.round(g.la * 1000) / 1000];
     if (histRules.length) {
       const ms = matchStratsFor(x, matches);
       for (const r of histRules) if (histCheck(r.hist!, ms).ok) h[r.id].push(x.id);

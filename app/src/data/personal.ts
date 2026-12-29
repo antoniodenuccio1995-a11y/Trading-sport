@@ -82,6 +82,8 @@ export interface Trade {
   mid?: number; mkey?: string; upd?: number;
   /** piano di uscita scritto prima di entrare; kept = l'hai seguito? (1 sì, 0 no, chiesto a trade chiuso) */
   plan?: ExitPlan; kept?: 0 | 1 | null;
+  /** minuto di gioco all'ingresso, quando il trade è aperto dalla diretta (1.38); altrimenti si ricava dall'ora */
+  em?: number;
 }
 /**
  * Profitto netto di un trade chiuso, stessa formula della v0.3:

@@ -8,7 +8,7 @@ import { BANDS, OUTCOME_GROUPS, groupOf, similar, type Outcome, type OutcomeRow 
 import { MIN_N, breakEven } from "../../stats/strategies";
 import { MatchStrategies } from "./MatchStrategies";
 import { oddSource, type CurrentOdds, type OddKey, type OddNow } from "../../data/currentOdds";
-import { Card, PctTd, Seg, fmtOdd, usePref, useStore } from "../components/common";
+import { Card, PctTd, Seg, fmtOdd, useComm, usePref, useStore } from "../components/common";
 import { href } from "../router";
 
 const nP = (n: number) => `${n.toLocaleString("it-IT")} ${n === 1 ? "partita" : "partite"}`;
@@ -38,22 +38,21 @@ export function SimilarTab({ m, odds }: { m: Match; odds?: CurrentOdds }) {
   const s = useStore();
   const [period, setPeriod] = usePref<Period>("simili.periodo", "all");
   const [scope, setScope] = usePref<"lg" | "all">("simili.ambito", "lg");
-  const [sf] = usePref<{ commission?: number }>("strat.f", {});
-  const comm = sf.commission ?? 5;
+  const [comm] = useComm();
   const g = groupOf(m);
   const inPeriod = (x: Match) => x.d < m.d && x.id !== m.id && (period === "all" || x.s === m.s);
   const cols = useMemo(() => {
     const lg = g ? (s.matches.filter((x) => x.lg === m.lg && inPeriod(x)).filter((x) => { const y = groupOf(x); return y && y.fav === g.fav && y.band === g.band; })) : [];
     const home = (s.byTeam.get(m.h) ?? []).filter((x) => x.h === m.h && inPeriod(x));
     const away = (s.byTeam.get(m.a) ?? []).filter((x) => x.a === m.a && inPeriod(x));
-    return { lg, home, away };
+    return { lg, home, away, base: s.matches.filter((x) => x.lg === m.lg && inPeriod(x)) };
   }, [m, s.matches, period]);
   const sim = useMemo(() => similar(m, s.matches, scope === "lg" ? m.lg : null, comm), [m, s.matches, scope, comm]);
   const H = teamName(m.h), A = teamName(m.a);
   const bandTxt = g ? `${g.fav === "h" ? "favorita in casa" : "favorita in trasferta"}, quota ${BANDS[g.band].label}` : null;
-  const F = [freq(cols.lg), freq(cols.home), freq(cols.away)];
+  const F = [freq(cols.lg), freq(cols.home), freq(cols.away)], B = freq(cols.base);
   const row = (label: string, k: keyof Freq) => (
-    <tr><td class="l">{label}</td>{F.map((f, i) => <PctTd key={i} v={f.n ? (100 * (f[k] as number)) / f.n : null} n={f.n} />)}</tr>
+    <tr><td class="l">{label}</td>{F.map((f, i) => <PctTd key={i} v={f.n ? (100 * f[k]) / f.n : null} avg={B.n ? (100 * B[k]) / B.n : null} n={f.n} />)}</tr>
   );
   return (
     <>
@@ -71,6 +70,7 @@ export function SimilarTab({ m, odds }: { m: Match; odds?: CurrentOdds }) {
             <tr class="ref"><td class="l">Base</td>{F.map((f, i) => <td key={i} class="muted">{nP(f.n)}{f.n < 30 ? <><br />pochi dati</> : null}</td>)}</tr>
           </tbody>
         </table></div>
+        <p class="note">Verde o rosso: più o meno spesso della media di {leagueName(m.lg)}.</p>
       </Card>
 
       <ScoredByBand m={m} home={cols.home} away={cols.away} />

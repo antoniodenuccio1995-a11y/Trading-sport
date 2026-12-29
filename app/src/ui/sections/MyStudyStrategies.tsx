@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { leagueName } from "../../data/store";
 import { breakEven, marketLabel, ruleDef, runStrategy, SCORE_LABEL, type Filters, type Market, type Rule, type ScoreCond, type StratId } from "../../stats/strategies";
-import { Card, DecimalInput, Seg, fmtOdd, usePref, useStore } from "../components/common";
+import { Card, DecimalInput, Seg, fmtOdd, useComm, usePref, useStore } from "../components/common";
 import { go } from "../router";
 import { DEFAULT, LiveNumbers, PreNumbers, TrustChip, n1, pct } from "./stratParts";
 
@@ -13,7 +13,8 @@ export function openDraft(r: Rule) { draft = r; go(["impostazioni"], { tab: "str
 export function MyStudyStrategies() {
   const s = useStore();
   const [saved] = usePref<Partial<Filters>>("strat.f", {});
-  const f: Filters = { ...DEFAULT, ...saved };
+  const [commission] = useComm();
+  const f: Filters = { ...DEFAULT, ...saved, commission };
   const [mine, setMine] = usePref<Rule[]>("strat.mine", []);
   const [edit, setEdit] = useState<Rule | null>(() => { const d = draft; draft = null; return d; });
   useEffect(() => { if (edit) document.querySelector(".strat-form")?.scrollIntoView({ block: "center" }); }, []);
@@ -24,7 +25,7 @@ export function MyStudyStrategies() {
       <Card title={`Da provare sul passato${mine.length ? ` (${mine.length})` : ""}`} right={!edit && mine.length < 30 && <button type="button" class="btn primary" onClick={() => setEdit(newRule())}>+ Nuova</button>}>
         {!mine.length
           ? <p class="empty">Nessuna strategia tua. Tocca <b>+ Nuova</b>, oppure <b>Copia e modifica</b> sotto una strategia pronta nella pagina <a href="#/strategie">Strategie</a>.</p>
-          : <p class="note sim-intro">Ogni strategia ha i suoi filtri ed è provata sulle partite del passato. La tua stima resta a parte e non cambia quei numeri. Commissione exchange {String(f.commission).replace(".", ",")}% (si cambia nella pagina <a href="#/strategie">Strategie</a>).</p>}
+          : <p class="note sim-intro">Ogni strategia ha i suoi filtri ed è provata sulle partite del passato. La tua stima resta a parte e non cambia quei numeri. Commissione exchange {String(f.commission).replace(".", ",")}% (si cambia in <a href="#/impostazioni?tab=altro">Impostazioni</a>).</p>}
       </Card>
       {edit && <RuleEditor key={edit.id} rule={edit} leagues={leagues} onSave={save} onCancel={() => setEdit(null)} />}
       {mine.map((r) => <MyCard key={r.id} rule={r} f={f} onEdit={() => { setEdit(r); setTimeout(() => document.querySelector(".strat-form")?.scrollIntoView({ block: "center" }), 50); }} onDelete={() => setMine(mine.filter((x) => x.id !== r.id))} />)}

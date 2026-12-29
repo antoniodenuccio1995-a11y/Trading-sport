@@ -4,6 +4,7 @@ import { getStore, leagueName, subscribe, teamName } from "../../data/store";
 import { href } from "../router";
 import { TeamBadge } from "./badge";
 import { useHiddenFlag } from "../../data/layout";
+import { COMM_KEY, clampComm, getComm } from "../../data/commission";
 import { HideButton } from "./layout";
 
 export function useStore() {
@@ -25,6 +26,12 @@ export function usePref<T>(key: string, initial: T): [T, (v: T) => void] {
   return [v, (nv: T) => { setV(() => nv); prefSubs.get(key)?.forEach((f) => f(nv)); try { localStorage.setItem(`ta.${key}`, JSON.stringify(nv)); } catch { /* memoria non disponibile */ } }];
 }
 
+/** La commissione dell'exchange, una sola per tutta l'app. */
+export function useComm(): [number, (v: number | null) => void] {
+  const [v, set] = usePref<number>(COMM_KEY, getComm());
+  return [v, (n) => set(clampComm(n))];
+}
+
 export const fmtPct = (v: number | null) => (v === null ? "—" : `${Math.round(v)}%`);
 export const fmtNum = (v: number | null, d = 2) => (v === null || !Number.isFinite(v) ? "—" : v.toFixed(d).replace(".", ","));
 export const fmtOdd = (v: number | null | undefined) => (v ? v.toFixed(2).replace(".", ",") : "—");
@@ -36,8 +43,19 @@ export function heat(v: number | null, invert = false): string {
   return x >= 70 ? "h5" : x >= 58 ? "h4" : x <= 30 ? "h1" : x <= 42 ? "h2" : "";
 }
 
-export function PctTd({ v, invert, n }: { v: number | null; invert?: boolean; n?: number }) {
-  return <td class={`num ${n !== undefined && n < 5 ? "" : heat(v, invert)}`} title={n !== undefined ? `${n} partite` : undefined}>{fmtPct(v)}</td>;
+/**
+ * Colore rispetto alla media del campionato (1.38): solo se lo scarto è più grande di quello che di solito fa il caso con
+ * così poche partite (circa 1 volta su 5; pieno: 1 su 20) e di almeno 5 punti. Con 8 partite ne servono una ventina.
+ */
+export function tone(v: number | null, avg: number | null, n: number, invert = false): string {
+  if (v === null || avg === null || n < 5 || Math.abs(v - avg) < 5) return "";
+  const a = Math.max(0.05, Math.min(0.95, avg / 100)), z = (v / 100 - a) / Math.sqrt((a * (1 - a)) / n), x = invert ? -z : z;
+  return x >= 1.96 ? "h5" : x >= 1.28 ? "h4" : x <= -1.96 ? "h1" : x <= -1.28 ? "h2" : "";
+}
+
+/** avg: media del campionato, il colore dice lo scarto da lì; senza media nessun colore. */
+export function PctTd({ v, avg, invert, n }: { v: number | null; avg: number | null; invert?: boolean; n: number }) {
+  return <td class={`num ${tone(v, avg, n, invert)}`} title={`${n} ${n === 1 ? "partita" : "partite"}${avg === null ? "" : `, media ${fmtPct(avg)}`}`}>{fmtPct(v)}</td>;
 }
 
 export function Form({ list, n = 5 }: { list: ("V" | "N" | "P")[]; n?: number }) {

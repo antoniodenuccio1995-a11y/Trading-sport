@@ -119,17 +119,17 @@ describe("nascondere e mostrare", () => {
 describe("colonne della lista partite", () => {
   it("con tutte visibili resta la griglia normale", async () => {
     const { mod } = await fresh();
-    expect(mod.listColumns([])).toEqual({ x12: true, o25: true, gg: true, desk: null, phone: null });
+    expect(mod.listColumns([])).toEqual({ x12: true, ht: true, o25: true, gg: true, desk: null, phone: null });
   });
-  it("le colonne della griglia seguono quelle rimaste (computer 5 = 1·X·2 + O2,5 + GG; telefono solo O2,5 e GG)", async () => {
+  it("le colonne della griglia seguono quelle rimaste (computer 6 = 1·X·2 + 1T + O2,5 + GG; telefono 1T, O2,5 e GG)", async () => {
     const { mod } = await fresh();
     const c = (h: string[]) => { const r = mod.listColumns(h); return [r.desk, r.phone]; };
-    expect(c(["home.col.1x2"])).toEqual(["54px 54px", "42px 42px"]);
-    expect(c(["home.col.o25"])).toEqual(["54px 54px 54px 54px", "42px"]);
-    expect(c(["home.col.gg"])).toEqual(["54px 54px 54px 54px", "42px"]);
-    expect(c(["home.col.o25", "home.col.gg"])).toEqual(["54px 54px 54px", "0px"]);
-    expect(c(["home.col.1x2", "home.col.gg"])).toEqual(["54px", "42px"]);
-    expect(c(["home.col.1x2", "home.col.o25", "home.col.gg"])).toEqual(["0px", "0px"]);
+    const w = (n: number, px: string) => Array(n).fill(px).join(" ");
+    expect(c(["home.col.1x2"])).toEqual([w(3, "54px"), w(3, "42px")]);
+    for (const k of ["home.col.ht", "home.col.o25", "home.col.gg"]) expect(c([k])).toEqual([w(5, "54px"), w(2, "42px")]);
+    expect(c(["home.col.o25", "home.col.gg"])).toEqual([w(4, "54px"), "42px"]);
+    expect(c(["home.col.1x2", "home.col.ht", "home.col.gg"])).toEqual(["54px", "42px"]);
+    expect(c(["home.col.1x2", "home.col.ht", "home.col.o25", "home.col.gg"])).toEqual(["0px", "0px"]);
     expect(mod.listColumns(["home.col.1x2", "partita.h2h"]).x12).toBe(false);
   });
 });

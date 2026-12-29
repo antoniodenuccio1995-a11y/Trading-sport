@@ -2,6 +2,7 @@
 // Funzioni pure (dati in ingresso, frasi in uscita) verificate nei test con un ricalcolo indipendente.
 // Tono (docs/TONO.md): dà del tu, prima il numero, frasi corte, niente commenti ripetuti,
 // nessuna promessa e nessun invito a puntare: sono numeri del passato.
+import type { PreGoals } from "../stats/implied";
 import { liveProbabilities } from "../stats/live";
 import { tradePL, type Trade } from "../data/personal";
 import type { TradeSettings } from "../data/trades";
@@ -70,7 +71,7 @@ export function homeNotes(day: Match[], dayLabel: string, leagueOf: (lg: string)
 
 // ---------- Partita ----------
 
-export interface MatchCtx { league: Match[]; all: Match[]; fc: Forecast | null; insights?: Insight[]; name: Name }
+export interface MatchCtx { league: Match[]; all: Match[]; fc: Forecast | null; /** gol attesi della diretta (dalle quote di prima del via) */ goals?: PreGoals | null; insights?: Insight[]; name: Name }
 
 function resultNote(m: Match, fc: Forecast | null, name: Name): Note[] {
   const out: Note[] = [];
@@ -157,8 +158,8 @@ export function formNotes(m: Match, all: Match[], name: Name): Note[] {
 }
 
 /** Due letture del minuto per minuto: lo 0-0 all'intervallo e al 75'. */
-export function liveNotes(fc: Forecast): Note[] {
-  const at = (min: number) => liveProbabilities(fc.lh, fc.la, { min, h: 0, a: 0 });
+export function liveNotes(g: Pick<PreGoals, "lh" | "la">): Note[] {
+  const at = (min: number) => liveProbabilities(g.lh, g.la, { min, h: 0, a: 0 });
   const a = at(45), b = at(75);
   return [
     { tone: "info", text: `Se è 0-0 all'intervallo: almeno un gol ${P(a.more)}, pareggio finale ${P(a.draw)}.` },
@@ -173,7 +174,7 @@ export function matchNotes(tab: string, m: Match, c: MatchCtx): Note[] {
   if (tab === "statistiche") body = statsCandidates(m, c.league, c.name);
   else if (tab === "tempi") body = halvesNotes(m, c.league, c.name);
   else if (tab === "forma") body = [...formNotes(m, c.all, c.name), ...tableNotes(m, c.league, c.name)];
-  else if (tab === "minuti") body = c.fc ? liveNotes(c.fc) : [];
+  else if (tab === "minuti") { const g = c.goals ?? c.fc; body = g ? liveNotes(g) : []; }
   else if (!done) {
     if (c.fc) body.push({ tone: "info", text: `Probabilità 1X2: 1 ${P(c.fc.home)}, X ${P(c.fc.draw)}, 2 ${P(c.fc.away)}. Gol attesi ${D(c.fc.lh)}–${D(c.fc.la)}.` });
     const ins = c.insights ?? [];

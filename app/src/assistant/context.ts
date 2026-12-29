@@ -1,4 +1,6 @@
 // Che cosa sta guardando chi usa l'app: pagina, scheda, abito di Fulvio, giro e parere disponibili.
+import { preGoals } from "../stats/implied";
+import { localQuotes } from "../data/personal";
 import { dayLong, dayToIso, isoToDay, relativeDay, todayDay } from "../data/dates";
 import { currentSeasonOf, getStore, leagueName, teamName } from "../data/store";
 import { MATCH_TABS, matchTab } from "../data/matchTabs";
@@ -53,7 +55,7 @@ export function viewOf(route: Route): View {
       notes: () => {
         const league = leagueAll(m.lg), fc = matchForecast(m);
         const insights = !played(m) && (t === "sintesi" || t === "mercati") ? matchInsights(m, fc, league, { h: teamName(m.h), a: teamName(m.a) }, mlSet(), h2h(s.matches, m.h, m.a, m.d)) : [];
-        return matchNotes(t, m, { league, all: s.matches, fc, insights, name: teamName });
+        return matchNotes(t, m, { league, all: s.matches, fc, goals: preGoals(m, fc, localQuotes(m.id)), insights, name: teamName });
       },
     };
   }

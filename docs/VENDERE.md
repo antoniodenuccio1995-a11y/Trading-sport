@@ -37,7 +37,7 @@ Alternative con licenza commerciale, da confrontare su prezzo e condizioni: API-
 Stemmi e loghi: per l'uso commerciale serve il permesso di leghe e club (lo dice anche Football DataCo per i campionati inglesi).
 
 ## 2. Gioco e pubblicità in Italia
-- Il **Decreto Dignità (art. 9)** vieta ogni pubblicità, anche indiretta, di giochi e scommesse con vincite in denaro, social compresi. Le sanzioni partono da 50.000 € per violazione. Nel 2025 la Corte costituzionale è stata chiamata a esaminare le sanzioni, ma il divieto resta in vigore.
+- Il **Decreto Dignità (art. 9)** vieta ogni pubblicità, anche indiretta, di giochi e scommesse con vincite in denaro, social compresi. Le sanzioni partono da 50.000 € per violazione. La Corte costituzionale (sentenza 172/2026, ottobre 2026) permette di scendere sotto i 50.000 € solo quando la multa è chiaramente sproporzionata: il divieto resta in vigore.
 - Conseguenze per il prodotto:
   - niente link o loghi di bookmaker;
   - niente bonus né affiliazioni;

@@ -3,7 +3,7 @@ import { dateShort, kickoffTime, todayDay } from "../../data/dates";
 import { currentSeasonOf, teamName } from "../../data/store";
 import { played, type Match } from "../../data/types";
 import { formTable, standings } from "../../stats/standings";
-import { avg, leagueAgg, pct, teamAgg, teamMatches, type Agg, type Venue } from "../../stats/team";
+import { avg, leagueAgg, leagueTeamAgg, pct, teamAgg, teamMatches, type Agg, type Venue } from "../../stats/team";
 import { Card, Form, Pager, PctTd, Seg, Tabs, TeamLink, fmtNum, fmtOdd, fmtPct, usePaged, useSort, useStore, usePref } from "../components/common";
 import { href, type Route } from "../router";
 import { PALETTE } from "../components/charts";
@@ -72,12 +72,17 @@ function Standings({ code, list, season }: { code: string; list: Match[]; season
   );
 }
 
+/** Una volta sola per tabella: cosa vuol dire il colore. */
+const TONE_NOTE = "Verde o rosso: più o meno spesso della media del campionato, oltre quello che di solito fa il caso. Racconta il passato.";
+
 type GKey = "n" | "gf" | "ga" | "tot" | "o15" | "o25" | "o35" | "btts" | "cs" | "fts" | "ht05" | "co";
 function GoalStats({ list, season }: { list: Match[]; season: string }) {
   const [venue, setVenue] = useState<Venue>("all");
   const [key, desc, sortBy] = useSort<GKey>("o25");
   const teams = useMemo(() => [...new Set(list.flatMap((m) => [m.h, m.a]))], [list]);
   const rows = useMemo(() => teams.map((t) => ({ t, g: teamAgg(teamMatches(list, t, venue), t) })), [teams, list, venue]);
+  const L = useMemo(() => leagueTeamAgg(list, venue), [list, venue]);
+  const cell = (g: Agg, k: GKey, invert = false) => <PctTd v={val(g, k)} avg={val(L, k)} n={k === "ht05" ? g.htN : g.n} invert={invert} />;
   const val = (g: Agg, k: GKey): number | null => ({
     n: g.n, gf: avg(g.gf, g.n), ga: avg(g.ga, g.n), tot: avg(g.gf + g.ga, g.n), o15: pct(g.o15, g.n), o25: pct(g.o25, g.n),
     o35: pct(g.o35, g.n), btts: pct(g.btts, g.n), cs: pct(g.cs, g.n), fts: pct(g.fts, g.n), ht05: pct(g.ht05, g.htN), co: avg(g.coF + g.coA, g.coN),
@@ -93,9 +98,12 @@ function GoalStats({ list, season }: { list: Match[]; season: string }) {
         <tbody>{sorted.map(({ t, g }) => (
           <tr key={t}><td class="team"><TeamLink id={t} season={season} /></td><td>{g.n}</td>
             <td>{fmtNum(avg(g.gf, g.n))}</td><td>{fmtNum(avg(g.ga, g.n))}</td><td>{fmtNum(avg(g.gf + g.ga, g.n))}</td>
-            <PctTd v={pct(g.o15, g.n)} n={g.n} /><PctTd v={pct(g.o25, g.n)} n={g.n} /><PctTd v={pct(g.o35, g.n)} n={g.n} /><PctTd v={pct(g.btts, g.n)} n={g.n} />
-            <PctTd v={pct(g.cs, g.n)} n={g.n} /><PctTd v={pct(g.fts, g.n)} n={g.n} invert /><PctTd v={pct(g.ht05, g.htN)} n={g.htN} /><td>{fmtNum(avg(g.coF + g.coA, g.coN), 1)}</td></tr>))}
+            {cell(g, "o15")}{cell(g, "o25")}{cell(g, "o35")}{cell(g, "btts")}
+            {cell(g, "cs")}{cell(g, "fts", true)}{cell(g, "ht05")}<td>{fmtNum(avg(g.coF + g.coA, g.coN), 1)}</td></tr>))}
+          <tr class="hl"><td class="team">Media campionato</td><td>{Math.round(L.n / (teams.length || 1))}</td><td>{fmtNum(val(L, "gf"))}</td><td>{fmtNum(val(L, "ga"))}</td><td>{fmtNum(val(L, "tot"))}</td>
+            {(["o15", "o25", "o35", "btts", "cs", "fts", "ht05"] as GKey[]).map((k) => <td key={k}>{fmtPct(val(L, k))}</td>)}<td>{fmtNum(val(L, "co"), 1)}</td></tr>
         </tbody></table></div>
+      <p class="note" style="padding:0 14px 12px">{TONE_NOTE}</p>
     </Card>
   );
 }
@@ -172,13 +180,13 @@ function LeagueHalves({ list, season }: { list: Match[]; season: string }) {
         <tbody>
           {sorted.map(({ t, g }) => (
             <tr key={t}><td class="team"><TeamLink id={t} season={season} /></td><td>{g.n}</td>
-              <PctTd v={pct(g.g1, g.n)} n={g.n} /><PctTd v={pct(g.g2, g.n)} n={g.n} /><td>{fmtPct(val(g, "share"))}</td>
-              <PctTd v={pct(g.s1, g.n)} n={g.n} /><PctTd v={pct(g.c1, g.n)} n={g.n} /><PctTd v={pct(g.s2, g.n)} n={g.n} /><PctTd v={pct(g.c2, g.n)} n={g.n} /><PctTd v={pct(g.more2, g.n)} n={g.n} /></tr>))}
+              <PctTd v={pct(g.g1, g.n)} avg={pct(L.g1, L.n)} n={g.n} /><PctTd v={pct(g.g2, g.n)} avg={pct(L.g2, L.n)} n={g.n} /><td>{fmtPct(val(g, "share"))}</td>
+              <PctTd v={pct(g.s1, g.n)} avg={pct(L.s1, L.n)} n={g.n} /><PctTd v={pct(g.c1, g.n)} avg={pct(L.c1, L.n)} n={g.n} /><PctTd v={pct(g.s2, g.n)} avg={pct(L.s2, L.n)} n={g.n} /><PctTd v={pct(g.c2, g.n)} avg={pct(L.c2, L.n)} n={g.n} /><PctTd v={pct(g.more2, g.n)} avg={pct(L.more2, L.n)} n={g.n} /></tr>))}
           <tr class="hl"><td class="team">Media campionato</td><td title="Partite con il risultato all'intervallo">{venue === "all" ? L.n / 2 : L.n}</td><td>{fmtPct(pct(L.g1, L.n))}</td><td>{fmtPct(pct(L.g2, L.n))}</td><td>{fmtPct(pct(L.f1 + L.a1, L.f1 + L.a1 + L.f2 + L.a2))}</td>
             <td>{fmtPct(pct(L.s1, L.n))}</td><td>{fmtPct(pct(L.c1, L.n))}</td><td>{fmtPct(pct(L.s2, L.n))}</td><td>{fmtPct(pct(L.c2, L.n))}</td><td>{fmtPct(pct(L.more2, L.n))}</td></tr>
         </tbody>
       </table></div>
-      <p class="note" style="padding:0 14px 12px">2° tempo: i gol segnati dopo l'intervallo. Tocca il nome di una colonna per ordinare.</p>
+      <p class="note" style="padding:0 14px 12px">{TONE_NOTE} 2° tempo: i gol segnati dopo l'intervallo. Tocca il nome di una colonna per ordinare.</p>
     </Card>
   );
 }

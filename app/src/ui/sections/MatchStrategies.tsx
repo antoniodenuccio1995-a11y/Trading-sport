@@ -6,7 +6,7 @@ import type { Match } from "../../data/types";
 import { matchStrategies, type MatchStrat } from "../../stats/matchStrategies";
 import { oddSource, type CurrentOdds } from "../../data/currentOdds";
 import { MIN_N, type Rule, type StratResult } from "../../stats/strategies";
-import { Card, fmtOdd, usePref, useStore } from "../components/common";
+import { Card, fmtOdd, useComm, usePref, useStore } from "../components/common";
 
 const RISK = 10;
 const eur = (v: number) => `${v < 0 ? "−" : v > 0 ? "+" : ""}${Math.abs(v).toFixed(2).replace(".", ",")} €`;
@@ -15,9 +15,8 @@ const FEW = 30;
 
 export function MatchStrategies({ m, odds }: { m: Match; odds?: CurrentOdds }) {
   const s = useStore();
-  const [sf] = usePref<{ commission?: number }>("strat.f", {});
   const [rules] = usePref<Rule[]>("strat.mine", []);
-  const comm = sf.commission ?? 5;
+  const [comm] = useComm();
   const r = useMemo(() => matchStrategies(m, s.matches, { commission: comm, rules, odds }), [m, s.matches, comm, rules, odds]);
   const H = teamName(m.h), A = teamName(m.a);
   const on = r.list.filter((x) => x.fit !== "no"), off = r.list.filter((x) => x.fit === "no");
@@ -49,7 +48,7 @@ function Row({ x, cols }: { x: MatchStrat; cols: string[] }) {
       <summary>
         <div class="mst-h">
           <b>{x.def.name}</b>
-          <span class={`chip ${x.fit === "yes" ? "strat-up" : ""}`}>{x.fit === "yes" ? "Si applica" : `In diretta: ${x.why}`}</span>
+          <span class="chip">{x.fit === "yes" ? "Si applica" : `In diretta: ${x.why}`}</span>
         </div>
         <div class="mst-sub muted">{x.def.short}{x.def.id.startsWith("mia-") ? " · tua" : ""}</div>
         <div class="mst-brief">{brief}</div>

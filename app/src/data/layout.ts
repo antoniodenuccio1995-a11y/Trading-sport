@@ -22,6 +22,8 @@ const d = (page: PageKey, tab: string | undefined, cid: string, label: string): 
 /** Tutte le sezioni nascondibili. L'identificativo (cid) non cambia mai: è quello salvato nelle preferenze. */
 export const SECTIONS: SectionDef[] = [
   d("home", undefined, "home.col.1x2", "Colonne 1 · X · 2 della lista (solo computer)"),
+  d("home", undefined, "home.seguire", "Da seguire: percentuali più alte del giorno"),
+  d("home", undefined, "home.col.ht", "Colonna gol nel 1° tempo della lista"),
   d("home", undefined, "home.col.o25", "Colonna Over 2,5 della lista"),
   d("home", undefined, "home.col.gg", "Colonna GG della lista"),
   d("home", undefined, "home.mappa", "Campionati nel mondo (globo)"),
@@ -136,17 +138,17 @@ export function useLayout() {
   return state;
 }
 
-export interface ListCols { x12: boolean; o25: boolean; gg: boolean; desk: string | null; phone: string | null }
+export interface ListCols { x12: boolean; ht: boolean; o25: boolean; gg: boolean; desk: string | null; phone: string | null }
 /**
  * Colonne della lista partite. desk/phone: colonne della griglia da usare quando se ne nasconde qualcuna
  * (null = nessuna nascosta: resta la griglia normale). Sul telefono 1 · X · 2 non ci stanno comunque.
  */
 export function listColumns(hidden: Iterable<string>): ListCols {
   const h = new Set(hidden);
-  const x12 = !h.has("home.col.1x2"), o25 = !h.has("home.col.o25"), gg = !h.has("home.col.gg");
-  if (x12 && o25 && gg) return { x12, o25, gg, desk: null, phone: null };
-  const n = (x12 ? 3 : 0) + (o25 ? 1 : 0) + (gg ? 1 : 0), np = (o25 ? 1 : 0) + (gg ? 1 : 0);
-  return { x12, o25, gg, desk: n ? Array(n).fill("54px").join(" ") : "0px", phone: np ? Array(np).fill("42px").join(" ") : "0px" };
+  const x12 = !h.has("home.col.1x2"), ht = !h.has("home.col.ht"), o25 = !h.has("home.col.o25"), gg = !h.has("home.col.gg");
+  if (x12 && ht && o25 && gg) return { x12, ht, o25, gg, desk: null, phone: null };
+  const np = Number(ht) + Number(o25) + Number(gg), n = (x12 ? 3 : 0) + np;
+  return { x12, ht, o25, gg, desk: n ? Array(n).fill("54px").join(" ") : "0px", phone: np ? Array(np).fill("42px").join(" ") : "0px" };
 }
 export function useListColumns(): ListCols {
   const [, force] = useState(0);

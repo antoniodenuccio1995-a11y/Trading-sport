@@ -10,7 +10,8 @@ import {
 } from "../../data/trades";
 import { cleanPlan, exitPL, hasPlan, planClosed, planLine, planProblem, planToAnswer } from "../../data/plan";
 import { played } from "../../data/types";
-import { todayStatus } from "../../data/control";
+import { getComm } from "../../data/commission";
+import { brake, todayStatus } from "../../data/control";
 import { IcoEdit, IcoTrash } from "../components/icons";
 import { TeamBadge } from "../components/badge";
 import { Legend, PALETTE, useChartWidth } from "../components/charts";
@@ -18,7 +19,7 @@ import { Card, DecimalInput, Pager, Seg, fmtOdd, parseDecimal, usePaged, usePref
 import { BalanceForm } from "../components/BalanceForm";
 import { Login, useOnReturn, useSession } from "../components/session";
 import { href, useRoute } from "../router";
-import { publishTrades } from "../../assistant/prefs";
+import { getTrades, publishTrades } from "../../assistant/prefs";
 
 /** Percentuale con la virgola (0.123 → "12,3%"). */
 const pc = (v: number) => `${v < 0 ? "−" : ""}${Math.abs(v * 100).toFixed(1).replace(".", ",")}%`;
@@ -276,7 +277,7 @@ function Register() {
 
 /** Nuovo trade con lo stake consigliato (% del saldo attuale, o di quello di partenza se non è noto). */
 export function newTrade(set: TradeSettings, base: Partial<Trade> = {}, balance = set.cap): Trade {
-  return { id: Date.now(), d: dayToIso(todayDay()), lg: "", m: "", mk: "", side: "back", q: 0, s: Math.round(balance * set.pct) / 100, comm: 5, res: "open", exitpl: null, cl: null, ...base };
+  return { id: Date.now(), d: dayToIso(todayDay()), lg: "", m: "", mk: "", side: "back", q: 0, s: Math.round(balance * set.pct) / 100, comm: getComm(), res: "open", exitpl: null, cl: null, ...base };
 }
 
 /** Modulo nuovo trade / modifica. Si può collegare una partita dell'archivio. */
@@ -288,6 +289,10 @@ export function TradeForm({ value, onSave, onCancel, isNew, strategies = [], pri
   const [t, setT] = useState<Trade>(value);
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false), [err, setErr] = useState("");
+  // un trade nuovo, vero e aperto, dopo una perdita: prima si risponde a una domanda
+  const fresh = isNew ?? !value.m, [thought, setThought] = useState(false), snap = getTrades();
+  const stop = fresh && !t.sim && t.res === "open" && snap ? brake(snap.list, snap.settings, dayToIso(todayDay()), Date.now(), t) : null;
+  const needs = !!stop && (stop.k !== "loss" || !!stop.up), held = needs && !thought;
   const store = getStore();
   const m = t.mid ? store.byId.get(t.mid) : undefined;
   const upd = (p: Partial<Trade>) => setT({ ...t, ...p });
@@ -307,7 +312,7 @@ export function TradeForm({ value, onSave, onCancel, isNew, strategies = [], pri
   useEffect(() => { box.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, []);
   return (
     <div ref={box} class="form-anchor">
-    <Card title={isNew ?? !value.m ? "Nuovo trade" : value.res === "exit" && tradePL(value) === null ? `Chiusura parziale · ${value.m}` : "Modifica trade"}>
+    <Card title={fresh ? "Nuovo trade" : value.res === "exit" && tradePL(value) === null ? `Chiusura parziale · ${value.m}` : "Modifica trade"}>
       <div class="form-grid">
         <label class="span2">Partita
           {m ? <div class="row"><span class="team-link"><TeamBadge id={m.h} /><TeamBadge id={m.a} /><b>{teamName(m.h)} – {teamName(m.a)}</b></span><span class="muted">{dateShort(m.d)} · {leagueName(m.lg)}{played(m) ? ` · ${m.fh}–${m.fa}` : ""}</span><button type="button" class="mini-btn" onClick={() => upd({ mid: undefined })}>cambia</button></div>
@@ -339,8 +344,13 @@ export function TradeForm({ value, onSave, onCancel, isNew, strategies = [], pri
         <label>Note<input class="input" value={t.n ?? ""} onInput={(e) => upd({ n: (e.target as HTMLInputElement).value })} /></label>
         <label class="check"><input type="checkbox" checked={!!t.sim} onChange={(e) => upd({ sim: (e.target as HTMLInputElement).checked ? 1 : 0 })} /> Trade simulato (prova, escluso dai totali)</label>
       </div>
+      {stop && <div class={`brake ${stop.k}`} role="alert">
+        <b>{stop.k === "limit" ? "Fermati per oggi" : stop.k === "pause" ? "Pausa" : "Un attimo"}</b>
+        <p>{stop.text}{stop.up ? ` ${stop.up}` : ""}</p>
+        {!needs ? <p>Partendo da zero, faresti questo trade con questo stake?</p> : <label class="check"><input type="checkbox" checked={thought} onChange={(e) => setThought((e.target as HTMLInputElement).checked)} /> Partendo da zero farei questo trade con questo stake (o l'ho già fatto e lo sto solo registrando)</label>}
+      </div>}
       <div class="row" style="margin-top:12px">
-        <button class="btn primary" type="button" disabled={busy || !t.m || !/^\d{4}-\d{2}-\d{2}$/.test(t.d) || !(t.q > 1) || !(t.s > 0)} onClick={async () => {
+        <button class="btn primary" type="button" disabled={busy || held || !t.m || !/^\d{4}-\d{2}-\d{2}$/.test(t.d) || !(t.q > 1) || !(t.s > 0)} onClick={async () => {
           setBusy(true); setErr("");
           try { const plan = cleanPlan(t.plan), v = { ...t, plan, mk: t.mk || marketLabel(t.mkey) }; await onSave({ ...v, kept: planClosed(v) ? v.kept : null }); } catch (e) { setErr(netError((e as Error).message)); } finally { setBusy(false); }
         }}>Salva</button>

@@ -1,7 +1,7 @@
 // 1.25 · Partite simili (1.30: strategie sulla partita; 1.32: altri mercati, quote di oggi) nella pagina partita: confronto campionato/casa/trasferta, gol per fascia, back e lay; telefono e computer.
 const { chromium, devices } = require('playwright');
 const path = require('path'), fs = require('fs');
-const DATA = path.resolve('e2e/data'), FILE = 'file://' + path.resolve('e2e/TradingAnalytics.html');
+const DATA = path.resolve('e2e/data'), FILE = 'http://ta.test/TradingAnalytics.html', HTML = fs.readFileSync(path.resolve('e2e/TradingAnalytics.html')); // indirizzo finto: con file:// a volte si perde localStorage al ricarico
 const ICON = fs.readFileSync(path.join(process.env.REPO || '/home/user/Trading-sport', 'app/public/icon.svg'));
 (async () => {
   const b = await chromium.launch(), errors = [], fails = [], out = {};
@@ -12,6 +12,7 @@ const ICON = fs.readFileSync(path.join(process.env.REPO || '/home/user/Trading-s
     await ctx.addInitScript(() => localStorage.setItem('ta.fulvio.on', 'false'));
     page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
     page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push('console: ' + m.text().slice(0, 200)); });
+    await page.route('http://ta.test/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: HTML }));
     await page.route('https://r2.thesportsdb.com/**', (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: ICON }));
     await page.route('https://cqfxjvrpspvycocvxghv.supabase.co/**', async (route) => {
       const req = route.request(), u = new URL(req.url()), H = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
@@ -76,7 +77,8 @@ const ICON = fs.readFileSync(path.join(process.env.REPO || '/home/user/Trading-s
       await ctx.addInitScript(() => localStorage.setItem('ta.fulvio.on', 'false'));
       page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
       page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push('console: ' + m.text().slice(0, 200)); });
-      await page.route('https://r2.thesportsdb.com/**', (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: ICON }));
+      await page.route('http://ta.test/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: HTML }));
+    await page.route('https://r2.thesportsdb.com/**', (r) => r.fulfill({ status: 200, contentType: 'image/svg+xml', body: ICON }));
       let strip = null;
       await page.route('https://cqfxjvrpspvycocvxghv.supabase.co/**', async (route) => {
         const req = route.request(), u = new URL(req.url()), H = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
@@ -118,7 +120,7 @@ const ICON = fs.readFileSync(path.join(process.env.REPO || '/home/user/Trading-s
       await page.evaluate((id) => localStorage.setItem('ta.quotes.' + id, JSON.stringify({ snaps: [], draft: { '1': { l: 3.1 }, '2': { l: 2.2 } }, draftT: Date.now(), draftEx: 'betfair', draftComm: 5 })), link.match(/partita\/(\d+)/)[1]);
       await page.reload(); await card.waitFor(); await page.waitForTimeout(300);
       const intro2 = await page.locator('[data-cid="partita.simconfronto"] .sim-intro').innerText();
-      ok('fascia dalla sola quota lay', /favorita in trasferta, quota 2,00–2,49/.test(intro2));
+      o.fasciaLay = intro2.slice(0, 160); ok('fascia dalla sola quota lay', /favorita in trasferta, quota 2,00–2,49/.test(intro2));
       await page.screenshot({ path: 'e2e/shots/simili-senza-quote.png', fullPage: true });
       ok('niente scorrimento orizzontale', await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
       await ctx.close();

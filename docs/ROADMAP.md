@@ -1,6 +1,6 @@
 # Roadmap · Trading Analytics
 
-Aggiornata al 22 dicembre 2026 (versione 1.23). Ordine = priorità proposta; si cambia in qualsiasi momento.
+Aggiornata al 29 dicembre 2026 (versione 1.38). Ordine = priorità proposta; si cambia in qualsiasi momento.
 
 ## Fatto
 
@@ -52,8 +52,14 @@ Aggiornata al 22 dicembre 2026 (versione 1.23). Ordine = priorità proposta; si 
 | 1.36 | "Entrare adesso?" più chiaro sul telefono (di valore / al limite / non di valore, barra delle quote, da che quota conviene per tutti i mercati); "Partite come questa, adesso": come sono finite le partite dell'archivio con lo stesso punteggio allo stesso minuto; distribuzione dei gol fatti e subiti per quarto d'ora con periodo a scelta; minuti dei gol dal 2021/22; stima in diretta ritarata su 30.000 partite ("almeno un altro gol" non è più bassa di 2–3 punti) |
 | 1.36.1 | Le quote 1 e 2 scritte in Mercati valgono subito anche in "Partite simili" (prima serviva ricaricare la pagina); basta anche la sola quota lay; collegamento "Scrivile in Mercati" quando mancano |
 | 1.37 | Avvisi "Prima del via": le partite di oggi e domani che rispettano le tue soglie sui numeri della vigilia (es. gol nel 1° tempo almeno 75%), con un massimo di partite al giorno e il controllo sul passato (quante volte è uscito davvero); una strategia in diretta può guardare solo le partite di una lista |
+| 1.38 | Percentuali alte in verde e basse in rosso (lista partite, "Da seguire", In breve, Mercati, Gol e tempi) con la stima presa dalle quote di prima del via; tabelle colorate rispetto alla media del campionato; in diretta prima "Uscire adesso?", "Apri il trade" e chiusura registrata da lì, trade aperti in cima a Partite; "Meglio della stima" non è più un segnale verde per entrare; freno dopo una perdita; commissione unica; statistiche della diretta salvate ogni 5 minuti |
 
 ## Prossimi passi
+
+### 0. Decisi (dicembre 2026), in quest'ordine
+1. **1.39 · Pro e contro per strategia** (chiesto dal proprietario il 29/12): scelta una strategia, per esempio lay the draw, la pagina partita mostra solo le statistiche che c'entrano, divise in a favore e contro. Prima uno studio sull'archivio: quali statistiche spostano davvero il risultato, quando entrare, prima del via o in diretta.
+2. **1.40 · Vista semplice**: prima schermata con pochi numeri e "Vedi tutti i numeri", meno schede nella pagina partita, Registro e Area personale vicini, menu più corto.
+3. **1.41 · Strategie in un posto solo**, in quattro passi, con la prova su due periodi separati (una strategia scelta sul passato va controllata su partite che non ha visto).
 
 ### 1. Quote Betfair in diretta e allarmi sui movimenti
 > **In pausa (dicembre 2026):** secondo le notizie trovate dall'agente innovatore, a fine ottobre 2026 Flutter ha annunciato la chiusura di Betfair Italia; articoli di novembre parlano di sito aperto per tutto il 2026 e decisione rinviata al 2027. Prima di chiedere la chiave conviene aspettare notizie certe; intanto The Odds API (1b).
@@ -102,6 +108,8 @@ Chi ha segnato ora arriva per la stagione in corso (versione 1.7) e si vede nell
 Fatto nella v1.8 (control room): giorni, giorni della settimana, campionati, strategie, mercati, back contro lay, disciplina. Manca: fasce di quota, minuto di ingresso, stake suggerito con Kelly frazionato dentro i limiti di capitale.
 
 ### 7b. Disciplina: freno anti-revenge
+> **Fatto (1.38).**
+
 Il piano di uscita è fatto (1.23). Resta il freno, proposto per la 1.24:
 - Dopo un trade perso, "Nuovo trade" chiede una pausa (30 minuti) e la domanda "se oggi fossi a zero, lo faresti?"; raggiunto il limite giornaliero, conferma esplicita per continuare.
 

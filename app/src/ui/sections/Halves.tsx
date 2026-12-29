@@ -6,7 +6,9 @@ import { halfLeague, halfTeam, type HalfAgg } from "../../stats/halves";
 import type { Halves } from "../../stats/poisson";
 import { pct, teamMatches, type Venue } from "../../stats/team";
 import { PctBar, SplitBar } from "../components/charts";
-import { Card, Seg, fmtNum, fmtPct, usePref } from "../components/common";
+import { Card, Seg, fmtNum, fmtPct, tone, usePref } from "../components/common";
+import { HI, estimates, level, levelClass } from "../../stats/highlights";
+import type { PreGoals } from "../../stats/implied";
 import { PeriodSeg, periodLabel, periodSeasons, type Period } from "../components/period";
 import { useHiddenFlag } from "../../data/layout";
 import { HideButton } from "../components/layout";
@@ -46,7 +48,7 @@ export function HalfCard({ title, sub, g, bench, color, cid }: { title: string; 
       </div>
       <div class="half-rows">
         <div class="half-row"><span class="muted">Dove cadono i gol</span><SplitBar a={g.f1 + g.a1} b={g.f2 + g.a2} la="1T" lb="2T" /></div>
-        {rows.map(([l, v, r]) => <div class="half-row" key={l}><span>{l}</span><PctBar v={v} mark={r} color={color} /></div>)}
+        {rows.map(([l, v, r]) => <div class="half-row" key={l}><span>{l}</span><PctBar v={v} mark={r} color={color} cls={tone(v, r, g.n)} /></div>)}
       </div>
       <HtFt g={g} />
     </section>
@@ -71,7 +73,7 @@ function HtFt({ g }: { g: HalfAgg }) {
 
 
 /** Sezione completa per una partita: casa (in casa) contro ospite (in trasferta), lega, incrocio e modello. */
-export function MatchHalves({ m, leagueAll, model }: { m: Match; leagueAll: Match[]; model: Halves | null }) {
+export function MatchHalves({ m, leagueAll, model, g }: { m: Match; leagueAll: Match[]; model: Halves | null; g: PreGoals | null }) {
   const [period, setPeriod] = usePref<Period>("period.halves", "season");
   const seasons = [...new Set(leagueAll.map((x) => x.s))].sort();
   const keep = new Set(periodSeasons(seasons, m.s, period));
@@ -89,11 +91,12 @@ export function MatchHalves({ m, leagueAll, model }: { m: Match; leagueAll: Matc
         <span class="muted">{periodLabel(period, m.s, seasons)}</span>
         {few && period === "season" && <span class="muted">· poche partite: prova «Ultime 3».</span>}
       </div>
-      {model && <HalfModel model={model} />}
+      {model && <HalfModel model={model} g={g} />}
       <div class="half-grid">
         <HalfCard title={teamName(m.h)} sub="in casa" g={H} bench={LH} color="var(--c1)" cid="partita.tempisquadre" />
         <HalfCard title={teamName(m.a)} sub="in trasferta" g={A} bench={LA} color="var(--c2)" cid="partita.tempisquadre" />
       </div>
+      <p class="note">Tacca: media del campionato. Verde o rosso: più o meno spesso della media, oltre quello che di solito fa il caso. Racconta il passato: quando le due squadre erano al 75-80% di partite con gol nel 1° tempo, poi è successo nel 71%, come sempre.</p>
       <Card title="Incrocio attacco / difesa per tempo" cid="partita.incrocio">
         <div class="tw"><table class="t mint">
           <thead><tr><th class="l">Gol a partita</th><th>Attacco</th><th>Difesa avversaria</th><th class="ref">Media lega</th></tr></thead>
@@ -111,20 +114,22 @@ export function MatchHalves({ m, leagueAll, model }: { m: Match; leagueAll: Matc
   );
 }
 
-function HalfModel({ model }: { model: Halves }) {
-  const g1 = model.h1.goal, g2 = model.h2.goal;
+function HalfModel({ model, g }: { model: Halves; g: PreGoals | null }) {
+  // con le quote di prima del via la stima dei tempi parte da lì (sbaglia meno), altrimenti dalle statistiche
+  const e = g && g.src === "quote" ? estimates(g) : null, l1 = e && level("ht05", e.ht05, "quote");
+  const g1 = e?.ht05 ?? model.h1.goal, g2 = e?.h2 ?? model.h2.goal, stat = (v: number) => (e ? ` · statistiche ${fmtPct(v * 100)}` : "");
   const lean = Math.abs(g2 - g1) < 0.04 ? "Probabilità di gol simile nei due tempi." :
     g2 > g1 ? `Gol più probabile nel 2° tempo: +${Math.round((g2 - g1) * 100)} punti.` :
       `Gol più probabile nel 1° tempo: +${Math.round((g1 - g2) * 100)} punti.`;
   return (
     <Card title="Probabilità per tempo" cid="partita.tempimodello">
       <div class="big-prob">
-        <div class="kpi"><b>{fmtPct(g1 * 100)}</b><span>almeno un gol nel 1° tempo · Over 1,5 {fmtPct(model.h1.o15 * 100)}</span></div>
-        <div class="kpi"><b>{fmtPct(g2 * 100)}</b><span>almeno un gol nel 2° tempo · Over 1,5 {fmtPct(model.h2.o15 * 100)}</span></div>
-        <div class="kpi"><b>{fmtPct(model.more2 * 100)}</b><span>2° tempo con più gol del 1° (meno: {fmtPct(model.more1 * 100)}, uguali: {fmtPct(model.same * 100)})</span></div>
+        <div class={`kpi ${levelClass(l1)}`}><b>{fmtPct(g1 * 100)}</b><span>Almeno un gol nel 1° tempo</span><span>{l1 === "hi" ? "tra le più alte" : l1 === "lo" ? "tra le più basse" : `di solito ${HI.ht05.avg}%`}{stat(model.h1.goal)} · Over 1,5 {fmtPct((e?.ht15 ?? model.h1.o15) * 100)}</span></div>
+        <div class="kpi"><b>{fmtPct(g2 * 100)}</b><span>Almeno un gol nel 2° tempo</span><span>Over 1,5 {fmtPct((e?.h215 ?? model.h2.o15) * 100)}{stat(model.h2.goal)}</span></div>
+        <div class="kpi"><b>{fmtPct(model.more2 * 100)}</b><span>2° tempo con più gol del 1°</span><span>meno {fmtPct(model.more1 * 100)} · uguali {fmtPct(model.same * 100)}</span></div>
       </div>
       <p style="margin:10px 0 0"><b>{lean}</b></p>
-      <p class="note">Gol attesi: 1° tempo {comma(model.h1.lh.toFixed(2))}–{comma(model.h1.la.toFixed(2))}, 2° tempo {comma(model.h2.lh.toFixed(2))}–{comma(model.h2.la.toFixed(2))}.
+      <p class="note">{e ? "Le prime due partono dalle quote di prima del via. " : ""}Secondo le statistiche, gol attesi: 1° tempo {comma(model.h1.lh.toFixed(2))}–{comma(model.h1.la.toFixed(2))}, 2° tempo {comma(model.h2.lh.toFixed(2))}–{comma(model.h2.la.toFixed(2))}.
         Segna nel 1° tempo: casa {fmtPct(model.h1.home * 100)}, ospite {fmtPct(model.h1.away * 100)}. Base: {nPartite(model.sample.home)} in casa, {model.sample.away} fuori. «2° tempo con più gol» è la voce meno precisa: per quella conta di più la media del campionato.</p>
     </Card>
   );

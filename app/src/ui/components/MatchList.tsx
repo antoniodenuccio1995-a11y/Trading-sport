@@ -1,34 +1,25 @@
 import { kickoffTime } from "../../data/dates";
 import { leagueName, teamName } from "../../data/store";
 import { played, type Match } from "../../data/types";
-import { leagueAll, matchForecast } from "../../stats/derived";
-import { pct, teamAgg, teamMatches } from "../../stats/team";
+import { localQuotes } from "../../data/personal";
+import { matchForecast } from "../../stats/derived";
+import { HI, estimates, level, levelClass } from "../../stats/highlights";
+import { preGoals } from "../../stats/implied";
 import { href } from "../router";
-import { fmtPct, heat } from "./common";
+import { fmtPct } from "./common";
 import { Flag, TeamBadge } from "./badge";
 import { getStore } from "../../data/store";
 import { listColumns, useListColumns, type ListCols } from "../../data/layout";
 import { inLiveWindow, liveClock, useLiveFile } from "../../data/live";
 
-/** Percentuale combinata stile soccerstats: casa (in casa) + ospite (in trasferta), stagione corrente. */
-function combined(m: Match) {
-  const all = leagueAll(m.lg);
-  const hs = teamAgg(teamMatches(all, m.h, "home", { season: m.s, before: m.d }), m.h);
-  const as = teamAgg(teamMatches(all, m.a, "away", { season: m.s, before: m.d }), m.a);
-  const c = (x: number | null, y: number | null) => (x === null || y === null ? null : (x + y) / 2);
-  return {
-    o25: c(pct(hs.o25, hs.n), pct(as.o25, as.n)),
-    btts: c(pct(hs.btts, hs.n), pct(as.btts, as.n)),
-    n: Math.min(hs.n, as.n),
-  };
-}
-
+const COL = { ht05: "ht", o25: "o25", gg: "gg" } as const;
 const ALL: ListCols = listColumns([]);
 
 export function MatchRow({ m, cols = ALL }: { m: Match; cols?: ListCols }) {
   const done = played(m);
   const fc = done ? null : matchForecast(m);
-  const cb = combined(m);
+  // stessi numeri della pagina partita: stima dalle quote prese prima del via, dalle statistiche se mancano
+  const g = preGoals(m, fc ?? matchForecast(m), localQuotes(m.id)), e = g && estimates(g);
   const link = href(["partita", m.id]);
   const lr = useLiveFile(!done && inLiveWindow(m.ko)).file?.m[String(m.id)];
   const on = lr && lr.st !== "pre" ? lr : null;
@@ -51,8 +42,12 @@ export function MatchRow({ m, cols = ALL }: { m: Match; cols?: ListCols }) {
           </span>
         );
       })}
-      {cols.o25 && <span class={`q o25 ${cb.n >= 5 ? heat(cb.o25) : ""}`} title={`Over 2,5 in stagione, casa in casa e ospite fuori (almeno ${cb.n} partite a testa${cb.n < 5 ? ": pochi dati" : ""})`}>{fmtPct(cb.o25)}</span>}
-      {cols.gg && <span class={`q gg ${heat(cb.btts)}`} title="Entrambe segnano combinato">{fmtPct(cb.btts)}</span>}
+      {(["ht05", "o25", "gg"] as const).map((k) => {
+        const c = COL[k];
+        if (!cols[c]) return null;
+        const l = g && e ? level(k, e[k], g.src) : null;
+        return <span key={k} class={`q ${c === "ht" ? "g1t" : c} ${levelClass(l)}`} title={`${HI[k].label}: stima ${g?.src === "quote" ? "dalle quote prima del via" : "dalle statistiche, più imprecisa"}. Di solito ${HI[k].avg}%`}>{fmtPct(e ? e[k] * 100 : null)}</span>;
+      })}
     </a>
   );
 }
@@ -62,7 +57,7 @@ export function MatchHead({ cols = ALL }: { cols?: ListCols }) {
     <div class="mrow mhead" aria-hidden="true">
       <span>Ora</span><span class="home">Casa</span><span /><span>Ospite</span>
       {cols.x12 && <><span class="q opt" title="Probabilità stimata; sotto, quota media dei bookmaker">1</span><span class="q opt" title="Probabilità stimata; sotto, quota media dei bookmaker">X</span><span class="q opt" title="Probabilità stimata; sotto, quota media dei bookmaker">2</span></>}
-      {cols.o25 && <span class="q" title="Over 2,5: media casa (in casa) e ospite (in trasferta)">O2,5</span>}{cols.gg && <span class="q" title="Entrambe segnano: media casa (in casa) e ospite (in trasferta)">GG</span>}
+      {cols.ht && <span class="q" title="Almeno un gol nel 1° tempo: stima">Gol 1T</span>}{cols.o25 && <span class="q" title="Over 2,5: stima">O2,5</span>}{cols.gg && <span class="q" title="Entrambe segnano: stima">GG</span>}
     </div>
   );
 }

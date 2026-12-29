@@ -90,8 +90,10 @@ export function GoalMinutes({ cols: all, title = "Minuti dei gol", cid, season }
   if (aggs.every((a) => a.n === 0) && venue === "all") {
     return <Card title={head} cid={cid}>{tools}<p class="muted">Minuti dei gol non disponibili per queste partite.</p><p class="note">{MINUTES_NOTE}</p></Card>;
   }
+  // le squadre si colorano rispetto al campionato, che resta senza colore
+  const lgAgg = aggs[cols.findIndex((c) => c.team === undefined)];
   const row = (label: string, f: (a: MinuteAgg) => number, invert = false) => (
-    <tr><td class="l">{label}</td>{aggs.map((a, i) => <PctTd key={i} v={a.n ? pct(f(a), a.n) : null} n={a.n} invert={invert} />)}</tr>
+    <tr><td class="l">{label}</td>{aggs.map((a, i) => <PctTd key={i} v={a.n ? pct(f(a), a.n) : null} avg={cols[i].team !== undefined && lgAgg?.n ? pct(f(lgAgg), lgAgg.n) : null} n={a.n} invert={invert} />)}</tr>
   );
   const playedN = cols.map((c) => c.list.filter(played).length);
   return (

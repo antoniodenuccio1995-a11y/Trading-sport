@@ -28,14 +28,14 @@ const DATA = path.resolve('e2e/data'), FILE = 'file://' + path.resolve('e2e/Trad
     o.altezzaSchermi = await page.evaluate(() => +(document.documentElement.scrollHeight / innerHeight).toFixed(1));
     ok('sintesi corta', o.altezzaSchermi <= 2.6);
     await page.screenshot({ path: `e2e/shots/capire-${tag}-sintesi.png`, fullPage: true });
+    const quote = (await page.locator('.sy-row:has-text("1 X 2")').innerText()).split('Quote')[1].match(/\d+/g).slice(0, 3).map(Number); o.quote = quote;
     await page.locator('.sy-row:has-text("intervallo")').click(); await page.waitForSelector('[data-cid="partita.live"]'); await page.waitForTimeout(500);
     ok('minuti larghezza', await wide());
     const pct = async (row) => Number((await page.locator(`.lv-t tr:has(td:text-is("${row}")) td:nth-child(2)`).innerText()).replace(/\D/g, ''));
     const first = async () => (await page.locator('.lv-t tbody td:nth-child(2)').allInnerTexts()).slice(0, 3).map((x) => Number(x.replace(/\D/g, '')));
-    // al fischio d'inizio i numeri sono quelli della barra in alto
+    // al fischio d'inizio i numeri sono quelli delle quote di prima del via (1.38), già mostrati in Sintesi
     await page.locator('.lv-quick button:has-text("Inizio")').click();
-    const bar = await page.$$eval('.vs ~ .bar3 > div, .card .bar3 > div', (d) => d.slice(0, 3).map((x) => Number(x.textContent.split('·')[1].replace(/\D/g, ''))));
-    ok('inizio uguale alla vigilia', JSON.stringify(await first()) === JSON.stringify(bar));
+    ok('inizio uguale alla vigilia', (await first()).every((x, k) => Math.abs(x - quote[k]) <= 1));
     // stadio: acceso, le targhette dicono gli stessi numeri della tabella, in ogni vista
     await page.waitForSelector('[data-stadio=on]', { timeout: 30000 });
     const tags = () => page.locator('.sd-tg:not([hidden]) span').allInnerTexts(), col = () => page.locator('.lv-t tbody td:nth-child(2)').allInnerTexts();

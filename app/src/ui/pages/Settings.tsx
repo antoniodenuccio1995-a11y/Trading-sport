@@ -3,7 +3,7 @@ import { useState } from "preact/hooks";
 import { fulvioCmd, getPrefs, setFulvioOn } from "../../assistant/prefs";
 import { NAME } from "../../assistant/name";
 import { getLayout, hiddenIn, isHidden, LAYOUT_PAGES, SECTIONS, setHidden, showAll, useLayout, type SectionDef } from "../../data/layout";
-import { Card, Tabs } from "../components/common";
+import { Card, DecimalInput, Tabs, useComm } from "../components/common";
 import { EyeOff } from "../components/layout";
 import { MyStudyStrategies } from "../sections/MyStudyStrategies";
 import { href, useRoute } from "../router";
@@ -58,6 +58,8 @@ export function SettingsPage() {
       {tab === "altro" && <Card title="Altre impostazioni">
         <dl class="kv vis-other">
           <dt>Tema e colori</dt><dd>In fondo al menu laterale (sul telefono: tasto ☰ in alto).</dd>
+          <dt>Commissione dell'exchange</dt>
+          <dd><CommPick /><small class="muted">Quanto trattiene l'exchange sulle vincite. La trovi nel tuo conto. Vale in tutta l'app; sui bookmaker non c'è.</small></dd>
           <dt>Stile del globo</dt>
           <dd><GlobeStylePick /><small class="muted">Nella pagina Partite, sui temi scuri. Sui temi chiari il globo ha i colori di un atlante.</small></dd>
           <dt>Campionati preferiti</dt><dd>Con la stella nella pagina di ogni campionato: poi in Partite puoi vedere solo quelli.</dd>
@@ -78,6 +80,11 @@ function VisRow({ s }: { s: SectionDef }) {
       <em class={`vis-sw${on ? " on" : ""}`} aria-hidden="true" />
     </button>
   );
+}
+
+function CommPick() {
+  const [c, setC] = useComm();
+  return <label class="comm-pick"><DecimalInput class="input" aria-label="Commissione dell'exchange in percentuale" value={c} onValue={setC} /> %</label>;
 }
 
 function GlobeStylePick() {

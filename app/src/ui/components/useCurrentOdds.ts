@@ -26,7 +26,7 @@ export function syncSeen(m: Match, at: number): Seen {
   return next;
 }
 
-export function useCurrentOdds(m: Match): { m: Match; odds: CurrentOdds } {
+export function useCurrentOdds(m: Match): { m: Match; odds: CurrentOdds; q: MatchQuotes } {
   const s = useStore();
   const [q, setQ] = useState<MatchQuotes>(() => readQuotes(m.id));
   useEffect(() => {
@@ -42,5 +42,5 @@ export function useCurrentOdds(m: Match): { m: Match; odds: CurrentOdds } {
   }, [m.id]);
   const at = s.generatedAt ? Date.parse(s.generatedAt) : Date.now();
   const seen = useMemo(() => syncSeen(m, at), [m, at]);
-  return useMemo(() => { const odds = currentOdds(m, q, seen); return { m: withCurrentOdds(m, odds), odds }; }, [m, q, seen]);
+  return useMemo(() => { const odds = currentOdds(m, q, seen); return { m: withCurrentOdds(m, odds), odds, q }; }, [m, q, seen]);
 }
