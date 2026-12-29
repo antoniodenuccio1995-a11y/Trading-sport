@@ -28,6 +28,11 @@ export interface AlertRule {
   probs: ProbFilter[];
   /** numeri del passato di una strategia della pagina Strategie (1.33); null = nessuno */
   hist: HistFilter | null;
+  /**
+   * solo le partite entrate in una lista "Prima del via" (1.37): id della regola pre-partita; null = tutte.
+   * La lista la calcola l'app (ha l'archivio); al server arriva l'elenco delle partite.
+   */
+  pre: string | null;
 }
 
 /**
@@ -111,9 +116,10 @@ const atLeast = (v: number | null, min: number | null) => min === null || (v !==
  * La partita rispetta la strategia adesso? `probs` sono le probabilità del modello per questa partita in questo momento
  * (null se il modello non ha i gol attesi della partita: allora i filtri in percentuale non sono verificabili e non scatta).
  */
-export function ruleMatches(rule: AlertRule, live: LiveLike, pre: PreMatch, probs: Record<ProbKey, number | null> | null = null, histOk: boolean | null = null): boolean {
+export function ruleMatches(rule: AlertRule, live: LiveLike, pre: PreMatch, probs: Record<ProbKey, number | null> | null = null, histOk: boolean | null = null, preOk: boolean | null = null): boolean {
   if (!rule.on) return false;
   if (rule.hist && histOk !== true) return false;
+  if (rule.pre && preOk !== true) return false;
   if (rule.leagues.length && !rule.leagues.includes(pre.lg)) return false;
   const min = ruleMinute(live);
   if (min === null || min < rule.from || min > rule.to) return false;
@@ -154,6 +160,7 @@ export function ruleMatches(rule: AlertRule, live: LiveLike, pre: PreMatch, prob
 /** Ci sono filtri sulle probabilità del modello? (servono i gol attesi della partita) */
 export const needsModel = (r: AlertRule) => r.probs.length > 0;
 export const needsHist = (r: AlertRule) => r.hist !== null;
+export const needsPre = (r: AlertRule) => r.pre !== null;
 
 /** Testo dell'avviso: "Inter–Milan 0-0 al 62' · tiri in porta 7 · corner 5". */
 export function alertText(live: LiveLike, home: string, away: string): string {
@@ -190,13 +197,18 @@ export function cleanRule(x: unknown): AlertRule | null {
       const min = num(x.min, 0, 100), max = num(x.max, 0, 100);
       return min === null && max === null ? [] : [{ k: x.k as ProbKey, min, max }];
     }).slice(0, 4) : [],
-    hist: (() => {
-      const h = o.hist as Record<string, unknown> | null | undefined;
-      if (!h || typeof h !== "object" || typeof h.s !== "string" || !h.s) return null;
-      const g = (typeof h.g === "string" && h.g in HIST_GROUP ? h.g : "sim") as HistGroup;
-      return { s: h.s.slice(0, 60), g, n: num(h.n, 1, 100000), win: num(h.win, 0, 100), roi: num(h.roi, -100, 1000) };
-    })(),
+    hist: cleanHist(o.hist),
+    pre: typeof o.pre === "string" && o.pre ? o.pre.slice(0, 40) : null,
   };
+}
+
+/** Filtro sul passato letto da dati esterni (null se manca o è sbagliato). */
+export function cleanHist(x: unknown): HistFilter | null {
+  const h = x as Record<string, unknown> | null | undefined;
+  if (!h || typeof h !== "object" || typeof h.s !== "string" || !h.s) return null;
+  const num = (v: unknown, lo: number, hi: number): number | null => (typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : null);
+  const g = (typeof h.g === "string" && h.g in HIST_GROUP ? h.g : "sim") as HistGroup;
+  return { s: h.s.slice(0, 60), g, n: num(h.n, 1, 100000), win: num(h.win, 0, 100), roi: num(h.roi, -100, 1000) };
 }
 
 /** Al massimo tante strategie per persona: il server le controlla tutte ogni minuto. */

@@ -51,6 +51,7 @@ Aggiornata al 22 dicembre 2026 (versione 1.23). Ordine = priorità proposta; si 
 | 1.35 | Riordino: Strategie nella barra in basso e menu ☰ in alto; partite in corso in cima alla pagina Partite; partita in corso che si apre su "In diretta"; Impostazioni in tre schede con le tue strategie (da provare sul passato e con avviso); meno scritte e spiegazioni più semplici |
 | 1.36 | "Entrare adesso?" più chiaro sul telefono (di valore / al limite / non di valore, barra delle quote, da che quota conviene per tutti i mercati); "Partite come questa, adesso": come sono finite le partite dell'archivio con lo stesso punteggio allo stesso minuto; distribuzione dei gol fatti e subiti per quarto d'ora con periodo a scelta; minuti dei gol dal 2021/22; stima in diretta ritarata su 30.000 partite ("almeno un altro gol" non è più bassa di 2–3 punti) |
 | 1.36.1 | Le quote 1 e 2 scritte in Mercati valgono subito anche in "Partite simili" (prima serviva ricaricare la pagina); basta anche la sola quota lay; collegamento "Scrivile in Mercati" quando mancano |
+| 1.37 | Avvisi "Prima del via": le partite di oggi e domani che rispettano le tue soglie sui numeri della vigilia (es. gol nel 1° tempo almeno 75%), con un massimo di partite al giorno e il controllo sul passato (quante volte è uscito davvero); una strategia in diretta può guardare solo le partite di una lista |
 
 ## Prossimi passi
 

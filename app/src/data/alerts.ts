@@ -1,14 +1,18 @@
 // Avvisi sulle partite (1.26): strategie salvate (telefono + account) e notifiche Web Push.
 import { useEffect, useState } from "preact/hooks";
 import { SUPABASE_URL, VAPID_PUBLIC } from "../config";
-import { cleanRule, favSide, HIST_GROUP, MAX_RULES, needsHist, needsModel, probValues, ruleMinute, type AlertRule, type HistFilter, type ProbKey } from "../../../supabase/functions/ta-alerts/rules";
+import { cleanRule, favSide, HIST_GROUP, MAX_RULES, needsHist, needsModel, needsPre, probValues, ruleMinute, type AlertRule, type HistFilter, type ProbKey } from "../../../supabase/functions/ta-alerts/rules";
 import { matchStrategies, type MatchStrat, type MatchStrats } from "../stats/matchStrategies";
 import { MIN_N, STRATS, type Rule } from "../stats/strategies";
-import { matchForecast } from "../stats/derived";
+import { leagueAll, matchForecast } from "../stats/derived";
+import { cleanPreRule, MAX_PRE, preIndex, preSelect, type PreHit, type PreIndex, type PreRule } from "../stats/prematch";
+import { currentOdds, withCurrentOdds } from "./currentOdds";
+import { todayDay } from "./dates";
+import { getStore, type Store } from "./store";
 import { liveProbabilities } from "../stats/live";
 import type { LiveRow } from "./live";
 import type { Match } from "./types";
-import { getSession, hasStoredSession, supa } from "./personal";
+import { getSession, hasStoredSession, localQuotes, supa } from "./personal";
 
 export type { AlertRule } from "../../../supabase/functions/ta-alerts/rules";
 
@@ -17,7 +21,7 @@ const newId = () => `r${Date.now().toString(36)}${Math.random().toString(36).sli
 
 export const EMPTY_RULE: Omit<AlertRule, "id"> = {
   name: "", on: true, leagues: [], from: 0, to: 90, score: "any",
-  gMin: null, gMax: null, sotMin: null, shMin: null, coMin: null, noRed: false, favMax: null, probs: [], hist: null,
+  gMin: null, gMax: null, sotMin: null, shMin: null, coMin: null, noRed: false, favMax: null, probs: [], hist: null, pre: null,
 };
 
 /** Modelli da cui partire: condizioni classiche del trading in diretta, da adattare. Non sono consigli. */
@@ -43,6 +47,17 @@ function writeLocal(list: AlertRule[]) {
 }
 
 let rules: AlertRule[] = readLocal();
+
+// Regole "Prima del via" (1.37): stesse regole di salvataggio, nella stessa riga dell'account (value.pre)
+const LS_PRE = "ta.alerts.pre";
+function readLocalPre(): PreRule[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(LS_PRE) ?? "[]");
+    return Array.isArray(v) ? v.map(cleanPreRule).filter((x): x is PreRule => !!x) : [];
+  } catch { return []; }
+}
+const writeLocalPre = (list: PreRule[]) => { try { localStorage.setItem(LS_PRE, JSON.stringify(list)); } catch { /* memoria piena */ } };
+let pre: PreRule[] = readLocalPre();
 /** Chiamata quando serve mandare subito i gol attesi al server (impostata dall'app, che ha l'archivio). */
 let onModelNeeded: (() => void) | null = null;
 export const setOnModelNeeded = (f: (() => void) | null) => { onModelNeeded = f; };
@@ -56,7 +71,7 @@ async function saveRemote(list: AlertRule[]): Promise<boolean> {
     const s = await getSession();
     if (!s) return false;
     const { error } = await (await supa()).from("ta_user_data").upsert(
-      { user_id: s.user.id, kind: "alert", key: "rules", value: { rules: list }, updated_at: new Date().toISOString() },
+      { user_id: s.user.id, kind: "alert", key: "rules", value: { rules: list, pre }, updated_at: new Date().toISOString() },
       { onConflict: "user_id,kind,key" });
     return !error;
   } catch { return false; }
@@ -74,9 +89,31 @@ export async function setRules(list: AlertRule[]): Promise<boolean> {
   emit();
   const ok = await saveRemote(rules);
   if (ok) setDirty(false);
-  if (ok && onModelNeeded && rules.some((r) => r.on && (needsModel(r) || needsHist(r)))) onModelNeeded();
+  if (ok && onModelNeeded && rules.some((r) => r.on && (needsModel(r) || needsHist(r) || needsPre(r)))) onModelNeeded();
   return ok;
 }
+
+export async function setPreRules(list: PreRule[]): Promise<boolean> {
+  pre = list.slice(0, MAX_PRE);
+  writeLocalPre(pre);
+  // una strategia in diretta collegata a una regola eliminata guarda di nuovo tutte le partite
+  const ids = new Set(pre.map((p) => p.id));
+  if (rules.some((r) => r.pre && !ids.has(r.pre))) { rules = rules.map((r) => (r.pre && !ids.has(r.pre) ? { ...r, pre: null } : r)); writeLocal(rules); }
+  return setRules(rules);
+}
+export const savePreRule = (r: Omit<PreRule, "id"> & { id?: string }) => {
+  const rule = cleanPreRule({ ...r, id: r.id ?? newId() })!;
+  const i = pre.findIndex((x) => x.id === rule.id);
+  return setPreRules(i < 0 ? [...pre, rule] : pre.map((x) => (x.id === rule.id ? rule : x)));
+};
+export const deletePreRule = (id: string) => setPreRules(pre.filter((x) => x.id !== id));
+export const togglePreRule = (id: string) => setPreRules(pre.map((x) => (x.id === id ? { ...x, on: !x.on } : x)));
+export function usePreRules(): PreRule[] {
+  const [, force] = useState(0);
+  useEffect(() => { const f = () => force((x) => x + 1); subs.add(f); return () => { subs.delete(f); }; }, []);
+  return pre;
+}
+export const getPreRules = () => pre;
 export const saveRule = (r: Omit<AlertRule, "id"> & { id?: string }) => {
   const rule = cleanRule({ ...r, id: r.id ?? newId() })!;
   const i = rules.findIndex((x) => x.id === rule.id);
@@ -96,8 +133,14 @@ export async function syncRules(): Promise<void> {
     if (isDirty()) { if (await saveRemote(rules)) setDirty(false); return; }
     const { data, error } = await (await supa()).from("ta_user_data").select("value").eq("kind", "alert").eq("key", "rules").maybeSingle();
     if (error) return;
-    const remote = (data?.value as { rules?: unknown[] } | undefined)?.rules;
-    if (Array.isArray(remote)) { rules = remote.map(cleanRule).filter((x): x is AlertRule => !!x); writeLocal(rules); emit(); }
+    const v = data?.value as { rules?: unknown[]; pre?: unknown[] } | undefined, remote = v?.rules;
+    if (Array.isArray(remote)) {
+      rules = remote.map(cleanRule).filter((x): x is AlertRule => !!x); writeLocal(rules);
+      // account salvato prima della 1.37 (senza value.pre): restano le regole del telefono, e vanno su
+      if (Array.isArray(v?.pre)) { pre = v.pre.map(cleanPreRule).filter((x): x is PreRule => !!x); writeLocalPre(pre); }
+      else if (pre.length && await saveRemote(rules)) setDirty(false);
+      emit();
+    }
     else if (rules.length && await saveRemote(rules)) setDirty(false);
   } catch { /* senza rete restano quelle del telefono */ }
 }
@@ -217,15 +260,18 @@ const XG_AT = "ta.alerts.xgAt";
  */
 export async function syncModelInputs(matches: Match[], force = false): Promise<number | null> {
   const histRules = rules.filter((r) => r.on && r.hist);
-  if (!rules.some((r) => r.on && needsModel(r)) && !histRules.length) return null;
+  const preUsed = pre.filter((p) => rules.some((r) => r.on && r.pre === p.id));
+  if (!rules.some((r) => r.on && needsModel(r)) && !histRules.length && !preUsed.length) return null;
   if (!hasStoredSession()) return null;
   try { if (!force && Date.now() - Number(localStorage.getItem(XG_AT) ?? 0) < 6 * 3600000) return null; } catch { /* memoria non disponibile */ }
   const s = await getSession().catch(() => null);
   if (!s) return null;
-  const now = Date.now() / 60000, m: Record<string, [number, number]> = {}, h: Record<string, number[]> = {};
+  const now = Date.now() / 60000, m: Record<string, [number, number]> = {}, h: Record<string, number[]> = {}, p: Record<string, number[]> = {};
   for (const r of histRules) h[r.id] = [];
+  const days = new Set<number>();
   for (const x of matches) {
     if (x.ko === null || x.ko < now - 180 || x.ko > now + 7 * 1440 || x.fh !== null) continue;
+    days.add(x.d);
     const fc = matchForecast(x);
     if (fc) m[String(x.id)] = [Math.round(fc.lh * 1000) / 1000, Math.round(fc.la * 1000) / 1000];
     if (histRules.length) {
@@ -233,8 +279,10 @@ export async function syncModelInputs(matches: Match[], force = false): Promise<
       for (const r of histRules) if (histCheck(r.hist!, ms).ok) h[r.id].push(x.id);
     }
   }
+  // liste "Prima del via" collegate a una strategia in diretta: giorno per giorno, con il tetto
+  for (const r of preUsed) p[r.id] = [...days].flatMap((d) => preListFor(r, d).list.map((y) => y.m.id));
   const { error } = await (await supa()).from("ta_user_data").upsert(
-    { user_id: s.user.id, kind: "alert", key: "xg", value: { at: new Date().toISOString(), m, h }, updated_at: new Date().toISOString() },
+    { user_id: s.user.id, kind: "alert", key: "xg", value: { at: new Date().toISOString(), m, h, p }, updated_at: new Date().toISOString() },
     { onConflict: "user_id,kind,key" });
   if (error) return null;
   try { localStorage.setItem(XG_AT, String(Date.now())); } catch { /* memoria non disponibile */ }
@@ -257,4 +305,32 @@ export function useAlertModelSync(matches: Match[] | null) {
     const t = setTimeout(() => { syncModelInputs(matches); }, 4000);
     return () => { clearTimeout(t); setOnModelNeeded(null); };
   }, [matches]);
+}
+
+// ---------------------------------------------------------------------------
+// Prima del via (1.37): la lista di un giorno
+// ---------------------------------------------------------------------------
+let ixOwner: Store | null = null, ixCache: PreIndex | null = null;
+/** Indice del modello e delle squadre per l'archivio attuale (si rifà quando arrivano dati nuovi). */
+export function appPreIndex(): PreIndex {
+  const s = getStore();
+  if (!ixCache || ixOwner?.matches !== s.matches) { ixOwner = s; ixCache = preIndex(leagueAll); }
+  return ixCache;
+}
+/** La partita con le quote scritte nella scheda Mercati (se ce ne sono), come nelle altre schede. */
+function withTyped(m: Match): Match {
+  if (m.fh !== null) return m;
+  const q = localQuotes(m.id);
+  if (!q.draft && !q.snaps.length) return m;
+  return withCurrentOdds(m, currentOdds(m, q, {}));
+}
+/** Partite del giorno che rispettano la regola, le più forti prima, con il tetto (cut = rimaste fuori). */
+export function preListFor(r: PreRule, day: number): { list: PreHit[]; cut: number } {
+  const s = getStore();
+  const ms = (s.byDay.get(day) ?? []).filter((m) => s.leagueByCode.has(m.lg)).map(withTyped);
+  return preSelect(r, ms, appPreIndex(), (m) => (r.hist ? histCheck(r.hist, matchStratsFor(m, s.matches)).ok : null));
+}
+/** Partite entrate in una lista nei giorni intorno a oggi (per le strategie in diretta collegate). */
+export function preIdsNow(r: PreRule, today = todayDay()): Set<number> {
+  return new Set([today - 1, today, today + 1].flatMap((d) => preListFor(r, d).list.map((x) => x.m.id)));
 }

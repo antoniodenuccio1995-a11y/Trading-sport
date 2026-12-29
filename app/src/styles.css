@@ -1688,3 +1688,17 @@ a.mrow:hover { color: inherit; }
 .gd-row.two .gd-up { border-bottom: 1px solid var(--line-2); }
 .gd-up span, .gd-dn span { font-size: 12px; font-variant-numeric: tabular-nums; line-height: 16px; }
 @media (max-width: 420px) { .gd-axis span { font-size: 9.5px; letter-spacing: -.02em; } .gd-up span, .gd-dn span { font-size: 11px; } }
+
+/* Prima del via (1.37) */
+.pre-day { margin: 0 0 10px; }
+.pre-rule { padding: 10px 0 12px; border-top: 1px solid var(--line); }
+.pre-rule:first-of-type { border-top: 0; padding-top: 0; }
+.pre-rule h3 { margin: 0 0 6px; font-size: 15px; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; }
+.pre-rule h3 .muted { font-size: 12.5px; font-weight: 600; }
+.pre-check { margin: 0 0 8px; font-size: 13px; }
+.pre-check p { margin: 0 0 4px; }
+.pre-check ul { margin: 0; padding-left: 18px; display: grid; gap: 3px; }
+.pre-check li { overflow-wrap: anywhere; }
+.pre-warn { color: var(--warn, #b45309); }
+.al-prob.pre-team { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) auto; }
+@media (max-width: 560px) { .al-prob.pre-team { grid-template-columns: 1fr 1fr; } .al-prob.pre-team select { grid-column: auto; } }
