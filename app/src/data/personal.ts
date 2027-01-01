@@ -129,6 +129,14 @@ export function mergeSnaps(a: QuoteSnap[], b: QuoteSnap[]): QuoteSnap[] {
   for (const s of [...a, ...b]) map.set(s.t, s);
   return [...map.values()].sort((x, y) => x.t - y.t).slice(-10);
 }
+const DRAFT = "ta.trades.draft";
+/** Il trade che si stava scrivendo, se il modulo si è chiuso prima di salvare (vale per la giornata). */
+export function readDraft(day: string): Trade | null {
+  try { const x = JSON.parse(localStorage.getItem(DRAFT) ?? "null") as { day: string; t: Trade } | null; return x && x.day === day && x.t ? x.t : null; } catch { return null; }
+}
+export function writeDraft(day: string, t: Trade | null) {
+  try { if (t) localStorage.setItem(DRAFT, JSON.stringify({ day, t })); else localStorage.removeItem(DRAFT); } catch { /* memoria non disponibile: il modulo riparte vuoto */ }
+}
 /** Dati personali tenuti in questo browser: quote scritte, schedina, filtri del registro. */
 export function clearLocalPersonal() {
   try {
