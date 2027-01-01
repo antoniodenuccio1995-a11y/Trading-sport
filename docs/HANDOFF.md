@@ -2,8 +2,6 @@
 
 Aggiornato al 1° gennaio 2027, versione **1.42**. Da leggere all'inizio di una nuova sessione, insieme a [`CLAUDE.md`](../CLAUDE.md).
 
-> **Da finire (1° gennaio 2027): accendere il momentum.** L'app 1.42 è pubblicata, ma la migrazione `supabase/migrations/20270101120000_ta_live_series.sql` non è ancora applicata al database: in quella sessione gli strumenti Supabase non erano disponibili. Passi: (1) `apply_migration` con il contenuto del file, nome `ta_live_series`; (2) `select match_id, count(*) from public.ta_live_log group by 1 order by 2 desc limit 5;` e poi `select public.ta_live_series(<match_id>);` per vedere righe vere; (3) controllare che `anon` possa chiamare la funzione ma non leggere la tabella; (4) togliere questo avviso. L'app non va ripubblicata: il grafico compare da solo alla prima partita in diretta.
-
 ## Come ripartire (messaggio da incollare in una nuova sessione)
 
 > Riprendiamo il progetto Trading Analytics (repository Trading-sport). Leggi `CLAUDE.md` e `docs/HANDOFF.md`, allinea il ramo con `main`, lancia i test e le verifiche nel browser (`bash tools/e2e/run-all.sh` su una cartella temporanea) e dimmi in breve a che punto siamo e cosa mi consigli di fare per primo. Rispondimi in italiano semplice.
@@ -98,6 +96,7 @@ Aggiornato al 1° gennaio 2027, versione **1.42**. Da leggere all'inizio di una 
 - **Figma:** il proprietario deve ancora collegarlo (claude.ai → Personalizza → Connettori, poi una sessione nuova); l'host `mcp.figma.com` è già permesso nell'ambiente "Trading-sport".
 
 ## Supabase
+Il 1° gennaio 2027 è stata applicata la migrazione `ta_live_series` (momentum, 1.42) e provata con le partite in corso: l'app riceve i numeri della partita, la tabella `ta_live_log` resta chiusa. L'avviso di Supabase "Public Can Execute SECURITY DEFINER Function" su `ta_live_series` è voluto.
 Il 27 dicembre 2026 è stata pubblicata la Edge Function `ta-sync` versione 9 (codice del repository, con la modalità `live`) e applicata la migrazione `ta_live`. Il 28 dicembre 2026 è uscita la versione 10 (quote Pinnacle in `parse.ts`) con la migrazione `ta_pinnacle`. Prima di ripubblicarla controllare che la versione attiva sia ancora la 10 (`get_edge_function`).
 Il 28 dicembre 2026 è stata pubblicata la Edge Function `ta-alerts` (versione 1, `verify_jwt: false`, file `index.ts`, `rules.ts`, `webpush.ts`) e applicata la migrazione `ta_alerts`: `ta_live_tick` ora chiama anche gli avvisi. Con la 1.41 `ta-alerts/model.ts` è stato rigenerato ma **non ripubblicato**: le funzioni che il server usa danno gli stessi numeri; andrà online con la prossima pubblicazione. Il 28 dicembre 2026 (1.36) è uscita `ta-alerts` versione 3: stessi file più `model.ts` rigenerato con la stima in diretta ritarata (va ripubblicata con tutti e quattro i file ogni volta che cambia `app/src/stats/live.ts`). Il 29 dicembre 2026 (1.37) è uscita la versione 4: `rules.ts` e `index.ts` con il collegamento alle liste "Prima del via" (`pre`, partite in `xg.p`). La chiave privata delle notifiche è nel Vault (`ta_vapid_private`); se si perde, generare una coppia nuova, aggiornare `VAPID_PUBLIC` in `config.ts` e in `ta-alerts`, e chi ha le notifiche attive deve riattivarle.
 
