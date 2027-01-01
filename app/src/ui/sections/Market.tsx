@@ -1,6 +1,6 @@
 // Confronto delle quote di mercato (exchange o bookmaker) con la stima.
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-import { ODD_KEYS, currentOdds, oddSource, withCurrentOdds, type OddKey, type OddNow } from "../../data/currentOdds";
+import { ODD_KEYS, currentOdds, keepPreMatch, oddSource, withCurrentOdds, type OddKey, type OddNow } from "../../data/currentOdds";
 import { readQuotes, syncSeen } from "../components/useCurrentOdds";
 import { similar } from "../../stats/similar";
 import { MIN_N } from "../../stats/strategies";
@@ -63,11 +63,11 @@ export function MarketCompare({ m, fc }: { m: Match; fc: Forecast }) {
 
   const update = (next: MatchQuotes) => { setData(next); storeLocalQuotes(m.id, next); };
   const stamp = () => ({ draftT: Date.now(), draftEx: ex, draftComm: comm });
-  const setQ = (key: string, side: "b" | "l", v: string) => update({ ...data, ...stamp(), draft: { ...q, [key]: { ...q[key], [side]: num(v) } } });
+  const setQ = (key: string, side: "b" | "l", v: string) => update({ ...keepPreMatch(data, m.ko), ...stamp(), draft: { ...q, [key]: { ...q[key], [side]: num(v) } } });
   const fill = (vals: Record<string, number | null>) => {
     const d = { ...q };
     for (const [k, v] of Object.entries(vals)) if (v) d[k] = { ...d[k], b: v };
-    update({ ...data, ...stamp(), draft: d }); setVer(ver + 1);
+    update({ ...keepPreMatch(data, m.ko), ...stamp(), draft: d }); setVer(ver + 1);
   };
   const saveSnap = async () => {
     if (!Object.values(q).some((x) => x?.b || x?.l)) { setMsg("Inserisci almeno una quota."); return; }

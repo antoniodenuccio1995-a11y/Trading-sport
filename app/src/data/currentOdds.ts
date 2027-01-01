@@ -51,6 +51,17 @@ function manual(q: MatchQuotes, key: string, side: "b" | "l", until: number): Od
 }
 
 /**
+ * Prima modifica dopo il via: le quote scritte prima della partita si mettono da parte, altrimenti prenderebbero
+ * l'ora nuova e la stima perderebbe la sua base.
+ */
+export function keepPreMatch(q: MatchQuotes, ko: number | null, now = Date.now()): MatchQuotes {
+  if (ko === null || now <= ko * 60000 || !q.draft || q.draftT === undefined || q.draftT > ko * 60000) return q;
+  const same = JSON.stringify(q.draft);
+  if (!Object.values(q.draft).some((x) => x?.b || x?.l) || q.snaps.some((s) => JSON.stringify(s.q) === same)) return q;
+  return { ...q, snaps: [...q.snaps, { t: q.draftT, label: "prima del via", ex: q.draftEx ?? "exchange", comm: q.draftComm ?? getComm(), q: q.draft }].slice(-10) };
+}
+
+/**
  * Quote di oggi (solo partite non ancora giocate: per quelle giocate valgono le quote di chiusura).
  * Quelle scritte dopo il via sono già quote in diretta: restano fuori dalle analisi di prima della partita (1.42).
  * `all`: anche quelle, solo per i conti della tabella dove sono state scritte.

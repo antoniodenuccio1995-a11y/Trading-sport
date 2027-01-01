@@ -56,7 +56,7 @@ let cache: { t: number; f: LiveFile | null } | null = null;
 async function fetchLive(): Promise<LiveFile | null> {
   if (cache && Date.now() - cache.t < 20000) return cache.f;
   const res = await fetch(`${DATA_BASE}/v1/live.json`, { cache: "no-store" });
-  const f = res.ok ? ((await res.json()) as LiveFile) : null;
+  const j = res.ok ? ((await res.json()) as LiveFile | null) : null, f = j?.m ? j : null; // un file rovinato non deve bloccare la pagina
   cache = { t: Date.now(), f };
   return f;
 }

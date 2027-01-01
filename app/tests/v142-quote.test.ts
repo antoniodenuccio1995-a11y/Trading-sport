@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it } from "vitest";
-import { currentOdds, withCurrentOdds } from "../src/data/currentOdds";
+import { currentOdds, keepPreMatch, withCurrentOdds } from "../src/data/currentOdds";
 import { freshOdd, liveOdd, onLiveOdds, setLiveOdd } from "../src/data/liveOdds";
 import type { Match } from "../src/data/types";
+import { writtenBefore } from "../src/stats/implied";
 
 const KO = Date.UTC(2026, 10, 8, 14), MIN = 60000;
 const m = { id: 5, fh: null, fa: null, ko: KO / MIN, oh: 2, od: 3.4, oa: 4, oo: 1.9, ou: 1.95, ch: null, cd: null, ca: null, co: null, cu: null, bh: null, bd: null, ba: null } as unknown as Match;
@@ -17,6 +18,14 @@ describe("quote scritte dopo il via", () => {
   it("una quota salvata prima del via resta anche se in diretta ne scrivi un'altra", () => {
     const q = { ...typed(KO + 30 * MIN), snaps: [{ t: KO - 10 * MIN, label: "", ex: "exchange", comm: 5, q: { "1": { b: 2.2 } } }] };
     expect(currentOdds(m, q, {}).back["1"]!.v).toBe(2.2);
+  });
+  it("ritoccare una quota in diretta non butta quelle scritte prima del via", () => {
+    const pre = { snaps: [], draft: { "1": { b: 2.2 }, X: { b: 3.3 }, "2": { b: 3.9 } }, draftT: KO - 5 * MIN, draftEx: "exchange", draftComm: 5 };
+    expect(keepPreMatch(pre, m.ko, KO - MIN)).toBe(pre);
+    const kept = keepPreMatch(pre, m.ko, KO + 20 * MIN), after = { ...kept, draft: { ...pre.draft, "1": { b: 6 } }, draftT: KO + 20 * MIN };
+    expect(currentOdds(m, after, {}).back["1"]!.v).toBe(2.2);
+    expect(writtenBefore(after, m.ko)).toMatchObject({ h: 2.2, d: 3.3, a: 3.9 });
+    expect(keepPreMatch(after, m.ko, KO + 21 * MIN)).toBe(after); // una volta sola
   });
   it("la tabella Mercati usa comunque quello che ci scrivi", () => {
     expect(currentOdds(m, typed(KO + 30 * MIN), {}, true).back["1"]!.v).toBe(9);
