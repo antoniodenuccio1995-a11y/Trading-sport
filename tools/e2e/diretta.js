@@ -1,4 +1,5 @@
 // 1.24 · In diretta: partita vera (live.json simulato), uscire con il piano, entrare adesso (1.38: stima dalle quote, chiusura dal riquadro, partita senza quote).
+// 1.41: mercati divisi per gruppi, pro e contro con il punteggio di adesso, gol al 1' e Under 1,5 del 1° tempo.
 const { chromium, devices } = require('playwright');
 const path = require('path'), fs = require('fs');
 // pagina servita da un indirizzo finto: con file:// Chromium a volte perde localStorage (e l'accesso) al cambio pagina
@@ -77,9 +78,9 @@ const seed = () => new Map(JSON.parse(fs.readFileSync('e2e/trades-big.json', 'ut
   ok('partite: trade aperto in cima', (await strip.count()) === 1 && /67' · 1–1/.test(await strip.innerText()) && /Back Over 2,5 a 2,10/.test(await strip.innerText()) && (await strip.getAttribute('href')).includes('tab=minuti'));
   if (tag === 'senza') {
     await strip.click(); await page.waitForSelector('.lv-ent');
-    await page.locator('.lv-ent > summary').click(); await page.locator('.lv-form select').selectOption('o25'); await page.locator('.lv-form input').first().fill('1,60'); await page.waitForTimeout(200);
+    await page.locator('.lv-ent > summary').click(); await page.locator('.lm-groups button:has-text("Gol")').click(); await page.locator('button[aria-label="Back Over 2,5"]').click(); await page.locator('.lm-odd input').fill('1,60'); await page.waitForTimeout(200);
     const e = (await page.locator('.lv-entry').innerText()).replace(/\s+/g, ' '); o.entrata = e.slice(0, 500);
-    ok('senza quote: nessun giudizio', /Mancano le quote/.test(e) && /non do un giudizio/.test(e) && !/Meglio della stima|Peggio della stima/.test(e) && await page.locator('.lv-scale').count() === 0);
+    ok('senza quote: nessun giudizio', /Mancano le quote/.test(e) && /non do un giudizio/.test(e) && /quota in pari/i.test(e) && (await page.locator('.lm-q').allInnerTexts()).every((x) => x.trim() === '—') && !/Meglio della stima|Peggio della stima/.test(e) && await page.locator('.lv-scale').count() === 0);
     ok('senza quote: larghezza', await wide());
     await page.locator('[data-cid="partita.diretta"]').screenshot({ path: 'e2e/shots/diretta-senza.png' });
     await ctx.close(); continue;
@@ -100,39 +101,40 @@ const seed = () => new Map(JSON.parse(fs.readFileSync('e2e/trades-big.json', 'ut
   ok('punteggio seguito', (await page.locator('[data-cid="partita.live"] .lv-score output').allInnerTexts()).join('-') === '1-1');
   // con un trade aperto si parte dall'uscita, "Entrare adesso?" è chiuso
   ok('uscire prima di entrare', await page.evaluate(() => { const x = document.querySelector('.lv-exit'), e = document.querySelector('.lv-ent'); return !e.open && x.getBoundingClientRect().top < e.getBoundingClientRect().top; }));
-  await card.locator('.lv-ent > summary').click(); await page.waitForSelector('.lv-form');
+  await card.locator('.lv-ent > summary').click(); await page.waitForSelector('.lm-board');
+  const q = (name) => card.locator(`button[aria-label="${name}"]`), group = (name) => card.locator('.lm-groups button', { hasText: new RegExp(`^${name}$`) });
+  const row = async (name) => { const r = (await card.locator('.lm-r', { has: page.locator(`b[role="rowheader"]:text-is("${name}")`) }).innerText()).split(/\s*[\n\t]\s*/).filter(Boolean); return { p: parseInt(r[1]) / 100, was: parseInt((r.find((x) => /^era/.test(x)) || '').slice(4)) / 100, back: Number(r.at(-2).replace(',', '.')), lay: Number(r.at(-1).replace(',', '.')) }; };
+  // i mercati sono divisi come sull'exchange
+  ok('cinque gruppi di mercati', (await card.locator('.lm-groups button').allInnerTexts()).join('|') === 'Esito|Gol|GG / NG|1° tempo|2° tempo');
+  ok('larghezza mercati', await wide());
   // entrare adesso: Over 2,5 back a 1,60
-  await card.locator('.lv-form select').selectOption('o25');
-  await card.locator('.lv-form input').first().fill('1,60'); await page.waitForTimeout(200);
-  const ent = (await card.locator('.lv-entry').innerText()).replace(/\s+/g, ' '); o.entrata = ent;
-  // ricalcolo dal testo: stima p, resa = p·0,6·0,95 − (1 − p)
-  const p = Number(ent.match(/Stima: (\d+)%/)[1]) / 100;
-  const ev = Math.round((p * 0.6 * 0.95 - (1 - p)) * 100);
-  o.ricalcolo = { p, ev };
-  ok('resa coerente (±1 per gli arrotondamenti)', (() => { const m = ent.match(/(?:Sulla carta|la stima dà) ([+−]?)(\d+)%/); if (!m) return /In linea con la stima/.test(ent); const v = (m[1] === '−' ? -1 : 1) * Number(m[2]); return Math.abs(v - ev) <= 1; })());
+  await group('Gol').click(); await q('Back Over 2,5').click(); await card.locator('.lm-odd input').fill('1,60'); await page.waitForTimeout(200);
+  const ent = (await card.locator('.lv-entry').innerText()).replace(/\s+/g, ' '); o.entrata = ent.slice(0, 900);
+  // ricalcolo dal testo: stima p, resa = p·0,6·0,95 − (1 − p), quota in pari 1 + (1 − p) / (0,95·p)
+  const be = (x) => 1 + (1 - x) / (x * 0.95), beLay = (x) => 1 + 0.95 * (1 - x) / x, ov = await row('Over 2,5'), p = ov.p; o.rigaOver = ov;
+  const ev = Math.round((p * 0.6 * 0.95 - (1 - p)) * 100), head = (await card.locator('.lv-vhead').first().innerText()).replace(/\s+/g, ' ');
+  o.giudizio = head; o.ricalcolo = { p, ev };
+  ok('resa coerente (±1 per gli arrotondamenti)', (() => { const m = head.match(/([+−]?)(\d+)% per ogni euro/); return !!m && Math.abs((m[1] === '−' ? -1 : 1) * Number(m[2]) - ev) <= 1; })());
   ok('mai un invito a entrare', !/Di valore/i.test(ent) && (!/Meglio della stima/.test(ent) || /Non è un segnale per entrare/.test(ent)));
   // 1.36 · giudizio: ricalcolo delle quote di confine con la stima mostrata (margine 3 punti, commissione 5%)
-  const be = (x) => 1 + (1 - x) / (x * 0.95);
-  const head = (await card.locator('.lv-vhead').first().innerText()).replace(/\s+/g, ' ');
-  o.giudizio = head;
   const want = 1.6 >= be(p - 0.03) ? 'Meglio della stima' : 1.6 <= be(p + 0.03) ? 'Peggio della stima' : 'In linea con la stima';
   ok('giudizio coerente con la stima', head.includes(want) || Math.abs(1.6 - be(p - 0.03)) < 0.03 || Math.abs(1.6 - be(p + 0.03)) < 0.03);
   ok('barra delle quote con la tacca', (await card.locator('.lv-scale .lv-scale-q').count()) === 1);
-  const archT = (await card.locator('.lv-arch').innerText()).replace(/\s+/g, ' '); o.archivio = archT;
-  ok('secondo parere dall\'archivio', /partite come questa|troppo poche|Nessuna partita/.test(archT));
-  // tutti i mercati: apri, controlla la quota in pari del back sull'Over 2,5, tocca un mercato
-  await card.locator('.lv-all summary').click();
-  const allRows = card.locator('.lv-allt tbody tr');
-  ok('tutti i mercati: righe', (await allRows.count()) >= 4);
-  const ovRow = (await card.locator('.lv-allt tbody tr:has-text("Over 2,5")').innerText()).split(/\t|\n/).map((x) => x.trim()).filter(Boolean);
-  o.rigaOver = ovRow;
-  const pm = Number(ovRow[1].replace('%', '')) / 100, backFrom = Number(ovRow[3].replace(',', '.'));
-  ok('tutti i mercati: back da ricalcolato', backFrom <= be(pm - 0.006) + 0.01 && backFrom >= be(pm + 0.006) - 0.01);
-  await card.locator('.lv-allt button:has-text("Under 2,5")').click(); await page.waitForTimeout(150);
-  ok('tutti i mercati: tocco sceglie il mercato', (await card.locator('.lv-form select').inputValue()) === 'u25');
-  ok('larghezza con tutti i mercati', await wide());
+  ok('quote in pari ricalcolate', ov.back <= be(p - 0.006) + 0.01 && ov.back >= be(p + 0.006) - 0.01 && ov.lay <= beLay(p - 0.006) + 0.01 && ov.lay >= beLay(p + 0.006) - 0.01);
+  // il contrario: stessa misura, pro e contro scambiati
+  const names = async (c) => (await card.locator(`.lm-pc .pc-g:has(.pc-h.${c}) .pc-s`).allTextContents()).map((x) => x.trim()).sort().join('|');
+  const over = [await names('pos'), await names('neg')]; await q('Lay Over 2,5').click(); await page.waitForTimeout(150); const layOver = [await names('pos'), await names('neg')];
+  o.pro = over[0]; o.contro = over[1];
+  ok('lay: pro e contro scambiati', over.join('').length > 0 && layOver[0] === over[1] && layOver[1] === over[0]);
+  ok('da qui in poi', /Da qui in poi/.test(ent) && /Se resta 1–1/.test(ent) && /75'/.test(ent) && /Se segna adesso/.test(ent));
+  await group('1° tempo').click(); await page.waitForTimeout(150);
+  ok('1° tempo finito', /Il 1° tempo è finito/.test(await card.locator('.lv-entry').innerText()) && await card.locator('.lm-board').count() === 0);
+  await group('GG / NG').click(); await page.waitForTimeout(150);
+  ok('GG già deciso sull\'1-1', /già tutto deciso/.test(await card.locator('.lv-entry').innerText()));
+  await group('Gol').click(); await q('Back Under 2,5').click(); await page.waitForTimeout(150);
+  ok('tocco sceglie il mercato', /^Back Under 2,5/i.test((await card.locator('.lm-panel h3').innerText()).replace(/\s+/g, ' ').trim()));
   await card.locator('.lv-entry').screenshot({ path: `e2e/shots/diretta-${tag}-entrare.png` });
-  await card.locator('.lv-form select').selectOption('o25');
+  await q('Back Over 2,5').click();
   // 1.36 · minuto per minuto: vista "Archivio"
   const lm = page.locator('[data-cid="partita.live"]');
   await lm.locator('.lv-what button:has-text("Archivio")').click(); await page.waitForSelector('.sit');
@@ -164,8 +166,8 @@ const seed = () => new Map(JSON.parse(fs.readFileSync('e2e/trades-big.json', 'ut
   // 1.38 · Apri il trade subito dopo una perdita: il freno chiede prima di salvare
   if (!(await card.locator('.lv-ent').evaluate((d) => d.open))) await card.locator('.lv-ent > summary').click();
   const nBefore = db.size;
-  await card.locator('.lv-form input').first().fill('1,60'); await card.locator('.lv-open').click(); await page.waitForSelector('.brake');
-  const save = page.locator('.lv-entry button.primary');
+  await card.locator('.lm-odd input').fill('1,60'); await card.locator('.lv-open').click(); await page.waitForSelector('.brake');
+  const save = page.locator('.lv-entry .form-anchor button.primary');
   o.freno = (await page.locator('.brake').innerText()).replace(/\s+/g, ' ');
   ok('freno: fermo dopo una perdita', /Pausa|Fermati per oggi/.test(o.freno) && await save.isDisabled());
   ok('freno: larghezza', await wide());
@@ -215,6 +217,28 @@ const seed = () => new Map(JSON.parse(fs.readFileSync('e2e/trades-big.json', 'ut
   ok('senza ESPN: minuto stimato', (await page.locator('.lv-clock').innerText()) === "57'" && /0–0/.test(await page.locator('.lv-sc').innerText()));
   await page.locator('.lv-man button:has-text("Smetti")').click();
   live = { v: 1, at: '2026-11-08T15:11:30Z', m: saved };
+  // 1.41 · gol al 1': l'Under 1,5 del 1° tempo, come è cambiato, pro e contro, e il trade da lì
+  live.m[id] = { ...live.m[id], ht: false, period: 1, clock: "2'", st: 'in', status: 'STATUS_FIRST_HALF', h: 1, a: 0, ra: 0, ev: [{ k: 'g', min: "1'", side: 'h', by: 'Attaccante Uno' }] };
+  await page.clock.setFixedTime(new Date('2026-11-08T15:12:20Z')); // il numero del trade è l'ora: con l'orologio fermo sarebbe lo stesso di prima
+  await page.reload(); await page.waitForSelector('[data-cid="partita.diretta"]'); await page.waitForSelector('.lv-ent');
+  if (!(await card.locator('.lv-ent').evaluate((d) => d.open))) await card.locator('.lv-ent > summary').click();
+  await group('1° tempo').click(); await q('Back Under 1,5 1° tempo').click(); await page.waitForTimeout(200);
+  const un = await row('Under 1,5'), pt = (await card.locator('.lm-panel').innerText()).replace(/\s+/g, ' '); o.golAl1 = { un, testo: pt.slice(0, 700) };
+  ok('gol al 1\': la stima scende', un.p < un.was - 0.15 && un.p > 0.05 && pt.includes(`${Math.round(un.was * 100)}% → ${Math.round(un.p * 100)}%`));
+  ok('gol al 1\': pro e contro misurati con un gol', /Pro e contro misurati al 10' con un gol già segnato, su [\d.]+ partite/.test(pt));
+  ok('gol al 1\': Under 0,5 non c\'è più', await q('Back Under 0,5 1° tempo').count() === 0 && await q('Back Over 2,5 1° tempo').count() === 1);
+  ok('gol al 1\': larghezza', await wide());
+  await card.locator('.lv-entry').screenshot({ path: `e2e/shots/diretta-${tag}-gol1.png` });
+  await card.locator('.lm-odd input').fill('4,50'); await card.locator('.lv-open').click(); await page.waitForSelector('.lv-entry .form-anchor');
+  ok('modulo breve già compilato', /Under 1,5 1° tempo/.test(await card.locator('.tf-what').innerText()) && !(await card.locator('.tf-more').evaluate((d) => d.open)) && await wide());
+  await card.locator('.lv-entry .form-anchor').screenshot({ path: `e2e/shots/diretta-${tag}-modulo.png` });
+  const n1 = db.size, br = card.locator('.brake input[type=checkbox]'); if (await br.count()) await br.check();
+  await page.waitForTimeout(200); o.modulo = (await card.locator('.lv-entry .form-anchor').innerText()).replace(/\s+/g, ' ') + (await card.locator('.lv-entry .form-anchor button.primary').isDisabled() ? ' [fermo]' : '');
+  await card.locator('.lv-entry .form-anchor button.primary').click(); for (let i = 0; i < 20 && db.size === n1; i++) await page.waitForTimeout(150);
+  const t15 = [...db.values()].map((x) => x.value).find((x) => x && x.mkey === 'u15h1' && x.mid === id);
+  o.trade15 = t15 && { q: t15.q, side: t15.side, em: t15.em, mk: t15.mk };
+  ok('trade sul 1° tempo salvato', !!t15 && t15.q === 4.5 && t15.side === 'back' && t15.em === 2 && t15.mk === 'Under 1,5 1° tempo');
+  live.m = { ...saved };
   // intervallo e fine
   live.m[id] = { ...live.m[id], ht: true, period: 1, clock: "45'+2'", st: 'in' };
   live.at = '2026-11-08T15:12:00Z';

@@ -4,7 +4,7 @@ import { dateShort, dayToIso, todayDay } from "../../data/dates";
 import { tradePL } from "../../data/personal";
 import { getStore, leagueName, teamName } from "../../data/store";
 import {
-  DEFAULT_SETTINGS, MARKETS, NO_FILTER, NO_STRATEGY, PERIODS, activeFilters, archiveClosing, clv, deleteTrade, enrich, filterTrades, loadTrades,
+  DEFAULT_SETTINGS, MARKET_GROUPS, NO_FILTER, NO_STRATEGY, PERIODS, activeFilters, archiveClosing, clv, deleteTrade, enrich, filterTrades, loadTrades,
   RES_LABEL, currentBalance, fullOutcomes, marketLabel, marketOf, maxDrawdown, risk, saveGoals, saveSettings, saveTrade, strategyOf, suggestedResult, summarize, tradesCsv,
   TradeConflict, type Goals, type Trade, type TradeFilter, type TradeSettings, netError,
 } from "../../data/trades";
@@ -299,9 +299,10 @@ export function newTrade(set: TradeSettings, base: Partial<Trade> = {}, balance 
 
 /** Modulo nuovo trade / modifica. Si può collegare una partita dell'archivio. */
 /** prices: quote back e lay scritte nel confronto con il mercato (se il trade nasce da lì): cambiando lato si usa quella giusta. */
-export function TradeForm({ value, onSave, onCancel, isNew, strategies = [], prices }: {
+/** quick: dalla diretta mercato e partita si sanno già, in vista restano quota, stake, piano e prova. */
+export function TradeForm({ value, onSave, onCancel, isNew, strategies = [], prices, quick }: {
   value: Trade; onSave: (t: Trade) => void | Promise<void>; onCancel: () => void; isNew?: boolean; strategies?: string[];
-  prices?: { back?: number | null; lay?: number | null };
+  prices?: { back?: number | null; lay?: number | null }; quick?: boolean;
 }) {
   const [t, setT] = useState<Trade>(value);
   const [search, setSearch] = useState("");
@@ -325,12 +326,7 @@ export function TradeForm({ value, onSave, onCancel, isNew, strategies = [], pri
     setSearch("");
   };
   const pl = tradePL(t);
-  const box = useRef<HTMLDivElement>(null);
-  useEffect(() => { box.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, []);
-  return (
-    <div ref={box} class="form-anchor">
-    <Card title={fresh ? "Nuovo trade" : value.res === "exit" && tradePL(value) === null ? `Chiusura parziale · ${value.m}` : "Modifica trade"}>
-      <div class="form-grid">
+  const match = <>
         <label class="span2">Partita
           {m ? <div class="row"><span class="team-link"><TeamBadge id={m.h} /><TeamBadge id={m.a} /><b>{teamName(m.h)} – {teamName(m.a)}</b></span><span class="muted">{dateShort(m.d)} · {leagueName(m.lg)}{played(m) ? ` · ${m.fh}–${m.fa}` : ""}</span><button type="button" class="mini-btn" onClick={() => upd({ mid: undefined })}>cambia</button></div>
             : <div class="search" style="max-width:none">
@@ -343,15 +339,19 @@ export function TradeForm({ value, onSave, onCancel, isNew, strategies = [], pri
         <label>Campionato<input class="input" value={t.lg} onInput={(e) => upd({ lg: (e.target as HTMLInputElement).value })} /></label>
         <label>Mercato
           <select class="input" value={t.mkey ?? ""} onChange={(e) => { const k = (e.target as HTMLSelectElement).value; upd({ mkey: k || undefined, mk: k ? marketLabel(k) : t.mk }); }}>
-            <option value="">Altro (scrivi sotto)</option>{MARKETS.map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
+            <option value="">Altro (scrivi sotto)</option>{MARKET_GROUPS.map((g) => <optgroup key={g.k} label={g.label}>{g.keys.map((k) => <option key={k} value={k}>{marketLabel(k)}</option>)}</optgroup>)}
           </select>
           {!t.mkey && <input class="input" style="margin-top:6px" placeholder="Descrizione mercato" value={t.mk} onInput={(e) => upd({ mk: (e.target as HTMLInputElement).value })} />}
         </label>
         <label>Lato<Seg<"back" | "lay"> label="Lato" value={t.side} onChange={(v) => { const p = prices?.[v]; upd(p && p > 1 ? { side: v, q: p } : { side: v }); }} options={[["back", "Back (punta)"], ["lay", "Lay (banca)"]]} /></label>
+  </>, money = <>
         <label>Quota{prices && !(prices[t.side] && prices[t.side]! > 1) && <small class="muted"> · quota {t.side} non scritta nel confronto: inserisci quella a cui {t.side === "lay" ? "banchi" : "punti"}</small>}<DecimalInput class="input" placeholder="es. 2,50" value={t.q || null} onValue={(n) => upd({ q: n ?? 0 })} /></label>
         <label>Stake (€){t.side === "lay" && <small class="muted"> · rischio {(risk(t) || 0).toFixed(2).replace(".", ",")} €</small>}<DecimalInput class="input" placeholder="es. 10" money value={t.s} onValue={(n) => upd({ s: n ?? 0 })} /></label>
+  </>, comm = (
         <label>Commissione %<DecimalInput class="input" value={t.comm} onValue={(n) => upd({ comm: Math.max(0, Math.min(100, n ?? 0)) })} /></label>
-        {t.res === "open" && <PlanFields t={t} upd={upd} />}
+  ), plan = (
+    t.res === "open" && <PlanFields t={t} upd={upd} />
+  ), rest = <>
         <label>Esito<select class="input" value={t.res} onChange={(e) => upd({ res: (e.target as HTMLSelectElement).value })}>{Object.entries(RES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
         {t.res === "exit" && <Partial t={t} onChange={(v) => upd({ exitpl: v })} />}
         {t.res !== "open" && (hasPlan(value) || hasPlan(t)) && <PlanFields t={t} upd={upd} />}
@@ -359,8 +359,21 @@ export function TradeForm({ value, onSave, onCancel, isNew, strategies = [], pri
         <label>Strategia<input class="input" list="ta-strategies" placeholder="es. Over 1° tempo" value={t.st ?? ""} onInput={(e) => upd({ st: (e.target as HTMLInputElement).value })} />
           <datalist id="ta-strategies">{strategies.map((x) => <option key={x} value={x} />)}</datalist></label>
         <label>Note<input class="input" value={t.n ?? ""} onInput={(e) => upd({ n: (e.target as HTMLInputElement).value })} /></label>
+  </>, sim = (
         <label class="check"><input type="checkbox" checked={!!t.sim} onChange={(e) => upd({ sim: (e.target as HTMLInputElement).checked ? 1 : 0 })} /> Trade simulato (prova, escluso dai totali)</label>
-      </div>
+  );
+  const box = useRef<HTMLDivElement>(null);
+  useEffect(() => { box.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, []);
+  return (
+    <div ref={box} class="form-anchor">
+    <Card title={fresh ? "Nuovo trade" : value.res === "exit" && tradePL(value) === null ? `Chiusura parziale · ${value.m}` : "Modifica trade"}>
+      {quick
+        ? <>
+            <p class="tf-what"><b>{t.side === "lay" ? "Lay" : "Back"} {marketLabel(t.mkey, t.mk)}</b> <span class="muted">{t.m}</span></p>
+            <div class="form-grid tf-quick">{money}{plan}{sim}</div>
+            <details class="tf-more"><summary>Altri campi</summary><div class="form-grid">{match}{comm}{rest}</div></details>
+          </>
+        : <div class="form-grid">{match}{money}{comm}{plan}{rest}{sim}</div>}
       {stop && <div class={`brake ${stop.k}`} role="alert">
         <b>{stop.k === "limit" ? "Fermati per oggi" : stop.k === "pause" ? "Pausa" : "Un attimo"}</b>
         <p>{stop.text}{stop.up ? ` ${stop.up}` : ""}</p>

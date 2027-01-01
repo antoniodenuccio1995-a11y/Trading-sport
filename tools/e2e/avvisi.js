@@ -65,7 +65,9 @@ const session = { access_token: jwt, token_type: 'bearer', expires_in: 3600, exp
     // attese controllate a mano, fino a 30 secondi
     const until = async (sel) => { for (let i = 0; i < 120 && !(await page.locator(sel).count()); i++) await page.waitForTimeout(250); };
     const wide = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
-    const SET = FILE + '#/impostazioni', AV = FILE + '#/avvisi';
+    // 1.41: i campi facoltativi sono chiusi finché non servono
+    const unfold = () => page.evaluate(() => document.querySelectorAll('.ed-fold').forEach((d) => { d.open = true; }));
+    const SET = FILE + '#/impostazioni?tab=strategie&tipo=diretta', AV = FILE + '#/avvisi';
     const nowTxt = async () => (await page.locator('.card:has-text("Adesso in diretta")').innerText().catch(() => '')).replace(/\s+/g, ' ');
     await page.goto(AV); await page.waitForSelector('.card:has-text("Adesso in diretta")');
     // l'accesso è pronto quando compaiono gli avvisi già mandati (solo con l'accesso)
@@ -77,11 +79,11 @@ const session = { access_token: jwt, token_type: 'bearer', expires_in: 3600, exp
     ok('larghezza avvisi vuota', await wide());
     await page.screenshot({ path: `e2e/shots/avvisi-${tag}-vuota.png`, fullPage: true });
     await page.goto(SET); await until('.al-tpl-b');
-    ok('quattro modelli in impostazioni', await page.locator('#strategie-avvisi .al-tpl-b').count() === 4 && await page.locator('#prima-del-via .al-tpl-b').count() === 4);
+    ok('quattro modelli in impostazioni', await page.locator('#strategie-avvisi .al-tpl-b').count() === 4 && await page.locator('#prima-del-via').count() === 0);
     ok('larghezza impostazioni', await wide());
     // modello "0-0 con tanti tiri": 55'–70', 0-0, almeno 6 tiri in porta
     await page.locator('.al-tpl-b:has-text("0-0 con tanti tiri")').click();
-    await page.waitForSelector('.al-form');
+    await page.waitForSelector('.al-form'); await unfold();
     ok('modulo compilato', (await page.locator('.al-form input.input').first().inputValue()) === '0-0 con tanti tiri' && (await page.locator('.al-form select').first().inputValue()) === 'nil');
     ok('larghezza modulo', await wide());
     await page.locator('.al-form').screenshot({ path: `e2e/shots/avvisi-${tag}-modulo.png` });
@@ -104,7 +106,7 @@ const session = { access_token: jwt, token_type: 'bearer', expires_in: 3600, exp
     // filtro in percentuale: "Almeno un altro gol" almeno 1% → resta segnalata, con la percentuale
     await page.goto(SET); await until('.al-rules li');
     await page.locator('.al-rules li button:has-text("Modifica")').click();
-    await page.waitForSelector('.al-form');
+    await page.waitForSelector('.al-form'); await unfold();
     await page.locator('.al-form button:has-text("filtro in percentuale")').click();
     await page.locator('.al-prob select').selectOption('more');
     await page.locator('.al-prob label:has-text("almeno") input').fill('1'); await page.waitForTimeout(200);
@@ -124,7 +126,7 @@ const session = { access_token: jwt, token_type: 'bearer', expires_in: 3600, exp
     const hist = async (win, remove) => {
       await page.goto(SET); await until('.al-rules li');
       await page.locator('.al-rules li button:has-text("Modifica")').click();
-      await page.waitForSelector('.al-form');
+      await page.waitForSelector('.al-form'); await unfold();
       if (remove) await page.locator('.al-hist button:has-text("Togli")').click();
       else {
         if (!(await page.locator('.al-hist').count())) await page.locator('.al-form button:has-text("filtro sul passato")').click();
@@ -151,7 +153,7 @@ const session = { access_token: jwt, token_type: 'bearer', expires_in: 3600, exp
     // almeno 100%: il modello non ci arriva mai al 62'
     await page.goto(SET); await until('.al-rules li');
     await page.locator('.al-rules li button:has-text("Modifica")').click();
-    await page.waitForSelector('.al-prob');
+    await page.waitForSelector('.al-prob'); await unfold();
     await page.locator('.al-prob label:has-text("almeno") input').fill('100'); await page.waitForTimeout(200);
     await page.locator('.al-form button.primary').click();
     for (let i = 0; i < 40 && db.get('alert|rules').value.rules[0].probs[0].min !== 100; i++) await page.waitForTimeout(250);
@@ -160,7 +162,7 @@ const session = { access_token: jwt, token_type: 'bearer', expires_in: 3600, exp
     // filtro senza numeri o con minimo sopra il massimo: non si salva
     await page.goto(SET); await until('.al-rules li');
     await page.locator('.al-rules li button:has-text("Modifica")').click();
-    await page.waitForSelector('.al-prob');
+    await page.waitForSelector('.al-prob'); await unfold();
     await page.locator('.al-prob label:has-text("al massimo") input').fill('50'); await page.waitForTimeout(200);
     ok('controllo filtro', /il minimo è più alto del massimo/.test(await page.locator('.al-form').innerText()) && await page.locator('.al-form button.primary').isDisabled());
     await page.locator('.al-prob button:has-text("Togli")').click();
@@ -174,7 +176,7 @@ const session = { access_token: jwt, token_type: 'bearer', expires_in: 3600, exp
     // minuto di inizio dopo quello di fine: non si salva
     await page.goto(SET); await until('.al-rules li');
     await page.locator('.al-rules li button:has-text("Modifica")').click();
-    await page.waitForSelector('.al-form');
+    await page.waitForSelector('.al-form'); await unfold();
     await page.locator('.al-form label:has-text("Dal minuto") input').fill('80'); await page.waitForTimeout(200);
     ok('controllo minuti', /dopo quello di fine/.test(await page.locator('.al-form').innerText()) && await page.locator('.al-form button.primary').isDisabled());
     await page.locator('.al-form button:has-text("Annulla")').click();
@@ -197,6 +199,7 @@ const session = { access_token: jwt, token_type: 'bearer', expires_in: 3600, exp
     ok('precompilata', (await page.locator('.al-form input.input').first().inputValue()) === 'Da Strategie' && (await page.locator('.al-form select').first().inputValue()) === 'favAhead'
       && (await page.locator('.al-form label:has-text("Dal minuto") input').inputValue()) === '60');
     ok('scorre al modulo', await page.evaluate(() => { const r = document.getElementById('strategie-avvisi').getBoundingClientRect(); return r.top < innerHeight && r.bottom > 0; }));
+    await page.locator('.al-form button:has-text("Annulla")').click(); // le notifiche sono sotto l'elenco, non sotto il modulo
     o.notifiche = (await page.locator('.card:has-text("Notifiche su questo dispositivo")').innerText()).replace(/\s+/g, ' ').slice(0, 200);
     await ctx.close();
   }

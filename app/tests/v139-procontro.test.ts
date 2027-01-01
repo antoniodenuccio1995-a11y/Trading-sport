@@ -44,7 +44,7 @@ describe("statistiche prima della partita", () => {
     expect(factorValues(match, [...season, ...extra], [])).toEqual(v);
   });
   it("con meno di sei gare a squadra restano solo le quote; il campionato serve dalla quarantesima partita", () => {
-    expect(Object.keys(factorValues(match, season.slice(1), [])).sort()).toEqual(["fav", "m1", "mo25", "mx"]);
+    expect(Object.keys(factorValues(match, season.slice(1), [])).sort()).toEqual(["fav", "m1", "m2", "mo25", "mx"]);
     expect(v.lgGt).toBeUndefined();
   });
   it("scontri diretti: almeno tre, al massimo gli ultimi sei", () => {

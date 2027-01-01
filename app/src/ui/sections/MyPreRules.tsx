@@ -10,7 +10,8 @@ import {
   type PctFilter, type PreCheck, type PreProbKey, type PreRule, type TeamFilter, type TeamKey, type TeamWho,
 } from "../../stats/prematch";
 import { Card, DecimalInput, fmtOdd, useStore } from "../components/common";
-import { HistEditor, IntIn } from "./MyStrategies";
+import { HistEditor, IntIn, LeagueChips, Starts } from "./MyStrategies";
+import { Fold } from "./stratParts";
 
 type Draft = Omit<PreRule, "id"> & { id?: string };
 
@@ -20,13 +21,13 @@ export const EMPTY_PRE: Omit<PreRule, "id"> = {
 
 /** Modelli da cui partire: letture classiche della vigilia, da adattare. Non sono consigli. */
 export const PRE_TEMPLATES: { key: string; title: string; text: string; rule: Omit<PreRule, "id" | "on"> }[] = [
-  { key: "ht", title: "Gol nel 1° tempo", text: "Il modello della vigilia dà almeno il 75% di gol nel primo tempo. Al massimo 5 partite al giorno.",
+  { key: "ht", title: "Gol nel 1° tempo", text: "Almeno un gol nel 1° tempo stimato al 75% o più.",
     rule: { ...EMPTY_PRE, name: "Gol nel 1° tempo", probs: [{ k: "ht05", min: 75, max: null }] } },
-  { key: "goals", title: "Partita da gol", text: "Over 2,5 almeno al 60% per il modello, e in almeno 6 delle ultime 10 per la casa in casa e per l'ospite in trasferta.",
+  { key: "goals", title: "Partita da gol", text: "Over 2,5 stimato al 60% o più, e uscito in 6 delle ultime 10 di tutte e due.",
     rule: { ...EMPTY_PRE, name: "Partita da gol", probs: [{ k: "o25", min: 60, max: null }], team: [{ who: "both", k: "o25", min: 60, max: null }] } },
-  { key: "tight", title: "Partita bloccata", text: "Under 2,5 almeno al 55% per il modello, e Under 2,5 in almeno metà delle ultime 10 di tutte e due.",
+  { key: "tight", title: "Partita bloccata", text: "Under 2,5 stimato al 55% o più, e uscito in metà delle ultime 10 di tutte e due.",
     rule: { ...EMPTY_PRE, name: "Partita bloccata", probs: [{ k: "u25", min: 55, max: null }], team: [{ who: "both", k: "u25", min: 50, max: null }] } },
-  { key: "fav", title: "Favorita netta", text: "Favorita a quota tra 1,30 e 1,70 e il modello le dà almeno il 60%. Utile con l'avviso «Favorita sotto» in diretta.",
+  { key: "fav", title: "Favorita netta", text: "Favorita a quota tra 1,30 e 1,70, stimata al 60% o più.",
     rule: { ...EMPTY_PRE, name: "Favorita netta", favMin: 1.3, favMax: 1.7, probs: [{ k: "fav", min: 60, max: null }] } },
 ];
 
@@ -84,11 +85,14 @@ export function MyPreRules() {
     setEdit(null);
     setSaved(cloud ? "Regola salvata, anche sull'account. Le partite le trovi in Avvisi." : "Regola salvata su questo dispositivo. Le partite le trovi in Avvisi.");
   };
+  const [pick, setPick] = useState(false);
+  const start = (r: Draft) => { setSaved(""); setPick(false); setEdit(r); };
+  if (edit) return <div class="al-mine" id="prima-del-via"><PreEditor key={edit.id ?? "nuova"} value={edit} onSave={store} onCancel={() => setEdit(null)} leagues={s.leagues.map((l) => l.code)} /></div>;
   return (
     <div class="al-mine" id="prima-del-via">
-      {edit && <PreEditor key={edit.id ?? "nuova"} value={edit} onSave={store} onCancel={() => setEdit(null)} leagues={s.leagues.map((l) => l.code)} />}
-      <Card title="Prima del via" right={!edit && list.length < MAX_PRE ? <button type="button" class="btn primary" onClick={() => { setSaved(""); setEdit({ ...EMPTY_PRE, name: `Prima del via ${list.length + 1}` }); }}>Nuova regola</button> : undefined}>
-        <p class="muted" style="margin-top:0">Le partite di oggi e domani che rispettano le tue soglie sui numeri della vigilia, nella pagina <a href="#/avvisi">Avvisi</a>.</p>
+      <Card title="Prima del via" right={list.length > 0 && list.length < MAX_PRE && !pick ? <button type="button" class="btn primary" onClick={() => { setSaved(""); setPick(true); }}>+ Nuova</button> : undefined}>
+        <p class="muted" style="margin-top:0">Le partite di oggi e domani con i numeri che cerchi, nella pagina <a href="#/avvisi">Avvisi</a>.</p>
+        {(pick || !list.length) && <Starts items={PRE_TEMPLATES} zero={() => start({ ...EMPTY_PRE, name: `Prima del via ${list.length + 1}` })} pick={(t) => start({ ...t.rule, on: true })} cancel={pick ? () => setPick(false) : undefined} />}
         {saved && <p class="note" role="status">{saved}</p>}
         {list.length > 0 && (
           <ul class="al-rules">
@@ -102,7 +106,7 @@ export function MyPreRules() {
                   </div>
                   <div class="al-rule-act">
                     <label class="al-switch"><input type="checkbox" checked={r.on} onChange={() => togglePreRule(r.id)} /> {r.on ? "Attiva" : "Spenta"}</label>
-                    <button type="button" class="btn" onClick={() => { setSaved(""); setEdit(r); }}>Modifica</button>
+                    <button type="button" class="btn" onClick={() => start(r)}>Modifica</button>
                     <button type="button" class="btn" aria-label={`Elimina ${r.name}`} onClick={() => { if (confirm(`Eliminare «${r.name}»?${linked.length ? " Le strategie in diretta collegate guarderanno di nuovo tutte le partite." : ""}`)) deletePreRule(r.id); }}>Elimina</button>
                   </div>
                 </li>
@@ -110,17 +114,6 @@ export function MyPreRules() {
             })}
           </ul>
         )}
-        {!edit && list.length < MAX_PRE && (
-          <div class="al-tpl">
-            <p class="muted">{list.length ? "Oppure parti da un modello:" : "Parti da un modello e cambia i numeri come vuoi:"}</p>
-            {PRE_TEMPLATES.map((t) => (
-              <button type="button" key={t.key} class="al-tpl-b" onClick={() => { setSaved(""); setEdit({ ...t.rule, on: true }); }}>
-                <b>{t.title}</b><span>{t.text}</span>
-              </button>
-            ))}
-          </div>
-        )}
-        <p class="note">Per avere l'avviso in diretta solo su queste partite, nella strategia in diretta scegli «Solo le partite di…». Le soglie dicono cosa è successo in passato, non cosa succederà.</p>
       </Card>
     </div>
   );
@@ -174,6 +167,7 @@ function PreEditor({ value, onSave, onCancel, leagues }: { value: Draft; onSave:
     const c = valid ?? await check();
     onSave({ ...r, check: c });
   };
+  const where = [(r.favMin !== null || r.favMax !== null) && `favorita${r.favMin !== null ? ` da ${fmtOdd(r.favMin)}` : ""}${r.favMax !== null ? ` fino a ${fmtOdd(r.favMax)}` : ""}`, r.leagues.length > 0 && `${r.leagues.length} ${r.leagues.length === 1 ? "campionato" : "campionati"}`].filter(Boolean).join(", ");
   return (
     <Card title={value.id ? "Modifica regola prima del via" : "Nuova regola prima del via"}>
       <form class="al-form" onSubmit={(e) => { e.preventDefault(); save(); }}>
@@ -181,46 +175,43 @@ function PreEditor({ value, onSave, onCancel, leagues }: { value: Draft; onSave:
           <label class="span2">Nome<input class="input" maxLength={60} value={r.name} onInput={(e) => set("name", (e.target as HTMLInputElement).value)} /></label>
         </div>
 
-        <p class="al-lab">Probabilità del modello della vigilia <span class="muted">(in %)</span></p>
+        <p class="al-lab">Stima prima del via</p>
         {r.probs.map((f, i) => (
           <PctRow key={i} f={f} labels={PRE_PROB_LABEL} used={usedP} onChange={(x) => set("probs", r.probs.map((y, j) => (j === i ? { ...y, ...x } : y)))} onRemove={() => set("probs", r.probs.filter((_, j) => j !== i))} />
         ))}
         {r.probs.length < 4 && (
           <button type="button" class="btn al-prob-add" onClick={() => { const k = (Object.keys(PRE_PROB_LABEL) as PreProbKey[]).find((x) => !usedP.has(x))!; set("probs", [...r.probs, { k, min: null, max: null }]); }}>+ Aggiungi una probabilità</button>
         )}
-
-        <p class="al-lab">Numeri delle squadre <span class="muted">(ultime {TEAM_N}: la casa in casa, l'ospite in trasferta)</span></p>
-        {r.team.map((f, i) => (
-          <PctRow key={i} f={f} labels={TEAM_LABEL} used={new Set<TeamKey>()} onChange={(x) => set("team", r.team.map((y, j) => (j === i ? { ...y, ...x } : y)))} onRemove={() => set("team", r.team.filter((_, j) => j !== i))}>
-            <select class="input" aria-label="Squadra" value={f.who} onChange={(e) => set("team", r.team.map((y, j) => (j === i ? { ...y, who: (e.target as HTMLSelectElement).value as TeamWho } : y)))}>
-              {(Object.keys(WHO_LABEL) as TeamWho[]).map((w) => <option key={w} value={w}>{WHO_LABEL[w]}</option>)}
-            </select>
-          </PctRow>
-        ))}
-        {r.team.length < 3 && (
-          <button type="button" class="btn al-prob-add" onClick={() => {
-            const k = (Object.keys(TEAM_LABEL) as TeamKey[]).find((x) => !usedT.has(`both:${x}`)) ?? "o25";
-            set("team", [...r.team, { who: "both", k, min: null, max: null }]);
-          }}>+ Aggiungi un numero delle squadre</button>
-        )}
-
-        <p class="al-lab">Quota della favorita <span class="muted">(facoltativa)</span></p>
-        <div class="form-grid">
-          <label>Da<DecimalInput class="input" placeholder="—" value={r.favMin} onValue={(v) => set("favMin", v)} /></label>
-          <label>A<DecimalInput class="input" placeholder="—" value={r.favMax} onValue={(v) => set("favMax", v)} /></label>
-        </div>
-
-        <p class="al-lab">Numeri del passato di una strategia <span class="muted">(facoltativo)</span></p>
-        <HistEditor value={r.hist} onValue={(h) => set("hist", h)} />
-
-        <p class="al-lab">Quante partite al giorno</p>
-        <div class="form-grid">
-          <IntIn label="Al massimo (vuoto = tutte)" value={r.cap} onValue={(v) => set("cap", v)} min={1} max={50} />
-        </div>
-
-        <p class="al-lab">Campionati <span class="muted">{r.leagues.length ? `${r.leagues.length} scelti` : "nessuno scelto = tutti"}</span></p>
-        <div class="chips">
-          {leagues.map((c) => <button type="button" key={c} class={`chip${r.leagues.includes(c) ? " on" : ""}`} aria-pressed={r.leagues.includes(c)} onClick={() => toggleLg(c)}>{leagueName(c)}</button>)}
+        <Fold title="Ultime partite delle squadre" set={r.team.length ? `${r.team.length} ${r.team.length === 1 ? "filtro" : "filtri"}` : ""} none="nessun filtro">
+          <p class="note">Ultime {TEAM_N}: la casa in casa, l'ospite in trasferta.</p>
+          {r.team.map((f, i) => (
+            <PctRow key={i} f={f} labels={TEAM_LABEL} used={new Set<TeamKey>()} onChange={(x) => set("team", r.team.map((y, j) => (j === i ? { ...y, ...x } : y)))} onRemove={() => set("team", r.team.filter((_, j) => j !== i))}>
+              <select class="input" aria-label="Squadra" value={f.who} onChange={(e) => set("team", r.team.map((y, j) => (j === i ? { ...y, who: (e.target as HTMLSelectElement).value as TeamWho } : y)))}>
+                {(Object.keys(WHO_LABEL) as TeamWho[]).map((w) => <option key={w} value={w}>{WHO_LABEL[w]}</option>)}
+              </select>
+            </PctRow>
+          ))}
+          {r.team.length < 3 && (
+            <button type="button" class="btn al-prob-add" onClick={() => {
+              const k = (Object.keys(TEAM_LABEL) as TeamKey[]).find((x) => !usedT.has(`both:${x}`)) ?? "o25";
+              set("team", [...r.team, { who: "both", k, min: null, max: null }]);
+            }}>+ Aggiungi un numero delle squadre</button>
+          )}
+        </Fold>
+        <Fold title="Quali partite" set={where} none="tutte">
+          <p class="al-lab">Quota della favorita</p>
+          <div class="form-grid">
+            <label>Da<DecimalInput class="input" placeholder="—" value={r.favMin} onValue={(v) => set("favMin", v)} /></label>
+            <label>A<DecimalInput class="input" placeholder="—" value={r.favMax} onValue={(v) => set("favMax", v)} /></label>
+          </div>
+          <LeagueChips all={leagues} on={r.leagues} toggle={toggleLg} />
+          <p class="note">Quota più bassa tra 1 e 2, media dei bookmaker o quella che scrivi in Mercati.</p>
+        </Fold>
+        <Fold title="Strategia nel passato" set={r.hist ? "1 filtro" : ""} none="nessun filtro">
+          <HistEditor value={r.hist} onValue={(h) => set("hist", h)} />
+        </Fold>
+        <div class="form-grid ed-cap">
+          <IntIn label="Partite al giorno, al massimo (vuoto = tutte)" value={r.cap} onValue={(v) => set("cap", v)} min={1} max={50} />
         </div>
 
         <p class="al-lab">Sul passato</p>
@@ -229,7 +220,7 @@ function PreEditor({ value, onSave, onCancel, leagues }: { value: Draft; onSave:
           : <p class="muted">Prima di salvare controllo come sarebbe andata negli ultimi 12 mesi: quante partite sarebbero entrate e quante volte è uscito {eventsOf(draft()).map((k) => PRE_PROB_LABEL[k].toLowerCase()).join(", ") || "il risultato"}.</p>}
         {!busy && !bad && !valid && <button type="button" class="btn" onClick={() => { check(); }}>Controlla sul passato</button>}
 
-        <p class="note">Probabilità della vigilia: le stesse della scheda Pronostico. Quota della favorita: la più bassa tra 1 e 2 (media dei bookmaker, o quella che scrivi nella scheda Mercati); le partite senza quota non entrano nei filtri sulla quota. Se le partite sono più del massimo, restano quelle che superano le soglie con più margine.</p>
+        <p class="note">Se le partite sono più del massimo restano quelle che superano le soglie con più margine.</p>
         {bad && <p class="note err" role="alert">{bad}</p>}
         <div class="row">
           <button class="btn primary" disabled={!!bad || !!busy}>{busy ? "Controllo…" : "Salva"}</button>

@@ -3,7 +3,7 @@ import { useMemo } from "preact/hooks";
 import { leagueName } from "../../data/store";
 import { runStrategy, STRATS, type FavBand, type Filters, type Rule, type StratDef, type StratId } from "../../stats/strategies";
 import { Card, DecimalInput, Seg, useComm, usePref, useStore } from "../components/common";
-import { builtinRule, openDraft } from "../sections/MyStudyStrategies";
+import { builtinRule, newRule, openDraft } from "../sections/MyStudyStrategies";
 import { DEFAULT, LiveNumbers, PreNumbers, StratHead, TrustChip } from "../sections/stratParts";
 
 interface Explain { what: string; win: string; lose: string; trade: string; watch: string }
@@ -116,7 +116,7 @@ export function StrategiesPage() {
         <p class="note">Favorita: la quota più bassa prima del via. La commissione conta solo sugli exchange ed è la stessa in tutta l'app.</p>
       </Card>
 
-      <Card title="Le tue strategie" right={<a class="btn" href="#/impostazioni?tab=strategie">{mine.length ? "Apri" : "+ Nuova"}</a>}>
+      <Card title="Le tue strategie" right={mine.length ? <a class="btn" href="#/impostazioni?tab=strategie">Apri</a> : <button type="button" class="btn" onClick={() => openDraft(newRule())}>+ Nuova</button>}>
         <p class="muted" style="margin:0">{mine.length ? `Ne hai ${mine.length === 1 ? "una" : mine.length}, in Impostazioni.` : "Si creano in Impostazioni."}</p>
       </Card>
 

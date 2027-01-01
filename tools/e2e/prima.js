@@ -61,7 +61,8 @@ const session = { access_token: jwt, token_type: 'bearer', expires_in: 3600, exp
     const until = async (sel, test) => { for (let i = 0; i < 120; i++) { const n = await page.locator(sel).count(); if (n && (!test || test(await page.locator(sel).first().innerText().catch(() => '')))) return; await page.waitForTimeout(250); } };
     const wide = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
     const txt = async (sel) => (await page.locator(sel).first().innerText().catch(() => '')).replace(/\s+/g, ' ');
-    const SET = FILE + '#/impostazioni', AV = FILE + '#/avvisi';
+    const SET = FILE + '#/impostazioni?tab=strategie&tipo=prima', SETL = FILE + '#/impostazioni?tab=strategie&tipo=diretta', AV = FILE + '#/avvisi';
+    const unfold = () => page.evaluate(() => document.querySelectorAll('.ed-fold').forEach((d) => { d.open = true; }));
     const PF = '#prima-del-via .al-form', LF = '#strategie-avvisi .al-form';
 
     // Avvisi senza regole: invito alle Impostazioni
@@ -73,7 +74,7 @@ const session = { access_token: jwt, token_type: 'bearer', expires_in: 3600, exp
     await page.goto(SET); await until('#prima-del-via .al-tpl-b');
     ok('quattro modelli prima del via', await page.locator('#prima-del-via .al-tpl-b').count() === 4);
     await page.locator('#prima-del-via .al-tpl-b:has-text("Gol nel 1° tempo")').click();
-    await page.waitForSelector(PF);
+    await page.waitForSelector(PF); await unfold();
     ok('modulo compilato', (await page.locator(`${PF} input.input`).first().inputValue()) === 'Gol nel 1° tempo'
       && (await page.locator(`${PF} .al-prob select`).first().inputValue()) === 'ht05'
       && (await page.locator(`${PF} .al-prob label:has-text("almeno") input`).first().inputValue()) === '75'
@@ -120,7 +121,7 @@ const session = { access_token: jwt, token_type: 'bearer', expires_in: 3600, exp
     // senza massimo: entrano tutte quelle contate prima
     await page.goto(SET); await until('#prima-del-via .al-rules li');
     await page.locator('#prima-del-via .al-rules li button:has-text("Modifica")').click();
-    await page.waitForSelector(PF);
+    await page.waitForSelector(PF); await unfold();
     await page.locator(`${PF} label:has-text("vuoto = tutte") input`).fill(''); await page.waitForTimeout(200);
     await page.locator(`${PF} button.primary`).click();
     for (let i = 0; i < 80 && db.get('alert|rules').value.pre[0].cap !== null; i++) await page.waitForTimeout(250);
@@ -129,9 +130,9 @@ const session = { access_token: jwt, token_type: 'bearer', expires_in: 3600, exp
     ok('tutte senza massimo', await page.locator(`${card} .al-hits li`).count() === shown + cut);
 
     // strategia in diretta collegata alla lista
-    await page.goto(SET); await until('#strategie-avvisi .al-tpl-b');
+    await page.goto(SETL); await until('#strategie-avvisi .al-tpl-b');
     await page.locator('#strategie-avvisi .al-tpl-b:has-text("0-0 con tanti tiri")').click();
-    await page.waitForSelector(LF);
+    await page.waitForSelector(LF); await unfold();
     await page.locator(`${LF} label:has-text("Quali partite") select`).selectOption({ label: 'Solo le partite di «Gol nel 1° tempo» (Prima del via)' });
     await page.locator(`${LF} button.primary`).click();
     for (let i = 0; i < 40 && !db.get('alert|rules')?.value.rules?.length; i++) await page.waitForTimeout(250);
@@ -139,6 +140,7 @@ const session = { access_token: jwt, token_type: 'bearer', expires_in: 3600, exp
     ok('collegata', db.get('alert|rules').value.rules[0].pre === preId);
     await until('#strategie-avvisi .al-rules li');
     ok('riassunto collegato', /solo le partite di «Gol nel 1° tempo»/.test(await txt('#strategie-avvisi .al-rules li')));
+    await page.goto(SET); await until('#prima-del-via .al-rules li');
     ok('collegamento nella regola', /In diretta: «0-0 con tanti tiri»/.test(await txt('#prima-del-via .al-rules li')));
     for (let i = 0; i < 60 && !db.get('alert|xg')?.value.p?.[preId]; i++) await page.waitForTimeout(250);
     const px = db.get('alert|xg')?.value.p?.[preId]; o.partiteServer = px ? px.length : null;
@@ -150,7 +152,7 @@ const session = { access_token: jwt, token_type: 'bearer', expires_in: 3600, exp
     // soglia impossibile: lista vuota e quindi nessun avviso in diretta
     await page.goto(SET); await until('#prima-del-via .al-rules li');
     await page.locator('#prima-del-via .al-rules li button:has-text("Modifica")').click();
-    await page.waitForSelector(PF);
+    await page.waitForSelector(PF); await unfold();
     await page.locator(`${PF} .al-prob label:has-text("almeno") input`).first().fill('100'); await page.waitForTimeout(200);
     await page.locator(`${PF} button.primary`).click();
     for (let i = 0; i < 80 && db.get('alert|rules').value.pre[0].probs[0].min !== 100; i++) await page.waitForTimeout(250);
@@ -164,6 +166,7 @@ const session = { access_token: jwt, token_type: 'bearer', expires_in: 3600, exp
     await page.locator('#prima-del-via .al-rules li button:has-text("Elimina")').click();
     for (let i = 0; i < 40 && db.get('alert|rules').value.pre.length; i++) await page.waitForTimeout(250);
     ok('eliminata e scollegata', db.get('alert|rules').value.pre.length === 0 && db.get('alert|rules').value.rules[0].pre === null);
+    await page.goto(SETL); await until('#strategie-avvisi .al-rules li');
     ok('riassunto senza lista', !/solo le partite di/.test(await txt('#strategie-avvisi .al-rules li')));
     await ctx.close();
   }

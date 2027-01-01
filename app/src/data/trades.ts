@@ -13,10 +13,21 @@ export const DEFAULT_SETTINGS: TradeSettings = { cap: 100, pct: 2, dl: 10 };
 /** Mercati gestiti (stesse chiavi del confronto con il mercato). */
 export const MARKETS: { key: string; label: string }[] = [
   { key: "1", label: "1 · Vittoria casa" }, { key: "X", label: "X · Pareggio" }, { key: "2", label: "2 · Vittoria ospite" },
-  { key: "o15", label: "Over 1,5" }, { key: "u15", label: "Under 1,5" }, { key: "o25", label: "Over 2,5" }, { key: "u25", label: "Under 2,5" },
-  { key: "o35", label: "Over 3,5" }, { key: "u35", label: "Under 3,5" }, { key: "o05", label: "Over 0,5" }, { key: "o45", label: "Over 4,5" }, { key: "u45", label: "Under 4,5" }, { key: "gg", label: "Goal (GG)" }, { key: "ng", label: "No goal (NG)" },
+  { key: "o05", label: "Over 0,5" }, { key: "u05", label: "Under 0,5" }, { key: "o15", label: "Over 1,5" }, { key: "u15", label: "Under 1,5" },
+  { key: "o25", label: "Over 2,5" }, { key: "u25", label: "Under 2,5" }, { key: "o35", label: "Over 3,5" }, { key: "u35", label: "Under 3,5" },
+  { key: "o45", label: "Over 4,5" }, { key: "u45", label: "Under 4,5" }, { key: "gg", label: "Goal (GG)" }, { key: "ng", label: "No goal (NG)" },
   { key: "o05h1", label: "Over 0,5 1° tempo" }, { key: "u05h1", label: "Under 0,5 1° tempo" }, { key: "o15h1", label: "Over 1,5 1° tempo" },
-  { key: "u15h1", label: "Under 1,5 1° tempo" }, { key: "o05h2", label: "Over 0,5 2° tempo" }, { key: "u05h2", label: "Under 0,5 2° tempo" },
+  { key: "u15h1", label: "Under 1,5 1° tempo" }, { key: "o25h1", label: "Over 2,5 1° tempo" }, { key: "u25h1", label: "Under 2,5 1° tempo" },
+  { key: "1h1", label: "1 · 1° tempo" }, { key: "Xh1", label: "X · 1° tempo" }, { key: "2h1", label: "2 · 1° tempo" },
+  { key: "o05h2", label: "Over 0,5 2° tempo" }, { key: "u05h2", label: "Under 0,5 2° tempo" },
+];
+/** I mercati divisi come su un exchange: nel registro e in diretta. */
+export const MARKET_GROUPS: { k: string; label: string; keys: string[] }[] = [
+  { k: "esito", label: "Esito", keys: ["1", "X", "2"] },
+  { k: "gol", label: "Gol", keys: ["u05", "o05", "u15", "o15", "u25", "o25", "u35", "o35", "u45", "o45"] },
+  { k: "gg", label: "GG / NG", keys: ["gg", "ng"] },
+  { k: "h1", label: "1° tempo", keys: ["u05h1", "o05h1", "u15h1", "o15h1", "u25h1", "o25h1", "1h1", "Xh1", "2h1"] },
+  { k: "h2", label: "2° tempo", keys: ["u05h2", "o05h2"] },
 ];
 export const marketLabel = (key?: string, fallback = "") => MARKETS.find((m) => m.key === key)?.label ?? fallback;
 
@@ -29,10 +40,12 @@ export function selectionWon(key: string, m: Match): boolean | null {
   switch (key) {
     case "1": return h > a; case "X": return h === a; case "2": return a > h;
     case "o15": return t > 1.5; case "u15": return t < 1.5; case "o25": return t > 2.5; case "u25": return t < 2.5;
-    case "o05": return t > 0.5; case "o45": return t > 4.5; case "u45": return t < 4.5;
+    case "o05": return t > 0.5; case "u05": return t < 0.5; case "o45": return t > 4.5; case "u45": return t < 4.5;
     case "o35": return t > 3.5; case "u35": return t < 3.5; case "gg": return h > 0 && a > 0; case "ng": return !(h > 0 && a > 0);
     case "o05h1": return ht === null ? null : ht > 0; case "u05h1": return ht === null ? null : ht === 0;
     case "o15h1": return ht === null ? null : ht > 1; case "u15h1": return ht === null ? null : ht < 2;
+    case "o25h1": return ht === null ? null : ht > 2; case "u25h1": return ht === null ? null : ht < 3;
+    case "1h1": return ht === null ? null : m.hh! > m.ha!; case "Xh1": return ht === null ? null : m.hh === m.ha; case "2h1": return ht === null ? null : m.ha! > m.hh!;
     case "o05h2": return t2 === null ? null : t2 > 0; case "u05h2": return t2 === null ? null : t2 === 0;
   }
   return null;

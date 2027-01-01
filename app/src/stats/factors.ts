@@ -14,7 +14,8 @@ import type { Side } from "./strategies";
 import { teamAgg, type Agg } from "./team";
 
 export type FKey = "fav" | "m1" | "mx" | "mo25" | "gap" | "gapH" | "sotGap" | "sotH" | "sot" | "corn" | "gf" | "hgf" | "hw" | "gt" | "gt5" | "lgGt"
-  | "o25" | "gg" | "ht1" | "nil" | "dr" | "dr5" | "fts" | "cs" | "noX" | "lgX" | "h2hX" | "h2hO25" | "h2hGg";
+  | "o25" | "gg" | "ht1" | "nil" | "dr" | "dr5" | "fts" | "cs" | "noX" | "lgX" | "h2hX" | "h2hO25" | "h2hGg"
+  | "m2" | "agf" | "aw" | "hfts" | "afts" | "hcs" | "acs";
 /** Nome da mostrare e come si scrive il valore. */
 export const FACTOR: Record<FKey, { label: string; f: "pct" | "n1" | "n2" | "int" | "pp" | "pn" }> = {
   fav: { label: "Favorita, secondo le quote", f: "pct" }, m1: { label: "Vittoria in casa, secondo le quote", f: "pct" },
@@ -29,7 +30,19 @@ export const FACTOR: Record<FKey, { label: string; f: "pct" | "n1" | "n2" | "int
   fts: { label: "Partite senza segnare", f: "pct" }, cs: { label: "Porta inviolata", f: "pct" }, noX: { label: "Partite di fila senza pareggio", f: "int" },
   lgX: { label: "Pareggi nel campionato", f: "pct" }, h2hX: { label: "Pareggi negli scontri diretti", f: "pct" },
   h2hO25: { label: "Over 2,5 negli scontri diretti", f: "pct" }, h2hGg: { label: "Goal (GG) negli scontri diretti", f: "pct" },
+  m2: { label: "Vittoria in trasferta, secondo le quote", f: "pct" }, agf: { label: "Gol fatti dall'ospite", f: "n2" }, aw: { label: "Vittorie dell'ospite", f: "pct" },
+  hfts: { label: "Partite senza segnare, casa", f: "pct" }, afts: { label: "Partite senza segnare, ospite", f: "pct" },
+  hcs: { label: "Porta inviolata, casa", f: "pct" }, acs: { label: "Porta inviolata, ospite", f: "pct" },
 };
+/** Il nome della statistica con le squadre al posto di "casa" e "ospite". */
+export function factorLabel(k: FKey, H: string, A: string): string {
+  const own: Partial<Record<FKey, string>> = {
+    m1: `Vittoria ${H}, secondo le quote`, m2: `Vittoria ${A}, secondo le quote`, hgf: `Gol fatti, ${H}`, agf: `Gol fatti, ${A}`,
+    hw: `Vittorie, ${H}`, aw: `Vittorie, ${A}`, hfts: `Partite senza segnare, ${H}`, afts: `Partite senza segnare, ${A}`,
+    hcs: `Porta inviolata, ${H}`, acs: `Porta inviolata, ${A}`, gapH: `Punti a partita, ${H} meno ${A}`, sotH: `Tiri in porta, ${H} meno ${A}`,
+  };
+  return own[k] ?? FACTOR[k].label;
+}
 const num = (v: number, d: number) => v.toFixed(d).replace(".", ",");
 const sign = (v: number, d: number) => `${v < 0 ? "−" : "+"}${num(Math.abs(v), d)}`;
 export function factorValue(k: FKey, v: number): string {
@@ -38,8 +51,8 @@ export function factorValue(k: FKey, v: number): string {
 }
 
 /** [statistica, soglia bassa, soglia alta, riuscita % se è bassa, riuscita % se è alta] */
-type Row = [FKey, number, number, number, number];
-interface Table { n: number; avg: number; yes: Row[]; weak: Row[] }
+export type Row = [FKey, number, number, number, number];
+export interface Table { n: number; avg: number; yes: Row[]; weak: Row[] }
 type Base = "layDrawPre" | "over25" | "gg" | "ht05" | "homeFav" | "drawEven" | "layDrawLive" | "goalAt00" | "noMoreGoals";
 const T: Record<Base, Table> = {
   layDrawPre: {
@@ -88,7 +101,7 @@ const T: Record<Base, Table> = {
     weak: [["cs", 0.19, 0.35, 44.5, 46.2], ["dr5", 0.1, 0.4, 44.3, 46.1], ["noX", 2, 9, 46.7, 44.3], ["h2hGg", 0.333, 0.667, 45.3, 43.5]],
   },
 };
-const invert = (t: Table): Table => {
+export const invert = (t: Table): Table => {
   const r = (x: Row): Row => [x[0], x[1], x[2], +(100 - x[3]).toFixed(1), +(100 - x[4]).toFixed(1)];
   return { n: t.n, avg: +(100 - t.avg).toFixed(1), yes: t.yes.map(r), weak: t.weak.map(r) };
 };
@@ -131,7 +144,7 @@ export function factorValues(m: Match, league: Match[], meet: Match[]): Partial<
   const o: Partial<Record<FKey, number>> = {};
   const set = (k: FKey, v: number | null | undefined) => { if (v !== null && v !== undefined && Number.isFinite(v)) o[k] = v; };
   const x = implied(m.ch ?? m.oh, m.cd ?? m.od, m.ca ?? m.oa), ov = m.co ?? m.oo, un = m.cu ?? m.ou;
-  if (x) { set("fav", Math.max(x.home, x.away)); set("m1", x.home); set("mx", x.draw); }
+  if (x) { set("fav", Math.max(x.home, x.away)); set("m1", x.home); set("mx", x.draw); set("m2", x.away); }
   if (ov && un) set("mo25", 1 / ov / (1 / ov + 1 / un));
 
   const season = league.filter((y) => y.lg === m.lg && y.s === m.s && y.d < m.d && played(y));
@@ -143,7 +156,8 @@ export function factorValues(m: Match, league: Match[], meet: Match[]): Partial<
     set("gap", Math.abs(pt)); set("gapH", pt);
     if (h.soN && a.soN) { const d = (h.soF - h.soA) / h.soN - (a.soF - a.soA) / a.soN; set("sotGap", Math.abs(d)); set("sotH", d); }
     set("sot", s((g) => [g.soF, g.soN])); set("corn", s((g) => [g.coF, g.coN]));
-    set("gf", s((g) => [g.gf, g.n])); set("hgf", h.gf / h.n); set("hw", h.w / h.n);
+    set("gf", s((g) => [g.gf, g.n])); set("hgf", h.gf / h.n); set("hw", h.w / h.n); set("agf", a.gf / a.n); set("aw", a.w / a.n);
+    set("hfts", h.fts / h.n); set("afts", a.fts / a.n); set("hcs", h.cs / h.n); set("acs", a.cs / a.n);
     set("gt", s((g) => [g.gf + g.ga, g.n])); set("gt5", share([h5.gf + h5.ga, h5.n], [a5.gf + a5.ga, a5.n]));
     set("o25", s((g) => [g.o25, g.n])); set("gg", s((g) => [g.btts, g.n])); set("ht1", s((g) => [g.ht05, g.htN]));
     set("nil", s((g) => [g.nil, g.n])); set("dr", s((g) => [g.d, g.n])); set("dr5", share([h5.d, h5.n], [a5.d, a5.n]));
@@ -181,9 +195,12 @@ function judge([k, lo, hi, pLo, pHi]: Row, v: number): Factor {
 }
 export interface ProCon { n: number; avg: number; pro: Factor[]; con: Factor[]; mid: Factor[]; weak: Factor[] }
 /** Divide le statistiche della partita in pro, contro, nella media e "contano poco" per la giocata scelta. */
-export function proCon(id: PlayId, vals: Partial<Record<FKey, number>>): ProCon {
-  const t = tableOf(id), has = (r: Row) => vals[r[0]] !== undefined;
-  const f = t.yes.filter(has).map((r) => judge(r, vals[r[0]]!)).sort((a, b) => Math.abs((b.p ?? t.avg) - t.avg) - Math.abs((a.p ?? t.avg) - t.avg));
+export const proCon = (id: PlayId, vals: Partial<Record<FKey, number>>): ProCon => split(tableOf(id), vals);
+export function split(t: Table, vals: Partial<Record<FKey, number>>): ProCon {
+  const has = (r: Row) => vals[r[0]] !== undefined;
+  // un pro che riesce meno della media (o un contro che riesce di più) non si mostra: succede quando conta solo l'altro estremo
+  const fair = (x: Factor): Factor => (x.p !== null && (x.is === "pro" ? x.p <= t.avg : x.p >= t.avg) ? { ...x, is: "mid", p: null } : x);
+  const f = t.yes.filter(has).map((r) => fair(judge(r, vals[r[0]]!))).sort((a, b) => Math.abs((b.p ?? t.avg) - t.avg) - Math.abs((a.p ?? t.avg) - t.avg));
   const by = (x: Factor["is"]) => f.filter((y) => y.is === x);
   return { n: t.n, avg: t.avg, pro: by("pro"), con: by("con"), mid: by("mid"), weak: t.weak.filter(has).map((r) => judge(r, vals[r[0]]!)) };
 }
