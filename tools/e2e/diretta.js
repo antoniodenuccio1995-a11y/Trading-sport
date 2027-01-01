@@ -1,5 +1,5 @@
 // 1.24 · In diretta: partita vera (live.json simulato), uscire con il piano, entrare adesso (1.38: stima dalle quote, chiusura dal riquadro, partita senza quote).
-// 1.42: momentum (tiri e angoli ogni 5 minuti dal server simulato); vale l'ultima quota scritta, in entrata e in uscita.
+// 1.42: vale l'ultima quota scritta, in entrata e in uscita. 1.43: momentum al minuto (storico dal server simulato), altezze rifatte a mano.
 // 1.41: mercati divisi per gruppi, pro e contro con il punteggio di adesso, gol al 1' e Under 1,5 del 1° tempo.
 const { chromium, devices } = require('playwright');
 const path = require('path'), fs = require('fs');
@@ -17,9 +17,10 @@ const seed = () => new Map(JSON.parse(fs.readFileSync('e2e/trades-big.json', 'ut
   for (const [tag, opts] of [['mob', { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } }], ['desk', { viewport: { width: 1360, height: 900 } }], ['senza', { ...devices['Pixel 7'], viewport: { width: 360, height: 780 } }]]) {
   if (process.env.SOLO && process.env.SOLO !== tag) continue; // SOLO=mob|desk|senza: un giro solo
   let live = { v: 1, at: '2026-11-08T15:11:30Z', m: {} }, idM = 0, serieN = 0;
-  // totali salvati dal server dal 5' al 65' (tiri, in porta, angoli: casa e ospiti); al 67' la diretta dice 12/5/6 e 7/3/2
+  // totali salvati dal server, uno al minuto fino al 66' (tiri, in porta, angoli: casa e ospiti): cambiano al 5', 10', … 65'; al 67' la diretta dice 12/5/6 e 7/3/2
   const C = { sh: [[1, 1, 3, 3, 4, 5, 5, 6, 6, 7, 8, 9, 11], [0, 1, 1, 2, 3, 3, 4, 5, 6, 6, 6, 7, 7]], sot: [[0, 0, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 4], [0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 3, 3]], co: [[0, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 5, 6], [0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2]] };
-  const serie = C.sh[0].map((_, i) => ({ p: i < 9 ? 1 : 2, m5: (i + 1) * 5, sh: [C.sh[0][i], C.sh[1][i]], sot: [C.sot[0][i], C.sot[1][i]], co: [C.co[0][i], C.co[1][i]] }));
+  const at = (k, s, m) => m >= 67 ? { sh: [12, 7], sot: [5, 3], co: [6, 2] }[k][s] : m < 5 ? 0 : C[k][s][Math.floor(m / 5) - 1];
+  const serie = [...Array(66)].map((_, i) => i + 1).flatMap((m) => (m === 46 ? [[2, 45], [2, 46]] : [[m < 46 ? 1 : 2, m]]).map(([p, x]) => ({ p, m5: x, ...Object.fromEntries(['sh', 'sot', 'co'].map((k) => [k, [at(k, 0, x), at(k, 1, x)]])) })));
   const db = seed(), ctx = await b.newContext(opts), page = await ctx.newPage(), o = out[tag] = {};
   const ok = (k, v) => { o[k] = v; if (!v) fails.push(`${tag}: ${k}`); };
   await ctx.addInitScript(() => localStorage.setItem('ta.fulvio.on', 'false'));
@@ -107,14 +108,15 @@ const seed = () => new Map(JSON.parse(fs.readFileSync('e2e/trades-big.json', 'ut
   // 1.42 · momentum: barre, altezze rifatte a mano, ultimi minuti, gol e rosso, valori al tocco
   const mom = card.locator('.mom'); await mom.waitFor();
   const mt = (await mom.innerText()).replace(/\s+/g, ' ');
-  ok('momentum: ultimi minuti', /Dal 60' a ora/.test(mt) && /Napoli 3 tiri, 2 in porta, 1 angolo/.test(mt) && /Lazio nessun tiro/.test(mt));
-  const g5 = await mom.locator('svg > g').evaluateAll((l) => l.map((x) => ['.mom-h', '.mom-a'].map((k) => x.querySelector(k)?.getBBox().height ?? 0)));
-  const pts = (s) => [...C.sh[s], [12, 7][s]].map((v, i) => { const w = (k, z) => [...C[k][s], z][i] - (i ? [...C[k][s], z][i - 1] : 0); return w('sh', [12, 7][s]) + w('sot', [5, 3][s]) + w('co', [6, 2][s]); });
-  const top = Math.max(4, ...pts(0), ...pts(1)); o.momentum = { casa: pts(0), ospiti: pts(1), altezze: g5.map((r) => r.map((v) => +v.toFixed(1))) };
-  ok('momentum: altezze giuste', g5.length === 14 && g5.every((r, i) => [0, 1].every((s) => Math.abs(r[s] - (pts(s)[i] / top) * 50) < 0.2)));
+  ok('momentum: ultimi 10 minuti', /Dal 57' a ora/.test(mt) && /Napoli 4 tiri, 2 in porta, 2 angoli/.test(mt) && /Lazio 1 tiro, 1 in porta/.test(mt));
+  const gm = await mom.locator('svg > g').evaluateAll((l) => l.map((x) => ['.mom-h', '.mom-a'].map((k) => x.querySelector(k)?.getBBox().height ?? 0)));
+  const raw = (s, m) => ['sh', 'sot', 'co'].reduce((t, k) => t + at(k, s, m) - at(k, s, m - 1), 0);
+  const pts = (s) => [...Array(67)].map((_, i) => [1, 0.75, 0.5, 0.25].reduce((t, w, j) => { const m = i + 1 - j; return t + (m > 0 && (m > 45) === (i + 1 > 45) ? w * raw(s, m) : 0); }, 0));
+  const top = Math.max(4, ...pts(0), ...pts(1)); o.momentum = { casa: pts(0), altezze: gm.map((r) => +r[0].toFixed(1)) };
+  ok('momentum: una barra al minuto, altezze giuste', gm.length === 67 && gm.every((r, i) => [0, 1].every((s) => Math.abs(r[s] - (pts(s)[i] / top) * 50) < 0.2)));
   ok('momentum: gol e rosso', await mom.locator('.mom-goal').count() === 2 && await mom.locator('.mom-red').count() === 1);
-  await mom.evaluate((e) => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(150); await mom.locator('.mom-hit').nth(12).click(); await page.waitForTimeout(150);
-  ok('momentum: valori al tocco', (await page.locator('.chart-tip').innerText()) === "Dal 60' al 65'. Napoli: 2 tiri, 1 in porta, 1 angolo. Lazio: nessun tiro.");
+  await mom.evaluate((e) => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(150); await mom.locator('.mom-hit').nth(64).click(); await page.waitForTimeout(150);
+  ok('momentum: valori al tocco', (await page.locator('.chart-tip').innerText()) === "Minuto 65'. Napoli: 2 tiri, 1 in porta, 1 angolo. Lazio: nessun tiro.");
   ok('momentum: una lettura sola finché la riga c\'è', serieN === 1 && await wide());
   await mom.screenshot({ path: `e2e/shots/diretta-${tag}-momentum.png` });
   // il minuto per minuto segue la diretta
