@@ -226,7 +226,7 @@ function ValueCell({ label, model, sim }: { label: string; model: number | null;
 function Reading({ v, p, c }: { v: "linea" | "back" | "lay"; p: number; c: number }) {
   if (v === "linea") return <span class="pill linea">In linea con la stima</span>;
   if (v === "back") return <span><span class="pill linea">Più probabile per la stima</span> <span class="muted">in pari a quota {fmtOdd(minBack(p, c))}</span></span>;
-  return <span><span class="pill lay">Più probabile per il mercato</span> <span class="muted">in pari a quota {fmtOdd(maxLay(p, c))}</span></span>;
+  return <span><span class="pill down">Più probabile per il mercato</span> <span class="muted">in pari a quota {fmtOdd(maxLay(p, c))}</span></span>;
 }
 
 function Agreement({ diffs }: { diffs: number[] }) {
