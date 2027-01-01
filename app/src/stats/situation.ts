@@ -27,6 +27,10 @@ export interface SitStats {
   btts: number;
   /** di chi è il prossimo gol: solo partite in cui la fonte dice chi ha segnato (nextN), quelle senza altri gol comprese */
   nextH: number; nextA: number; nextN: number;
+  /** 1° tempo (1.41): gol oltre 0,5 · 1,5 · 2,5 e chi era avanti all'intervallo, su htN partite con il risultato dell'intervallo */
+  htN: number; htOver: number[]; htH: number; htX: number; htA: number;
+  /** almeno un gol nel 2° tempo; se il 2° tempo è già cominciato, almeno un altro gol da adesso */
+  second: number;
   /** almeno un gol entro il minuto t */
   within: { t: number; k: number }[];
 }
@@ -35,7 +39,7 @@ export interface Situation { group: Group | null; league: string | null; s: SitS
 /** Minuti "entro" da mostrare: tra 10 e tra 20 minuti, se arrivano prima della fine. */
 export const withinMarks = (min: number) => [min + 10, min + 20].filter((t) => t < 90);
 
-const empty = (marks: number[]): SitStats => ({ n: 0, home: 0, draw: 0, away: 0, more: 0, over: [0, 0, 0, 0, 0, 0], btts: 0, nextH: 0, nextA: 0, nextN: 0, within: marks.map((t) => ({ t, k: 0 })) });
+const empty = (marks: number[]): SitStats => ({ n: 0, home: 0, draw: 0, away: 0, more: 0, over: [0, 0, 0, 0, 0, 0], btts: 0, nextH: 0, nextA: 0, nextN: 0, htN: 0, htOver: [0, 0, 0], htH: 0, htX: 0, htA: 0, second: 0, within: marks.map((t) => ({ t, k: 0 })) });
 
 /** Una partita dell'archivio con i suoi gol (minuti completi). */
 export interface Cand { x: Match; g: Goal[] }
@@ -71,6 +75,12 @@ export function countAt(list: Cand[], q: SitQuery): SitStats {
     if (after.length) s.more++;
     for (let j = 0; j < 6; j++) if (fh + fa > j) s.over[j]++;
     if (fh > 0 && fa > 0) s.btts++;
+    if (q.min >= 45 ? after.length : g.some((y) => y.half === 2)) s.second++;
+    if (x.hh !== null && x.ha !== null && x.hh <= fh && x.ha <= fa) {
+      s.htN++;
+      for (let j = 0; j < 3; j++) if (x.hh + x.ha > j) s.htOver[j]++;
+      if (x.hh > x.ha) s.htH++; else if (x.hh === x.ha) s.htX++; else s.htA++;
+    }
     const nx = after[0];
     if (!nx) s.nextN++;
     else if (nx.side) { s.nextN++; if (nx.side === "h") s.nextH++; else s.nextA++; }
@@ -91,6 +101,13 @@ export function sitProb(key: string, s: SitStats): number | null {
   switch (key) {
     case "1": return s.home / s.n; case "X": return s.draw / s.n; case "2": return s.away / s.n;
     case "gg": return s.btts / s.n; case "ng": return 1 - s.btts / s.n;
+    case "o05h2": return s.second / s.n; case "u05h2": return 1 - s.second / s.n;
+  }
+  if (key.endsWith("h1")) {
+    if (!s.htN) return null;
+    if (key === "1h1") return s.htH / s.htN; if (key === "Xh1") return s.htX / s.htN; if (key === "2h1") return s.htA / s.htN;
+    const v = s.htOver[Number(key[1])];
+    return v === undefined ? null : key[0] === "o" ? v / s.htN : 1 - v / s.htN;
   }
   const ou = /^([ou])(\d)5$/.exec(key);
   if (ou) { const v = s.over[Number(ou[2])]; return v === undefined ? null : ou[1] === "o" ? v / s.n : 1 - v / s.n; }

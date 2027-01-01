@@ -40,10 +40,10 @@ export const shareLeft = (t: number) => {
 
 const N = 9;                       // al massimo 8 gol in più per squadra
 /** Passi di gioco dopo il minuto t: i minuti con il recupero sono divisi, così possono contenere più di un gol. */
-function steps(t: number): number[] {
+function steps(t: number, end = 90): number[] {
   const out: number[] = [];
   const add = (w: number, k: number) => { for (let i = 0; i < k; i++) out.push(w / k); };
-  for (let m = t + 1; m <= 90; m++) add(MINUTE_SHARE[m - 1], m === 45 ? 4 : m === 90 ? 7 : 1);
+  for (let m = t + 1; m <= end; m++) add(MINUTE_SHARE[m - 1], m === 45 ? 4 : m === 90 ? 7 : 1);
   if (t >= 90) add(shareLeft(90), 7);
   return out;
 }
@@ -51,11 +51,11 @@ function steps(t: number): number[] {
 interface Run { grid: number[][]; nextH: number; nextA: number }
 
 /** Distribuzione dei gol ancora da segnare (casa, ospite) e chi segna il prossimo. */
-function simulate(lh: number, la: number, t: number, sh: number, sa: number): Run {
+function simulate(lh: number, la: number, t: number, sh: number, sa: number, end = 90): Run {
   let p: number[][] = Array.from({ length: N }, () => new Array<number>(N).fill(0));
   p[0][0] = 1;
   let nextH = 0, nextA = 0;
-  for (const w of steps(t)) {
+  for (const w of steps(t, end)) {
     const q: number[][] = Array.from({ length: N }, () => new Array<number>(N).fill(0));
     for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
       const v = p[i][j];
@@ -121,6 +121,27 @@ export function liveProbabilities(lh: number, la: number, st: LiveState): LivePr
   o.nextH = nx > 0 ? (o.more * run.nextH) / nx : 0; o.nextA = nx > 0 ? (o.more * run.nextA) / nx : 0;
   o.top = scores.sort((x, y) => y.p - x.p).slice(0, 5);
   return o;
+}
+
+export interface HalfProb {
+  /** gol del 1° tempo oltre 0,5 · 1,5 · 2,5 e chi è avanti all'intervallo; null dal 45' in poi */
+  ht: { over: number[]; home: number; draw: number; away: number } | null;
+  /** almeno un gol nel 2° tempo, recupero compreso; null se non si sa quanti ne sono già arrivati nel 2° tempo */
+  h2: number | null;
+}
+/** I due tempi dal minuto e dal punteggio (1.41), con lo stesso ritmo del conto a fine partita. `second`: gol già segnati nel 2° tempo. */
+export function halfProbabilities(lh: number, la: number, st: LiveState, second: number | null = 0): HalfProb {
+  const end = (h: number, a: number) => 1 - Math.exp(-(lh * pace(h, a, "h") + la * pace(h, a, "a")) * shareLeft(Math.max(45, st.min)));
+  if (st.min >= 45) return { ht: null, h2: second === null ? null : second > 0 ? 1 : end(st.h, st.a) };
+  const ht = { over: [0, 0, 0], home: 0, draw: 0, away: 0 };
+  let h2 = 0;
+  simulate(lh, la, st.min, st.h, st.a, 45).grid.forEach((row, i) => row.forEach((p, j) => {
+    const h = st.h + i, a = st.a + j;
+    if (h > a) ht.home += p; else if (h === a) ht.draw += p; else ht.away += p;
+    for (let k = 0; k < 3; k++) if (h + a > k) ht.over[k] += p;
+    h2 += p * end(h, a);
+  }));
+  return { ht, h2 };
 }
 
 /** Le probabilità minuto per minuto se il punteggio restasse quello (punti ogni 5 minuti). */

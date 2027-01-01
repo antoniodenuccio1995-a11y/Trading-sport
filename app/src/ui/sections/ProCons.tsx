@@ -5,7 +5,7 @@ import { teamName } from "../../data/store";
 import type { CurrentOdds, OddNow } from "../../data/currentOdds";
 import type { Match } from "../../data/types";
 import { leagueAll } from "../../stats/derived";
-import { FACTOR, PLAYS, chance00, drawAfterGoal, factorValue, factorValues, playJudge, proCon, type Factor, type Play, type PlayId } from "../../stats/factors";
+import { FACTOR, PLAYS, chance00, drawAfterGoal, factorValue, factorValues, playJudge, proCon, type FKey, type Factor, type Play, type PlayId } from "../../stats/factors";
 import { goalsNote, type PreGoals } from "../../stats/implied";
 import { fitOf } from "../../stats/matchStrategies";
 import { STRATS, breakEven } from "../../stats/strategies";
@@ -91,15 +91,23 @@ function Price({ m, play, g, avg, now, comm }: { m: Match; play: Play; g: PreGoa
   );
 }
 
-function List({ title, cls, rows, avg }: { title: string; cls: string; rows: Factor[]; avg: number }) {
+/** Un elenco di pro o di contro. `name`: il nome della statistica (con le squadre, in diretta); `max`: quante in vista, le altre a un tocco. */
+export function List({ title, cls, rows, avg, name, max = 99 }: { title: string; cls: string; rows: Factor[]; avg: number; name?: (k: FKey) => string; max?: number }) {
   if (!rows.length) return null;
-  return <div class="pc-g"><div class={`pc-h ${cls}`}><b>{title}</b><span>qui</span><span>riesce <small>(media {P(avg)})</small></span></div><Rows rows={rows} cls={cls} /></div>;
+  const top = rows.length > max + 1 ? rows.slice(0, max) : rows, rest = rows.slice(top.length);
+  return (
+    <div class="pc-g">
+      <div class={`pc-h ${cls}`}><b>{title}</b><span>qui</span><span>riesce <small>(media {P(avg)})</small></span></div>
+      <Rows rows={top} cls={cls} name={name} />
+      {rest.length > 0 && <details class="pc-more"><summary>Altri {rest.length}</summary><Rows rows={rest} cls={cls} name={name} /></details>}
+    </div>
+  );
 }
-function Rows({ rows, cls }: { rows: Factor[]; cls?: string }) {
+function Rows({ rows, cls, name = (k) => FACTOR[k].label }: { rows: Factor[]; cls?: string; name?: (k: FKey) => string }) {
   return (
     <ul class={`pc-l${cls ? "" : " flat"}`}>{rows.map((f) => (
       <li key={f.k}>
-        <span class="pc-s">{FACTOR[f.k].label}<i class={`pc-bar${f.pHi > f.pLo ? "" : " inv"}`} aria-hidden="true"><i style={`left:${f.at}%`} /></i></span>
+        <span class="pc-s">{name(f.k)}<i class={`pc-bar${f.pHi > f.pLo ? "" : " inv"}`} aria-hidden="true"><i style={`left:${f.at}%`} /></i></span>
         <b>{factorValue(f.k, f.v)}</b>
         {cls && <b class={cls}>{P(f.p!)}</b>}
       </li>

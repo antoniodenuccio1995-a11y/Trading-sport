@@ -1,0 +1,34 @@
+/* Creazione delle strategie (1.41): passi brevi, campi facoltativi chiusi, risultato sul passato sempre in vista. */
+.strat-form { display: grid; gap: 14px; }
+.strat-form > .strat-short { margin: 0; font-size: 17px; }
+.strat-form fieldset { display: grid; gap: 10px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.strat-form legend { padding: 0 0 6px; font: 700 18px/1.1 var(--font-display); }
+.strat-form .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; width: 100%; } .strat-form .seg button { min-height: 44px; padding: 0 6px; }
+.strat-form label { display: grid; gap: 4px; min-width: 0; color: var(--muted); font-size: 13px; font-weight: 600; } .strat-form .input { width: 100%; min-height: 44px; color: var(--text); font-weight: 400; font-size: 16px; }
+.ed-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 10px; } .ed-fold .ed-row { grid-template-columns: 1fr 1fr; } .ed-row.ed-name { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+.ed-chips { display: flex; flex-wrap: wrap; gap: 6px; } .ed-chips .chip { min-height: 40px; padding: 0 12px; border-radius: var(--r-sm); color: var(--text); font-size: 14px; }
+.ed-chips .chip.on { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
+.ed-fold { border-top: 1px solid var(--line-2); border-bottom: 1px solid var(--line-2); } .ed-fold + .ed-fold { border-top: 0; }
+.al-form .form-grid + .ed-fold { margin-top: 14px; } .al-form .al-prob-add + .ed-fold { margin-top: 14px; }
+.ed-fold > summary { display: flex; align-items: center; gap: 8px; min-height: 48px; cursor: pointer; }
+.ed-fold > summary::before { content: "▸"; color: var(--muted); } .ed-fold[open] > summary::before { content: "▾"; }
+.ed-fold > summary b { font-weight: 650; white-space: nowrap; } .ed-fold > summary span { margin-left: auto; color: var(--muted); font-size: 14px; text-align: right; }
+.ed-fold > div { display: grid; gap: 10px; padding: 2px 0 14px; } .ed-fold > div > .note, .ed-fold > div > .al-lab { margin: 0; } .ed-fold .btn { justify-self: start; }
+.ed-cap { margin-top: 14px; }
+.ed-res { padding: 12px; border-radius: var(--r-sm); background: var(--surface-2); } .ed-res .kpi { padding: 0; border: 0; background: none; } .ed-res .kpis { margin: 8px 0 6px; } .ed-res .note { margin: 0; }
+.ed-res-h { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.strat-form .strat-actions { margin-top: 0; } .strat-form .strat-actions .btn, .al-form .row .btn { min-height: 44px; }
+.my-empty { display: grid; gap: 10px; justify-items: start; } .my-empty p { margin: 0; } .my-empty .btn { min-height: 44px; }
+.my-strat { border-top: 1px solid var(--line-2); } .my-strat:first-child { border-top: 0; } .my-list { margin-bottom: 10px; border-bottom: 1px solid var(--line-2); }
+.my-strat > summary { display: grid; grid-template-columns: 14px minmax(0, 1fr) auto; align-items: center; gap: 4px 8px; min-height: 60px; padding: 8px 0; cursor: pointer; }
+.my-strat > summary::before { content: "▸"; color: var(--muted); } .my-strat[open] > summary::before { content: "▾"; }
+.my-t, .my-n { display: grid; gap: 2px; } .my-n { justify-items: end; } .my-t b { font-size: 16px; overflow-wrap: anywhere; } .my-t small, .my-n small { color: var(--muted); font-size: 13px; }
+.my-n b { font: 700 22px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.my-body { padding: 0 0 14px 22px; } .my-body > .chip { display: inline-block; margin-bottom: 8px; }
+.al-tpl { margin-bottom: 12px; } .al-tpl-z { grid-column: 1 / -1; display: flex; gap: 8px; } .al-tpl-z .btn { min-height: 44px; }
+@media (min-width: 900px) { .strat-form, .al-form { max-width: 760px; } }
+@media (max-width: 420px) { .my-body { padding-left: 0; } }
+.ed-fold > summary::-webkit-details-marker, .my-strat > summary::-webkit-details-marker { display: none; }
+@media (max-width: 420px) { .strat-form .ed-chips .chip { padding: 0 9px; } }
+/* sotto i 16 px l'iPhone ingrandisce la pagina quando si tocca un campo */
+@media (max-width: 600px) { .al-form .input { font-size: 16px; min-height: 44px; } }

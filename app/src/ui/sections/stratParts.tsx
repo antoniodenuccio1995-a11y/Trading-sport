@@ -1,4 +1,5 @@
 // Pezzi comuni alle strategie pronte (pagina Strategie) e a quelle tue (Impostazioni).
+import type { ComponentChildren } from "preact";
 import { useState } from "preact/hooks";
 import { roiAt, MIN_N, type Filters, type StratResult } from "../../stats/strategies";
 import { pp } from "../../stats/insights";
@@ -12,6 +13,12 @@ export const pct = (v: number) => `${Math.round(v * 100)}%`;
 export const nMatch = (n: number) => `${n.toLocaleString("it-IT")} ${n === 1 ? "partita" : "partite"}`;
 
 export const DEFAULT: Filters = { league: "all", fav: "all", minute: 65, onlyNil: false, commission: 5 };
+
+/** Un gruppo di campi facoltativi: chiuso dice cosa c'è scelto, aperto se qualcosa è già scelto. */
+export function Fold({ title, set, none, children }: { title: string; set: string; none: string; children: ComponentChildren }) {
+  const [start] = useState(() => !!set);
+  return <details class="ed-fold" open={start}><summary><b>{title}</b><span>{set || none}</span></summary><div>{children}</div></details>;
+}
 
 export function TrustChip({ r }: { r: StratResult }) {
   if (r.trust === "few") return <span class="chip strat-few">Pochi dati</span>;

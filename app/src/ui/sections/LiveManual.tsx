@@ -13,8 +13,8 @@ const STATS: [keyof LiveStats, string][] = [["sh", "Tiri"], ["sot", "In porta"],
 export function ManualStart({ m, espn }: { m: Match; espn: LiveRow | null }) {
   const go = () => saveManual(m.id, startManual(espn, m.ko));
   return espn && espn.st !== "pre"
-    ? <p class="lv-man-go"><button class="btn" onClick={go}>Correggi a mano</button> <span class="muted">se ESPN è in ritardo o sbaglia: parti dai suoi dati e cambi tu.</span></p>
-    : <p class="lv-man-go"><button class="btn" onClick={go}>Segui a mano</button> <span class="muted">scrivi tu minuto, gol, espulsioni e statistiche mentre la guardi: le stime qui sotto si aggiornano.</span></p>;
+    ? <p class="lv-man-go"><button class="btn" onClick={go}>Correggi a mano</button> <span class="muted">se ESPN è in ritardo o sbaglia.</span></p>
+    : <p class="lv-man-go"><button class="btn" onClick={go}>Segui a mano</button> <span class="muted">scrivi tu minuto, gol e tiri: le stime si aggiornano.</span></p>;
 }
 
 function Step({ label, v, on }: { label: string; v: number; on: (d: 1 | -1) => void }) {

@@ -1,10 +1,12 @@
 // Impostazioni, in quattro schede: le tue strategie, "Cosa vedere" (vista semplice, sezioni e colonne), le altre preferenze e l'account.
-import { useState } from "preact/hooks";
+import { useEffect, useState } from "preact/hooks";
+import { syncRules } from "../../data/alerts";
 import { fulvioCmd, getPrefs, setFulvioOn } from "../../assistant/prefs";
 import { NAME } from "../../assistant/name";
 import { hiddenIn, isHidden, LAYOUT_PAGES, mineIn, SECTIONS, setFull, setHidden, showAll, useLayout, type SectionDef } from "../../data/layout";
-import { Card, DecimalInput, Tabs, useComm } from "../components/common";
+import { Card, DecimalInput, SubTabs, Tabs, useComm } from "../components/common";
 import { EyeOff } from "../components/layout";
+import { useSession } from "../components/session";
 import { MyStudyStrategies } from "../sections/MyStudyStrategies";
 import { href, useRoute } from "../router";
 import { GLOBE_STYLES, getGlobeStyle, setGlobeStyle } from "../sections/globePalettes";
@@ -13,6 +15,20 @@ import { MyPreRules } from "../sections/MyPreRules";
 import { Account } from "../sections/Account";
 
 const TABS: [string, string][] = [["strategie", "Le tue strategie"], ["vedere", "Cosa vedere"], ["altro", "Altre"], ["account", "Account"]];
+
+const KINDS: [string, string][] = [["passato", "Sul passato"], ["prima", "Prima del via"], ["diretta", "Avvisi in diretta"]];
+/** Le tue strategie, un tipo per volta (1.41). ?nuova= (dalla pagina Strategie) porta agli avvisi in diretta. */
+function Strategies({ q }: { q: URLSearchParams }) {
+  const session = useSession();
+  useEffect(() => { if (session) syncRules(); }, [session?.user.id]);
+  const k = q.get("nuova") ? "diretta" : KINDS.find(([x]) => x === q.get("tipo"))?.[0] ?? "passato";
+  return (
+    <>
+      <SubTabs label="Tipo di strategia" tabs={KINDS} active={k} link={(x) => href(["impostazioni"], { tab: "strategie", tipo: x })} />
+      {k === "passato" ? <MyStudyStrategies /> : k === "prima" ? <MyPreRules /> : <MyStrategies />}
+    </>
+  );
+}
 
 export function SettingsPage() {
   const { full, hidden } = useLayout();
@@ -27,7 +43,7 @@ export function SettingsPage() {
     <>
       <div class="page-head"><h1>Impostazioni</h1></div>
       <Tabs tabs={TABS} active={tab} link={(k) => href(["impostazioni"], { tab: k })} fit />
-      {tab === "strategie" && <><MyStudyStrategies /><MyPreRules /><MyStrategies /></>}
+      {tab === "strategie" && <Strategies q={route.q} />}
       {tab === "account" && <Account />}
       {tab === "vedere" && <Card title="Cosa vedere" tour="vis" right={full && total ? <button type="button" class="btn" onClick={() => showAll()}>Mostra tutto ({total})</button> : undefined}>
         <button type="button" role="switch" aria-checked={full} class={`vis-row vis-full${full ? "" : " off"}`} onClick={() => setFull(!full)}>
