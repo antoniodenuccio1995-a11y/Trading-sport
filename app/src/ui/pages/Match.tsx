@@ -134,7 +134,7 @@ function Markets({ m, fc, g }: { m: M; fc: Forecast | null; g: PreGoals | null }
             <dt>Media Over / Under 2,5</dt><dd>{fmtOdd(m.oo)} · {fmtOdd(m.ou)}</dd>
             <dt>Chiusura 1 · X · 2</dt><dd>{fmtOdd(m.ch)} · {fmtOdd(m.cd)} · {fmtOdd(m.ca)}</dd>
             <dt>Chiusura Over / Under 2,5</dt><dd>{fmtOdd(m.co)} · {fmtOdd(m.cu)}</dd>
-            <dt>Betfair Exchange (chiusura) 1 · X · 2</dt><dd>{fmtOdd(m.bh)} · {fmtOdd(m.bd)} · {fmtOdd(m.ba)}</dd>
+            <dt>Betfair Exchange{played(m) ? " (chiusura)" : ""} 1 · X · 2</dt><dd>{fmtOdd(m.bh)} · {fmtOdd(m.bd)} · {fmtOdd(m.ba)}</dd>
             {imp && <><dt>Probabilità implicite (senza margine)</dt><dd>{fmtPct(imp.home * 100)} · {fmtPct(imp.draw * 100)} · {fmtPct(imp.away * 100)}</dd>
               <dt>Margine del bookmaker</dt><dd>{(imp.margin * 100).toFixed(1).replace(".", ",")}%</dd></>}
           </dl>

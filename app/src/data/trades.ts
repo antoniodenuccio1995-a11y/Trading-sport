@@ -3,6 +3,7 @@ import { getStore, leagueName, teamName } from "./store";
 import { getSession, loadPersonal, supa, tradePL, type Trade } from "./personal";
 import { planClosed } from "./plan";
 import { played, type Match } from "./types";
+import { marketProbs } from "../stats/market";
 
 export type { Trade };
 
@@ -61,13 +62,45 @@ export function suggestedResult(t: Trade): "won" | "lost" | null {
   return (t.side === "lay" ? !w : w) ? "won" : "lost";
 }
 
-/** Quota di chiusura dall'archivio (Betfair Exchange se c'è, altrimenti media bookmaker). */
+/** Aperto a partita iniziata: la quota dipende da minuto e punteggio, quella di prima del via non è un confronto. */
+export const isLiveTrade = (t: Trade) => (t.em !== undefined && t.em !== null) || strategyOf(t) === "In diretta";
+
+type Odd = number | null;
+/** Quote di chiusura di tutto il mercato (servono tutte per togliere il margine): prima Betfair, poi la media dei bookmaker. */
+function closingSets(key: string, m: Match): { i: number; sets: Odd[][] } {
+  const x = ["1", "X", "2"].indexOf(key), ou = ["o25", "u25"].indexOf(key);
+  return x >= 0 ? { i: x, sets: [[m.bh, m.bd, m.ba], [m.ch, m.cd, m.ca]] } : { i: ou, sets: ou >= 0 ? [[m.co, m.cu]] : [] };
+}
+/** Quota senza margine (metodo proporzionale); null se manca una quota del mercato o i numeri non tornano. */
+function fairOdd(set: Odd[], i: number): Odd {
+  const p = marketProbs(set.map((b) => ({ b })));
+  return p.margin !== null && p.margin > -0.05 && p.margin < 0.15 ? Math.round(1000 / p.probs[i]!) / 1000 : null;
+}
+function closingMatch(t: Trade): Match | null {
+  const m = t.mid && t.mkey && !isLiveTrade(t) ? getStore().byId.get(t.mid) : undefined;
+  return m && played(m) ? m : null; // prima della fine la quota Betfair scaricata non è ancora la chiusura
+}
+
+/** Quota di chiusura dall'archivio senza margine (Betfair Exchange se c'è, altrimenti media bookmaker). */
 export function archiveClosing(t: Trade): number | null {
-  if (!t.mid || !t.mkey) return null;
-  const m = getStore().byId.get(t.mid);
+  const m = closingMatch(t);
   if (!m) return null;
-  const pick: Record<string, (number | null)[]> = { "1": [m.bh, m.ch], X: [m.bd, m.cd], "2": [m.ba, m.ca], o25: [m.co], u25: [m.cu] };
-  return (pick[t.mkey] ?? []).find((x) => x) ?? null;
+  const { i, sets } = closingSets(t.mkey!, m);
+  return sets.map((s) => fairOdd(s, i)).find((x) => x !== null) ?? null;
+}
+
+/**
+ * Quota di chiusura che vale per il CLV. Fino alla 1.42 si salvava quella dell'archivio con il margine del bookmaker dentro:
+ * si riconosce perché è identica, e qui si corregge. Una quota scritta a mano resta com'è. In diretta: nessuna.
+ */
+export function closingOf(t: Trade): number | null {
+  if (isLiveTrade(t)) return null;
+  const m = t.cl ? closingMatch(t) : null;
+  if (m) {
+    const { i, sets } = closingSets(t.mkey!, m);
+    if (sets.map((s) => s[i]).find((x) => x) === Number(t.cl)) return archiveClosing(t);
+  }
+  return t.cl ?? null;
 }
 
 /** Collega i trade importati dalla v0.3 (solo testo) a partita e mercato. */
@@ -106,9 +139,9 @@ export function enrich(t: Trade): Trade {
 }
 
 export const risk = (t: Trade) => (t.side === "lay" ? Number(t.s) * (Number(t.q) - 1) : Number(t.s));
-/** CLV: quanto la quota presa è migliore di quella di chiusura (positivo = buono). */
+/** CLV: quanto la quota presa è migliore di quella di chiusura (positivo = buono). Solo per i trade di prima del via. */
 export function clv(t: Trade): number | null {
-  const cl = Number(t.cl), q = Number(t.q);
+  const cl = Number(closingOf(t)), q = Number(t.q);
   if (!(cl > 1) || !(q > 1)) return null;
   return t.side === "lay" ? cl / q - 1 : q / cl - 1;
 }
@@ -275,7 +308,7 @@ export function tradesCsv(list: Trade[]): string {
     const s = String(x ?? ""), formula = /^\s*[=+\-@]/.test(s) && !/^-?\d+([.,]\d+)?$/.test(s);
     return `"${(formula ? "'" + s : s).replace(/"/g, '""')}"`;
   };
-  const rows = list.map((t) => [t.d, t.lg, t.m, t.mk, t.side, dec(t.q), dec(t.s), dec(t.comm), RES_LABEL[t.res] ?? t.res, dec(tradePL(t)?.toFixed(2)), dec(t.cl), clv(t) === null ? "" : dec((clv(t)! * 100).toFixed(1)), t.sim ? "sì" : "", t.st ?? "", t.n ?? "",
+  const rows = list.map((t) => [t.d, t.lg, t.m, t.mk, t.side, dec(t.q), dec(t.s), dec(t.comm), RES_LABEL[t.res] ?? t.res, dec(tradePL(t)?.toFixed(2)), dec(closingOf(t)), clv(t) === null ? "" : dec((clv(t)! * 100).toFixed(1)), t.sim ? "sì" : "", t.st ?? "", t.n ?? "",
     dec(t.plan?.t), dec(t.plan?.s), dec(t.plan?.m), planClosed(t) ? (t.kept === 1 ? "sì" : t.kept === 0 ? "no" : "") : ""]);
   return [head, ...rows].map((r) => r.map(q).join(";")).join("\r\n");
 }

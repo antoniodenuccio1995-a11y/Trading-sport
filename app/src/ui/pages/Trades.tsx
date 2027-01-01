@@ -4,7 +4,7 @@ import { dateShort, dayToIso, todayDay } from "../../data/dates";
 import { tradePL } from "../../data/personal";
 import { getStore, leagueName, teamName } from "../../data/store";
 import {
-  DEFAULT_SETTINGS, MARKET_GROUPS, NO_FILTER, NO_STRATEGY, PERIODS, activeFilters, archiveClosing, clv, deleteTrade, enrich, filterTrades, loadTrades,
+  DEFAULT_SETTINGS, MARKET_GROUPS, NO_FILTER, NO_STRATEGY, PERIODS, activeFilters, archiveClosing, closingOf, clv, deleteTrade, enrich, filterTrades, isLiveTrade, loadTrades,
   RES_LABEL, currentBalance, fullOutcomes, marketLabel, marketOf, maxDrawdown, risk, saveGoals, saveSettings, saveTrade, strategyOf, suggestedResult, summarize, tradesCsv,
   TradeConflict, type Goals, type Trade, type TradeFilter, type TradeSettings, netError,
 } from "../../data/trades";
@@ -173,7 +173,7 @@ function Register({ trend }: { trend: boolean }) {
         <div class="tile"><b class={sum.pl >= 0 ? "pos" : "neg"}>{eur(sum.pl)}</b><span>profitto netto{nf ? " (con i filtri)" : ""}{f.tipo === "sim" ? " · simulati" : ""}</span></div>
         <div class="tile"><b>{sum.risk ? pc(sum.pl / sum.risk) : "—"}</b><span>rendimento sul rischio</span></div>
         <div class="tile"><b>{sum.closed ? `${Math.round((sum.won / sum.closed) * 100)}%` : "—"}</b><span>trade vinti ({sum.won} su {sum.closed})</span></div>
-        <div class="tile"><b class={sum.clvAvg === null ? "" : sum.clvAvg >= 0 ? "pos" : "neg"}>{sum.clvAvg === null ? "—" : `${sum.clvAvg >= 0 ? "+" : ""}${pc(sum.clvAvg)}`}</b><span>CLV medio ({sum.clvN} trade)</span></div>
+        <div class="tile"><b class={sum.clvAvg === null ? "" : sum.clvAvg >= 0 ? "pos" : "neg"}>{sum.clvAvg === null ? "—" : `${sum.clvAvg >= 0 ? "+" : ""}${pc(sum.clvAvg)}`}</b><span>CLV medio ({sum.clvN} trade di prima del via)</span></div>
         <div class="tile"><b class={dd > 0 ? "neg" : ""}>{dd > 0 ? eur(-dd) : "—"}</b><span>calo massimo dal punto più alto</span></div>
       </div>
       {f.tipo === "" && sim.n > 0 && <p class="muted" style="margin-top:-6px">Simulati (esclusi dai totali): {sim.n} trade, {eur(sim.pl)}.</p>}
@@ -263,7 +263,7 @@ function Register({ trend }: { trend: boolean }) {
                   <div class="m-only m-meta">{marketLabel(t.mkey, t.mk)} · <span class={`pill ${t.side === "lay" ? "lay" : "back"}`}>{t.side}</span> {fmtOdd(t.q)} · {Number(t.s).toFixed(2).replace(".", ",")} €{c !== null ? ` · CLV ${c >= 0 ? "+" : ""}${pc(c)}` : ""}</div></td>
                 <td class="l d-only">{marketLabel(t.mkey, t.mk)}</td>
                 <td class="l d-only"><span class={`pill ${t.side === "lay" ? "lay" : "back"}`}>{t.side}</span></td>
-                <td class="d-only">{fmtOdd(t.q)}</td><td class="d-only">{Number(t.s).toFixed(2).replace(".", ",")}</td><td class="d-only">{fmtOdd(t.cl ?? null)}</td>
+                <td class="d-only">{fmtOdd(t.q)}</td><td class="d-only">{Number(t.s).toFixed(2).replace(".", ",")}</td><td class="d-only">{fmtOdd(closingOf(t))}</td>
                 <td class={`d-only ${c === null ? "" : c >= 0 ? "pos" : "neg"}`}>{c === null ? "—" : `${c >= 0 ? "+" : ""}${pc(c)}`}</td>
                 <td class="l c-res">
                   <select class="input slim" value={t.res} aria-label="Esito" onChange={(e) => {
@@ -304,7 +304,7 @@ export function TradeForm({ value, onSave, onCancel, isNew, strategies = [], pri
   value: Trade; onSave: (t: Trade) => void | Promise<void>; onCancel: () => void; isNew?: boolean; strategies?: string[];
   prices?: { back?: number | null; lay?: number | null }; quick?: boolean;
 }) {
-  const [t, setT] = useState<Trade>(value);
+  const [t, setT] = useState<Trade>(() => (isLiveTrade(value) ? value : { ...value, cl: closingOf(value) }));
   const [search, setSearch] = useState("");
   const [busy, setBusy] = useState(false), [err, setErr] = useState("");
   // un trade nuovo, vero e aperto, dopo una perdita: prima si risponde a una domanda
@@ -355,7 +355,7 @@ export function TradeForm({ value, onSave, onCancel, isNew, strategies = [], pri
         <label>Esito<select class="input" value={t.res} onChange={(e) => upd({ res: (e.target as HTMLSelectElement).value })}>{Object.entries(RES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
         {t.res === "exit" && <Partial t={t} onChange={(v) => upd({ exitpl: v })} />}
         {t.res !== "open" && (hasPlan(value) || hasPlan(t)) && <PlanFields t={t} upd={upd} />}
-        <label>Quota di chiusura<DecimalInput class="input" placeholder="per il CLV" value={t.cl} onValue={(n) => upd({ cl: n || null })} /></label>
+        {!isLiveTrade(t) && <label>Quota di chiusura<DecimalInput class="input" placeholder="per il CLV" value={t.cl} onValue={(n) => upd({ cl: n || null })} /></label>}
         <label>Strategia<input class="input" list="ta-strategies" placeholder="es. Over 1° tempo" value={t.st ?? ""} onInput={(e) => upd({ st: (e.target as HTMLInputElement).value })} />
           <datalist id="ta-strategies">{strategies.map((x) => <option key={x} value={x} />)}</datalist></label>
         <label>Note<input class="input" value={t.n ?? ""} onInput={(e) => upd({ n: (e.target as HTMLInputElement).value })} /></label>
