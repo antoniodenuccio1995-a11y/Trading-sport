@@ -1,6 +1,6 @@
 # Passaggio di consegne · Trading Analytics
 
-Aggiornato al 1° gennaio 2027, versione **1.41**. Da leggere all'inizio di una nuova sessione, insieme a [`CLAUDE.md`](../CLAUDE.md).
+Aggiornato al 1° gennaio 2027, versione **1.41.1**. Da leggere all'inizio di una nuova sessione, insieme a [`CLAUDE.md`](../CLAUDE.md).
 
 ## Come ripartire (messaggio da incollare in una nuova sessione)
 
@@ -68,6 +68,7 @@ Aggiornato al 1° gennaio 2027, versione **1.41**. Da leggere all'inizio di una 
 
 ## Decisioni già prese dal proprietario
 - **Verde = percentuale buona** (29 dicembre 2026): vuole vedere a colpo d'occhio, su tutte le statistiche, se un numero è alto o basso; e per ogni strategia (esempio: lay the draw) le statistiche che c'entrano, divise in pro e contro. La prima parte è nella 1.38, la seconda nella 1.39 ("Pro e contro", scheda Strategie della partita, con una riga nella Sintesi). Il 1° tempo era solo un esempio: vale per tutte le statistiche. Un verde va acceso solo se la prova sull'archivio lo giustifica.
+- **Back azzurro, lay rosa** in tutta l'app (1° gennaio 2027, approvato): sono i colori degli exchange. Verde e rosso solo per buono e cattivo, vinto e perso.
 - **Vista semplice** (29 dicembre 2026): ha chiesto un'app con meno passaggi e meno numeri nella prima schermata, senza perdere statistiche. Verde solo su percentuali alte: mai su una quota "migliore della stima". Il parere automatico di Rigio all'apertura delle schede resta, perché l'ha chiesto lui.
 - **Stadio 3D** (dicembre 2026): approvato al posto dell'onda, che non gli diceva nulla. Sta **solo** nella scheda Stadio (minuto per minuto): quote, schedina e registro restano semplici. Non è ancora stato provato su un telefono vero: chiedere com'è andata.
 - **Come parla l'app** (dicembre 2026): sportivo o professionale, pochi commenti, prima il numero ("La probabilità dell'Over 2,5 è del 58%"), niente frasi come "entra tutta", linguaggio anche per i più giovani. Regole e parole in [`docs/TONO.md`](TONO.md): ogni testo nuovo le segue.

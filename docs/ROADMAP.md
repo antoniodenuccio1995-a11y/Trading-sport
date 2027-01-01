@@ -1,6 +1,6 @@
 # Roadmap · Trading Analytics
 
-Aggiornata al 1° gennaio 2027 (versione 1.41). Ordine = priorità proposta; si cambia in qualsiasi momento.
+Aggiornata al 1° gennaio 2027 (versione 1.41.1). Ordine = priorità proposta; si cambia in qualsiasi momento.
 
 ## Fatto
 
@@ -56,6 +56,7 @@ Aggiornata al 1° gennaio 2027 (versione 1.41). Ordine = priorità proposta; si 
 | 1.39 | "Pro e contro" nella pagina partita (scheda "Strategie", ex "Partite simili", con una riga nella Sintesi): scegli la strategia (lay the draw, Over, Under, Goal, gol nel 1° tempo, favorita in casa, pareggio, tre in diretta) e vedi solo le statistiche che c'entrano, divise in pro, contro, nella media e contano poco, con quante volte è riuscita con un dato così; quota in pari, quota di oggi e "Quando entrare" minuto per minuto sullo 0-0 |
 | 1.40 | Vista semplice: pochi numeri nella prima schermata e "Vedi tutti i numeri"; partita da 7 a 5 schede; Sintesi con tre numeri, quota per andare in pari e campo per la quota dell'exchange; Registro e Area personale riuniti in "Trade" (Operazioni e Andamento); menu a 5 voci, Avvisi dentro Strategie, Account in Impostazioni; campionati richiudibili nella pagina Partite |
 | 1.41 | In diretta: mercati divisi come sull'exchange (esito, gol, GG / NG, 1° tempo, 2° tempo) e per quello scelto come è cambiata la stima dal via, pro e contro con il punteggio di adesso, cosa succede da qui in poi, quota in pari e trade da aprire con un modulo breve; "Le tue strategie" un tipo per volta, creazione con i tasti e risultato sul passato mentre si sceglie |
+| 1.41.1 | Registro: etichette back e lay azzurre e rosa, come in diretta e sugli exchange |
 
 ## Prossimi passi
 

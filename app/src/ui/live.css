@@ -10,8 +10,8 @@
 .lm-p { display: grid; gap: 1px; justify-items: center; font-variant-numeric: tabular-nums; }
 .lm-p b { font: 700 20px/1 var(--font-display); } .lm-p small { color: var(--muted); font-size: 12px; white-space: nowrap; }
 .lm-q { width: 100%; min-height: 44px; padding: 0 4px; border: 1px solid transparent; border-radius: var(--r-sm); color: var(--text); font: 700 18px/1 var(--font-display); font-variant-numeric: tabular-nums; cursor: pointer; }
-.lm-q.back, .lm-tag.back { background: color-mix(in srgb, #3f9bff 30%, var(--surface-solid)); }
-.lm-q.lay, .lm-tag.lay { background: color-mix(in srgb, #ff6f9c 28%, var(--surface-solid)); }
+.lm-q.back, .lm-tag.back { background: var(--back-bg); }
+.lm-q.lay, .lm-tag.lay { background: var(--lay-bg); }
 .lm-q:hover { border-color: var(--text); }
 .lm-q[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); }
 .lm-anchor { min-width: 0; scroll-margin-top: 72px; }

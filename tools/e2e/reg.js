@@ -94,7 +94,25 @@ const db = new Map(JSON.parse(fs.readFileSync('e2e/trades-big.json', 'utf8')).ma
   t.dayLink = dayHref;
   t.dayChips = await page.locator('#trade-list .fchips .chip.on').allInnerTexts();
   t.overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  // 1.41.1 · back azzurro e lay rosa in ogni tema, leggibili (contrasto almeno 4,5) e mai con il verde e il rosso di vinto e perso
+  await page.goto(page.url().split('#')[0] + '#/registro'); await page.waitForSelector('.pill.back', { state: 'attached' }); // nell'elenco: una copia per il telefono, una per il computer
+  t.lati = await page.evaluate(() => {
+    const cv = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    const rgb = (c) => { cv.clearRect(0, 0, 1, 1); cv.fillStyle = c; cv.fillRect(0, 0, 1, 1); return [...cv.getImageData(0, 0, 1, 1).data].slice(0, 3); };
+    const lum = (c) => { const [r, g, b] = c.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+    const root = document.documentElement, was = root.dataset.theme, box = document.querySelector('.pill.back').parentElement, out = {};
+    for (const th of ['telecronaca', 'diurna', 'notturna', 'azzurri', 'classica']) {
+      root.dataset.theme = th;
+      const one = (k) => { const e = document.createElement('span'); e.className = `pill ${k}`; box.append(e); const s = getComputedStyle(e), r = { bg: rgb(s.backgroundColor), fg: rgb(s.color) }; e.remove(); return r; };
+      const b = one('back'), l = one('lay'), up = one('up'), down = one('down');
+      out[th] = { back: +ratio(b.bg, b.fg).toFixed(1), lay: +ratio(l.bg, l.fg).toFixed(1), blu: b.bg[2] > b.bg[0] && b.bg[2] > b.bg[1], rosa: l.bg[0] > l.bg[1] && l.bg[2] > l.bg[1], soli: `${b.fg}` !== `${up.fg}` && `${l.fg}` !== `${down.fg}` };
+    }
+    root.dataset.theme = was ?? 'telecronaca';
+    return out;
+  });
   const fails = [];
+  for (const [th, x] of Object.entries(t.lati)) if (x.back < 4.5 || x.lay < 4.5 || !x.blu || !x.rosa || !x.soli) fails.push(`back e lay, tema ${th}`);
   if (t.pickOn !== 1 || !t.chipsAfterPick.some((x) => x.includes('Strategia'))) fails.push('dalla tabella ai trade');
   if (!t.dayChips.length || t.overflow > 0 || !t.daysRows || !t.bars) fails.push('giorno per giorno');
   console.log(JSON.stringify({ t, fails, errors }, null, 1));

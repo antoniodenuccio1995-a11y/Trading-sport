@@ -20,7 +20,7 @@ function MoveTable({ moves, from, to }: { moves: Move[]; from: string; to: strin
           <td class="l">{MOVE_LABEL[x.sel]}</td><td>{fmtOdd(x.early)}</td><td>{fmtOdd(x.close)}</td>
           <td class={x.dOdd < -0.005 ? "mv-down" : x.dOdd > 0.005 ? "mv-up" : "muted"}>{x.dOdd < -0.005 ? "▼" : x.dOdd > 0.005 ? "▲" : "="} {Math.abs(x.dOdd * 100).toFixed(0)}%</td>
           <td>{pts(x.dP)}</td>
-          {strong && <td class="l hide-m">{x.strong ? <span class="pill back">{x.dP > 0 ? "il mercato ci crede di più" : "il mercato ci crede di meno"}</span> : null}</td>}
+          {strong && <td class="l hide-m">{x.strong ? <span class="pill up">{x.dP > 0 ? "il mercato ci crede di più" : "il mercato ci crede di meno"}</span> : null}</td>}
         </tr>
       ))}</tbody>
     </table></div>

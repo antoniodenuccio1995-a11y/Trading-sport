@@ -459,6 +459,8 @@ Revisione completa (calcoli, modello, registro, dati, sicurezza, privacy, grafic
 - **Le tue strategie** (Impostazioni, `ui/editor.css`): un tipo per volta (Sul passato, Prima del via, Avvisi in diretta; `?tipo=`), elenco a righe, modelli solo quando servono. La strategia nuova si crea con i tasti (quando entri, cosa giochi, quali partite), con la frase riassuntiva in alto e il risultato sul passato che si aggiorna mentre si sceglie, diviso in prima e seconda metà delle partite. Nei moduli i campi facoltativi sono chiusi (`Fold` in `stratParts.tsx`) e dicono cosa c'è scelto. Dati salvati e collegamenti di prima (`strat.mine`, regole degli avvisi, `?nuova=`) restano validi.
 - Verifica: `tests/v141.test.ts`, `tools/e2e/diretta.js` (gol al 1', Under 1,5 del 1° tempo, trade aperto da lì), `strategie.js`, `avvisi.js`, `prima.js`.
 
+**1.41.1** · Nel registro le etichette back e lay sono azzurre e rosa come in diretta e sugli exchange (`--back-bg`, `--lay-bg` in `styles.css`, usati anche da `live.css`): verde e rosso restano per buono e cattivo. Le altre due etichette che usavano quei colori (Mercati e Movimenti) non cambiano aspetto (`.pill.up`, `.pill.down`). Verifica: `tools/e2e/reg.js` (colore e contrasto nei cinque temi).
+
 ## Cosa manca (prossime fasi)
 
 - Scanner dei mercati, strategie e backtest, validazione cronologica.
