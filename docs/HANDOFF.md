@@ -2,6 +2,8 @@
 
 Aggiornato al 1° gennaio 2027, versione **1.42**. Da leggere all'inizio di una nuova sessione, insieme a [`CLAUDE.md`](../CLAUDE.md).
 
+> **Da finire (1° gennaio 2027): accendere il momentum.** L'app 1.42 è pubblicata, ma la migrazione `supabase/migrations/20270101120000_ta_live_series.sql` non è ancora applicata al database: in quella sessione gli strumenti Supabase non erano disponibili. Passi: (1) `apply_migration` con il contenuto del file, nome `ta_live_series`; (2) `select match_id, count(*) from public.ta_live_log group by 1 order by 2 desc limit 5;` e poi `select public.ta_live_series(<match_id>);` per vedere righe vere; (3) controllare che `anon` possa chiamare la funzione ma non leggere la tabella; (4) togliere questo avviso. L'app non va ripubblicata: il grafico compare da solo alla prima partita in diretta.
+
 ## Come ripartire (messaggio da incollare in una nuova sessione)
 
 > Riprendiamo il progetto Trading Analytics (repository Trading-sport). Leggi `CLAUDE.md` e `docs/HANDOFF.md`, allinea il ramo con `main`, lancia i test e le verifiche nel browser (`bash tools/e2e/run-all.sh` su una cartella temporanea) e dimmi in breve a che punto siamo e cosa mi consigli di fare per primo. Rispondimi in italiano semplice.
