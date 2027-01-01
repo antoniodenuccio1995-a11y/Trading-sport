@@ -43,3 +43,13 @@
 @media (max-width: 370px) { .lm-r { grid-template-columns: minmax(0, 1fr) 54px 68px 68px; } .lm-groups .seg button { font-size: 13px; } .lm-strip li > b { font-size: 17px; } }
 .lv-sig + .lv-st, .tw:has(> .lv-st) { margin-top: 14px; } .lv-st td, .lv-st th { padding-block: 4px; }
 @media (max-width: 400px) { .lm-panel .kpi { padding-inline: 8px 4px; } .lm-panel .kpi b { font-size: 20px; } .lm-panel .kpi small { font-size: 14px; } }
+/* Momentum (1.42): casa sopra, ospiti sotto, colori delle due squadre come nella linea dei gol */
+.mom { margin: 14px 0; } .mom h4 { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 2px; font-size: 15px; } .mom h4 small { display: flex; gap: 12px; color: var(--muted); font-weight: 500; font-size: 13px; } .mom svg { display: block; width: 100%; height: auto; }
+.mom-h, .mom-k.h { fill: var(--c1); background: var(--c1); } .mom-a, .mom-k.a { fill: var(--c2); background: var(--c2); }
+.mom-hit { fill: transparent; } .mom-hit:hover { fill: color-mix(in srgb, var(--text) 8%, transparent); }
+.mom-0, .mom-h, .mom-a { pointer-events: none; } .mom-0 { stroke: var(--muted); } .mom-ht { stroke: var(--line-2); }
+.mom-goal { fill: var(--text); } .mom-red { fill: var(--neg); }
+.mom-x { display: flex; justify-content: space-between; color: var(--muted); font-size: 13px; }
+.mom-now { display: flex; flex-wrap: wrap; gap: 2px 16px; margin: 6px 0 2px; font-size: 15px; } .mom-now .muted { flex-basis: 100%; }
+.mom-k { display: inline-block; width: 9px; height: 9px; margin-right: 6px; border-radius: 2px; } .mom-k.ev-g { border-radius: 50%; background: var(--text); } .mom-k.ev-r { width: 7px; background: var(--neg); }
+.lv-oldq { min-height: 44px; margin: 0 0 8px; } .lm-odd small { font-weight: 500; font-size: 13px; }

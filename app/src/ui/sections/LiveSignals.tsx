@@ -10,6 +10,7 @@ import { liveAt } from "../../stats/liveMarkets";
 import { useSituation } from "./LiveArchive";
 import { LiveMarket } from "./LiveMarket";
 import { LiveTrades, openOn } from "./LiveTrades";
+import { Momentum } from "./Momentum";
 import { Card } from "../components/common";
 import { useMyTrades } from "../components/useMyTrades";
 
@@ -54,6 +55,7 @@ export function LiveSignals({ m, g, live, at, manual, children }: { m: Match; g:
       {manual && children}
       {reds && <p class="lv-warn">Espulsione: {reds}. Le stime non ne tengono conto: per la squadra in dieci sono troppo alte.</p>}
       {!done && <LiveTrades m={m} g={g} st={now} minute={minute} live={live} />}
+      {!manual && <Momentum id={m.id} live={live} H={H} A={A} />}
       {live.ev.length > 0 && <ul class="lv-ev">{live.ev.map((e, i) => (
         <li key={i}><span class={`lv-ek ${e.k}`}>{e.k === "g" ? "Gol" : "Rosso"}</span> {e.min} {e.side === "h" ? H : e.side === "a" ? A : ""}{e.by ? ` · ${e.by}` : ""}{e.og ? " (autogol)" : e.pen ? " (rigore)" : ""}</li>
       ))}</ul>}

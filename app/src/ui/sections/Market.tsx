@@ -5,7 +5,7 @@ import { readQuotes, syncSeen } from "../components/useCurrentOdds";
 import { similar } from "../../stats/similar";
 import { MIN_N } from "../../stats/strategies";
 import { mergeSnaps, remoteQuotes, saveQuotes, storeLocalQuotes, type MatchQuotes, type QuoteSnap } from "../../data/personal";
-import type { Match } from "../../data/types";
+import { played, type Match } from "../../data/types";
 import { agreement, evBack, evLay, marketProbs, maxLay, minBack, verdict, type Quote } from "../../stats/market";
 import { GAP_NOTE } from "../../stats/insights";
 import type { Forecast } from "../../stats/poisson";
@@ -18,6 +18,7 @@ import { DEFAULT_SETTINGS, currentBalance, marketLabel, type Trade } from "../..
 import { dayToIso } from "../../data/dates";
 import { leagueName, teamName } from "../../data/store";
 import { TradeForm, newTrade } from "../pages/Trades";
+import { href } from "../router";
 
 type Ex = "exchange" | "book";
 /** Le istantanee di prima della 1.38 dicono ancora quale exchange era. */
@@ -106,17 +107,18 @@ export function MarketCompare({ m, fc }: { m: Match; fc: Forecast }) {
   const st = useStore();
   // quote di oggi: la più recente tra la tua e quella scaricata (1, X, 2, Over/Under 2,5)
   const at = st.generatedAt ? Date.parse(st.generatedAt) : Date.now();
-  const cur = useMemo(() => currentOdds(m, data, syncSeen(m, at)), [m, data, at]);
+  const cur = useMemo(() => currentOdds(m, data, syncSeen(m, at), true), [m, data, at]);
+  const started = !played(m) && m.ko !== null && Date.now() > m.ko * 60000;
   // partite simili (stesso campionato, favorita e fascia di quota con le quote di oggi): quante volte esce ogni esito
   const simP = useMemo(() => {
     // poche partite nel campionato: si allarga a tutti i campionati
-    const mx = withCurrentOdds(m, cur);
+    const mx = withCurrentOdds(m, currentOdds(m, data, syncSeen(m, at)));
     let r = similar(mx, st.matches, m.lg, 5);
     if (r && r.n < 30) r = similar(mx, st.matches, null, 5);
     const out: Partial<Record<string, { p: number; n: number }>> = {};
     if (r) for (const x of r.rows) if (x.n >= 30) out[x.k] = { p: x.p, n: x.n };
     return out;
-  }, [m, cur, st.matches]);
+  }, [m, data, at, st.matches]);
   /** Quota usata per i conti: la più recente (tua o scaricata) dove c'è, altrimenti quella scritta. */
   const eff = (key: string, side: "b" | "l"): { v: number | null; c: number; o: OddNow | null } => {
     const typed = q[key]?.[side] ?? null;
@@ -134,6 +136,7 @@ export function MarketCompare({ m, fc }: { m: Match; fc: Forecast }) {
         {(m.oh || m.oo) && <button type="button" class="btn" onClick={() => fill({ "1": m.oh, X: m.od, "2": m.oa, o25: m.oo, u25: m.ou })}>Usa quote medie bookmaker</button>}
         {m.bh && <button type="button" class="btn" onClick={() => fill({ "1": m.bh, X: m.bd, "2": m.ba })}>Usa Betfair (chiusura)</button>}
       </div>
+      {started && <p class="note mkt-live">Partita iniziata: qui la stima è quella di prima del via. Le quote di adesso scrivile in <a href={href(["partita", m.id], { tab: "minuti" })}>In diretta</a>.</p>}
       {(m.oh || m.oo) && <p class="muted mkt-src">Qui la stima usa solo le statistiche delle squadre, per confrontarla con le quote. In Sintesi parte dalle quote: è la più precisa.</p>}
       {tradeMsg === "login" && <div class="banner" role="status" ref={loginBox}>Per registrare un trade fai l'accesso in <a href="#/registro"><b>Trade</b></a>.</div>}
       <div class="tw mkt"><table class="t">

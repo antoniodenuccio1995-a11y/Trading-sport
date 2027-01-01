@@ -461,6 +461,13 @@ Revisione completa (calcoli, modello, registro, dati, sicurezza, privacy, grafic
 
 **1.41.1** · Nel registro le etichette back e lay sono azzurre e rosa come in diretta e sugli exchange (`--back-bg`, `--lay-bg` in `styles.css`, usati anche da `live.css`): verde e rosso restano per buono e cattivo. Le altre due etichette che usavano quei colori (Mercati e Movimenti) non cambiano aspetto (`.pill.up`, `.pill.down`). Verifica: `tools/e2e/reg.js` (colore e contrasto nei cinque temi).
 
+### v1.42 · Momentum, e vale l'ultima quota scritta
+- **Momentum** (`sections/Momentum.tsx`, conto in `stats/momentum.ts`): nel riquadro "In diretta", tra l'uscita e l'entrata, una barra ogni 5 minuti per squadra (casa sopra, ospiti sotto, colori `--c1` e `--c2` come nella linea dei gol), con gol e rossi e le ultime due fasce scritte a parole. Altezza: tiro 1, tiro in porta 2, angolo 1 (i tiri in porta sono già dentro i tiri). **Non entra nella stima.**
+- **Dati**: funzione `ta_live_series(p_match)` (migrazione `20270101120000_ta_live_series.sql`), che legge `ta_live_log` e dà solo i numeri pubblici di una partita; la tabella resta chiusa. L'app la chiede quando manca la riga da cui parte la fascia in corso (`useLiveLog`), di solito una volta ogni 5 minuti; la fascia in corso viene da `v1/live.json`. Se manca una riga la barra è più larga e alta quanto la media; i totali che scendono (correzioni della fonte) non fanno barre negative; i supplementari restano fuori. Senza storico il grafico non compare.
+- **Quote in diretta** (`data/liveOdds.ts`, `components/useLiveOdd.tsx`): non arrivano da sole, le scrive chi gioca. Vale l'ultima per mercato e lato, la stessa in "Entrare adesso?" e in "Uscire adesso?" (per chiudere un back serve il lay). Con un gol, o dopo 5 minuti, va confermata con un tocco. Solo su questo dispositivo. Non entra nella stima: si confronterebbe la quota con sé stessa.
+- **Corretto**: una quota scritta in Mercati dopo il via sostituiva quelle di prima della partita nelle analisi (partite simili, strategie, sintesi). Ora `currentOdds` la esclude; la usa solo la tabella dove è stata scritta, che a partita iniziata rimanda a "In diretta".
+- **Verifiche**: `tests/v142-momentum.test.ts`, `tests/v142-quote.test.ts`, `tools/e2e/diretta.js` (altezze delle barre ricalcolate); la migrazione provata su un Postgres locale con la tabella e il salvataggio veri.
+
 ## Cosa manca (prossime fasi)
 
 - Scanner dei mercati, strategie e backtest, validazione cronologica.
