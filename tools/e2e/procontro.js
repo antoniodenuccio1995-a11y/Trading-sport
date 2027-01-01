@@ -9,6 +9,7 @@ const C = '[data-cid="partita.procontro"]';
   for (const [tag, opts] of [['mob', { ...devices['Pixel 7'], viewport: { width: 360, height: 800 } }], ['desk', { viewport: { width: 1360, height: 900 } }]]) {
     const ctx = await b.newContext(opts), page = await ctx.newPage(), o = out[tag] = {};
     const ok = (k, v) => { o[k] = v; if (!v) fails.push(`${tag}: ${k}`); };
+    await page.clock.setFixedTime(new Date('2026-11-08T10:00:00Z')); // la mattina della partita: dopo il via le quote scritte sono già quote in diretta
     await ctx.addInitScript(() => localStorage.setItem('ta.fulvio.on', 'false'));
     page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
     page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push('console: ' + m.text().slice(0, 200)); });

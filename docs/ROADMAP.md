@@ -1,6 +1,6 @@
 # Roadmap · Trading Analytics
 
-Aggiornata al 1° gennaio 2027 (versione 1.41.1). Ordine = priorità proposta; si cambia in qualsiasi momento.
+Aggiornata al 1° gennaio 2027 (versione 1.42). Ordine = priorità proposta; si cambia in qualsiasi momento.
 
 ## Fatto
 
@@ -57,11 +57,12 @@ Aggiornata al 1° gennaio 2027 (versione 1.41.1). Ordine = priorità proposta; s
 | 1.40 | Vista semplice: pochi numeri nella prima schermata e "Vedi tutti i numeri"; partita da 7 a 5 schede; Sintesi con tre numeri, quota per andare in pari e campo per la quota dell'exchange; Registro e Area personale riuniti in "Trade" (Operazioni e Andamento); menu a 5 voci, Avvisi dentro Strategie, Account in Impostazioni; campionati richiudibili nella pagina Partite |
 | 1.41 | In diretta: mercati divisi come sull'exchange (esito, gol, GG / NG, 1° tempo, 2° tempo) e per quello scelto come è cambiata la stima dal via, pro e contro con il punteggio di adesso, cosa succede da qui in poi, quota in pari e trade da aprire con un modulo breve; "Le tue strategie" un tipo per volta, creazione con i tasti e risultato sul passato mentre si sceglie |
 | 1.41.1 | Registro: etichette back e lay azzurre e rosa, come in diretta e sugli exchange |
+| 1.42 | Momentum in diretta: chi sta spingendo, con tiri, tiri in porta e angoli ogni 5 minuti (grafico, fuori dalla stima); in diretta vale l'ultima quota scritta, in entrata e in uscita; le quote scritte dopo il via non toccano più le analisi di prima |
 
 ## Prossimi passi
 
 ### 0. Decisi (dicembre 2026), in quest'ordine
-1. **1.42 · Momentum**: il grafico di chi sta spingendo, in diretta, con i tiri, i tiri in porta e gli angoli che salviamo minuto per minuto dalla 1.38 (`ta_live_log`). Prima il grafico; peserà sulla stima solo dopo averlo misurato: serve vedere, su partite vere, se chi spinge segna più spesso di quanto dice già la stima. Se non aggiunge niente resta un grafico e lo si scrive.
+1. **Momentum, seconda parte**: il grafico c'è dalla 1.42. Prima di farlo pesare sulla stima va misurato con `ta_live_log`: a parità di minuto, punteggio e stima, chi ha spinto di più negli ultimi 10 minuti segna più spesso nei 10 dopo? Servono alcune centinaia di partite salvate (si salva dal 29 dicembre 2026) e la prova su partite non usate per la regola. Se non aggiunge niente resta un grafico e lo si scrive.
 2. **Strategie, seconda parte**: i pro e contro anche dentro le strategie scritte da chi gioca (la prova su due metà del passato c'è dalla 1.41).
 3. **Taratura fine della stima** (trovata con la 1.39): le favorite in casa fino a 1,80 vincono 3 punti più spesso di quanto dice la stima (66,0% contro 63,0%), e sullo 0-0 al 60' la probabilità di altri due gol è alta di 2–4 punti; con la casa avanti presto il GG è alto di circa 3 punti (1.41). Da correggere in tutta l'app con la solita prova su stagioni non usate.
 

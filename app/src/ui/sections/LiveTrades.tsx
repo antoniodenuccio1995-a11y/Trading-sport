@@ -13,6 +13,7 @@ import { closeStake, entryMinute, expected, planAlarms } from "../../stats/signa
 import { Strip } from "./LiveMarket";
 import { Card, DecimalInput, fmtOdd, fmtPct } from "../components/common";
 import { isOpen, useMyTrades } from "../components/useMyTrades";
+import { OldOdd, useLiveOdd } from "../components/useLiveOdd";
 import { href } from "../router";
 
 const eur = (v: number) => `${v > 0 ? "+" : v < 0 ? "−" : ""}${Math.abs(v).toFixed(2).replace(".", ",")} €`;
@@ -48,7 +49,8 @@ export function OpenNow({ file }: { file: LiveFile | null }) {
 
 /** Un trade aperto su questa partita: piano, allarmi, quanto puntare per chiudere, e la chiusura nel registro. */
 function OpenTrade({ t, g, st, minute, live, m, onClose }: { t: Trade; g: PreGoals | null; st: LiveAt; minute: number; live: LiveRow; m: Match; onClose: (now: Trade, before: Trade) => Promise<void> }) {
-  const [now, setNowRaw] = useState<number | null>(null);
+  // si esce dal lato opposto: la stessa quota scritta in "Entrare adesso?" vale anche qui
+  const { q: now, set: setNowRaw, old } = useLiveOdd(m.id, t.mkey ?? t.mk, t.side === "lay" ? "back" : "lay", live, minute);
   const [ask, setAsk] = useState(false), [busy, setBusy] = useState(false), [err, setErr] = useState("");
   const setNow = (v: number | null) => { setNowRaw(v); setAsk(false); };
   const pr = g && t.mkey ? chancesAt(g, st)(t.mkey) : null;
@@ -71,6 +73,7 @@ function OpenTrade({ t, g, st, minute, live, m, onClose }: { t: Trade; g: PreGoa
         <label class="lv-now-q"><span>Quota di adesso</span><DecimalInput class="input" value={now} onValue={setNow} placeholder="es. 3,00" /></label>
         {stake !== null && pl !== null && <p class="lv-out"><b class={pl >= 0 ? "pos" : "neg"}>{eur(pl)}</b><span>se chiudi con un {t.side === "lay" ? "back" : "lay"} di {stake.toFixed(2).replace(".", ",")} € a {fmtOdd(now)}</span></p>}
       </div>
+      <OldOdd o={old} onUse={setNow} />
       {alarms.length > 0 && <ul class="lv-alarms">{alarms.map((x, i) => <li key={i} class={x.k}>{x.text}</li>)}</ul>}
       {rule && <p class="lv-plan-first">Il piano l'hai scritto a mente fredda: di solito conviene seguirlo.</p>}
       {pr !== null && <p class="lv-say">{marketLabel(t.mkey, t.mk)} adesso: <b>{fmtPct(pr * 100)}</b>, quota equa {fmtOdd(1 / pr)}.{ev !== null && <> Entrando ora a {fmtOdd(now)} la resa sarebbe {signed(ev)}{ev <= 0 ? ": restare dentro non ha margine." : "."}</>}</p>}

@@ -10,7 +10,8 @@ const ICON = fs.readFileSync(path.join(process.env.REPO || '/home/user/Trading-s
     const ctx = await b.newContext(opts), page = await ctx.newPage(), o = out[tag] = {};
     await ctx.addInitScript(() => { if (!localStorage.getItem('ta.layout')) localStorage.setItem('ta.layout', '{"hidden":[],"full":true,"t":1}'); }); // tutti i numeri (la vista semplice si prova in semplice.js)
     const ok = (k, v) => { o[k] = v; if (!v) fails.push(`${tag}: ${k}`); };
-    await ctx.addInitScript(() => localStorage.setItem('ta.fulvio.on', 'false'));
+    await page.clock.setFixedTime(new Date('2026-11-08T10:00:00Z')); // la mattina della partita
+      await ctx.addInitScript(() => localStorage.setItem('ta.fulvio.on', 'false'));
     page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
     page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push('console: ' + m.text().slice(0, 200)); });
     await page.route('http://ta.test/**', (r) => r.fulfill({ status: 200, contentType: 'text/html', body: HTML }));
@@ -67,6 +68,14 @@ const ICON = fs.readFileSync(path.join(process.env.REPO || '/home/user/Trading-s
     ok('tutti i campionati', (await sim.locator('.sim-intro').innerText()) !== n1);
     await page.screenshot({ path: `e2e/shots/simili-${tag}.png`, fullPage: true });
     ok('niente scorrimento orizzontale', await wide());
+    // 1.42 · a partita iniziata si ritocca la quota in Mercati: le analisi restano su quella scritta prima del via
+    await page.clock.setFixedTime(new Date('2026-11-08T14:30:00Z'));
+    await page.goto(FILE + link.replace(/\?.*$/, '') + '?tab=mercati'); await page.reload(); await page.waitForSelector('input[aria-label^="Quota back"]');
+    const live1 = page.locator('input[aria-label^="Quota back"]').first(); await live1.fill('3,00'); await live1.dispatchEvent('input'); await page.waitForTimeout(150);
+    ok('in corso: Mercati rimanda alla diretta', await page.locator('.mkt-live').count() === 1);
+    await page.goto(FILE + link.replace(/\?.*$/, '') + '?tab=simili'); await sim.locator('tbody tr').first().waitFor(); await page.waitForTimeout(200);
+    const r1b = await sim.locator('tbody tr').first().innerText(); o.inCorso = r1b.replace(/\s+/g, ' ');
+    ok('in corso: vale ancora la quota di prima del via', /9,50/.test(r1b) && !/3,00/.test(r1b) && /1: tua, Betfair/.test(await sim.locator('.sim-srcs').innerText()));
     await ctx.close();
   }
 
@@ -76,6 +85,7 @@ const ICON = fs.readFileSync(path.join(process.env.REPO || '/home/user/Trading-s
       const ctx = await b.newContext({ ...devices['Pixel 7'], viewport: { width: 390, height: 844 } }), page = await ctx.newPage(), o = out.senzaQuote = {};
       await ctx.addInitScript(() => { if (!localStorage.getItem('ta.layout')) localStorage.setItem('ta.layout', '{"hidden":[],"full":true,"t":1}'); }); // tutti i numeri (la vista semplice si prova in semplice.js)
       const ok = (k, v) => { o[k] = v; if (!v) fails.push(`senza quote: ${k}`); };
+      await page.clock.setFixedTime(new Date('2026-11-08T10:00:00Z')); // la mattina della partita
       await ctx.addInitScript(() => localStorage.setItem('ta.fulvio.on', 'false'));
       page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
       page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource/.test(m.text())) errors.push('console: ' + m.text().slice(0, 200)); });

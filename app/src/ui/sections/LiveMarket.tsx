@@ -18,6 +18,7 @@ import { SIT_MIN, agree, sitProb, type Situation } from "../../stats/situation";
 import { h2h } from "../../stats/team";
 import { DecimalInput, Seg, fmtOdd, fmtPct, useComm, usePref } from "../components/common";
 import { useMyTrades } from "../components/useMyTrades";
+import { OldOdd, useLiveOdd } from "../components/useLiveOdd";
 import { TradeForm, newTrade } from "../pages/Trades";
 import { List } from "./ProCons";
 
@@ -91,7 +92,7 @@ export function LiveMarket({ m, g, st, sit, H, A, now, minute }: { m: Match; g: 
 }
 
 function Panel({ m, g, st, sit, H, A, now, minute, k, side, c, p, was }: { m: Match; g: PreGoals; st: LiveAt; sit: Situation | null; H: string; A: string; now: string; minute: number; k: string; side: Side; c: number; p: number; was: number | null }) {
-  const [q, setQ] = useState<number | null>(null);
+  const { q, set: setQ, at: when, old } = useLiveOdd(m.id, k, side, st, minute);
   const lay = side === "lay", win = (x: number) => (lay ? 1 - x : x), judge = canJudge(g.src, k), name = fullName(k, H, A);
   const vals = useMemo(() => factorValues(m, leagueAll(m.lg), h2h(getStore().matches, m.h, m.a, m.d, 6)), [m]);
   const r = useMemo(() => liveProCon(k, side, st, vals), [k, side, st.min, st.h, st.a, st.second, vals]);
@@ -118,7 +119,8 @@ function Panel({ m, g, st, sit, H, A, now, minute, k, side, c, p, was }: { m: Ma
         <Strip label={`Se resta ${st.h}–${st.a}`} cells={go.stay.map((x) => cell(`${x.t}'`, x.p))} />
         <Strip label="Se segna adesso" cells={go.goal.map((x) => cell(x.side === "h" ? H : A, x.p))} />
       </div>}
-      <label class="lm-odd"><span>Quota che vedi</span><DecimalInput class="input" value={q} onValue={setQ} placeholder="es. 2,10" /></label>
+      <label class="lm-odd"><span>Quota che vedi{when !== null && <small class="muted"> scritta al {when}'</small>}</span><DecimalInput class="input" value={q} onValue={setQ} placeholder="es. 2,10" /></label>
+      <OldOdd o={old} onUse={setQ} />
       <Verdict side={side} q={q} p={p} c={c} judge={judge} />
       {judge && q !== null && q > 1 && <Scale side={side} v={v} q={q} />}
       <OpenHere m={m} k={k} side={side} q={q} c={c} H={H} A={A} minute={minute} note={`Stima ${P(p)} · ${now}`} />

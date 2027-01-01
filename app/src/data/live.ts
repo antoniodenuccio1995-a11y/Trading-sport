@@ -1,6 +1,7 @@
 // Diretta (1.24): stato delle partite in corso, scritto ogni minuto dal server in v1/live.json (fonte ESPN).
 import { useEffect, useState } from "preact/hooks";
-import { DATA_BASE } from "../config";
+import { DATA_BASE, SUPABASE_KEY, SUPABASE_URL } from "../config";
+import type { LogRow } from "../stats/momentum";
 import type { Match } from "./types";
 
 export interface LiveEvent { k: "g" | "r"; min: string; side: "h" | "a" | null; by: string; og?: 1; pen?: 1 }
@@ -55,7 +56,7 @@ let cache: { t: number; f: LiveFile | null } | null = null;
 async function fetchLive(): Promise<LiveFile | null> {
   if (cache && Date.now() - cache.t < 20000) return cache.f;
   const res = await fetch(`${DATA_BASE}/v1/live.json`, { cache: "no-store" });
-  const f = res.ok ? ((await res.json()) as LiveFile) : null;
+  const j = res.ok ? ((await res.json()) as LiveFile | null) : null, f = j?.m ? j : null; // un file rovinato non deve bloccare la pagina
   cache = { t: Date.now(), f };
   return f;
 }
@@ -84,6 +85,23 @@ export function useLiveFile(active: boolean): { file: LiveFile | null; err: bool
     };
   }, [active]);
   return active ? { file, err: failed } : { file: null, err: false };
+}
+
+/**
+ * Tiri e angoli ogni 5 minuti già salvati dal server (1.42). Si richiede a ogni minuto nuovo solo finché manca la riga
+ * da cui parte la fascia in corso (`has`): di solito una lettura ogni 5 minuti.
+ */
+export function useLiveLog(id: number, live: LiveRow, has: (log: LogRow[], live: LiveRow) => boolean): LogRow[] {
+  const [s, set] = useState<{ id: number; log: LogRow[] }>({ id, log: [] });
+  const log = s.id === id ? s.log : [], first = s.id !== id || !log.length;
+  useEffect(() => {
+    if (live.st === "pre" || (!first && has(log, live))) return;
+    let on = true;
+    fetch(`${SUPABASE_URL}/rest/v1/rpc/ta_live_series?p_match=${id}`, { headers: { apikey: SUPABASE_KEY }, cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null)).then((x) => { if (on && Array.isArray(x) && x.length) set({ id, log: x }); }, () => { /* senza storico il grafico non c'è */ });
+    return () => { on = false; };
+  }, [id, live.st, live.period, live.ht, live.clock]);
+  return log;
 }
 
 // --- diretta scritta a mano (1.28): per i campionati senza ESPN o per correggere ESPN. Solo su questo dispositivo. ---

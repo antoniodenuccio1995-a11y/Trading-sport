@@ -1,4 +1,5 @@
 // 1.24 · In diretta: partita vera (live.json simulato), uscire con il piano, entrare adesso (1.38: stima dalle quote, chiusura dal riquadro, partita senza quote).
+// 1.42: momentum (tiri e angoli ogni 5 minuti dal server simulato); vale l'ultima quota scritta, in entrata e in uscita.
 // 1.41: mercati divisi per gruppi, pro e contro con il punteggio di adesso, gol al 1' e Under 1,5 del 1° tempo.
 const { chromium, devices } = require('playwright');
 const path = require('path'), fs = require('fs');
@@ -15,10 +16,14 @@ const seed = () => new Map(JSON.parse(fs.readFileSync('e2e/trades-big.json', 'ut
   const b = await chromium.launch({ args: ['--disable-3d-apis'] }), errors = [], fails = [], out = {}, DAY = Date.UTC(2026, 10, 8) / 864e5;
   for (const [tag, opts] of [['mob', { ...devices['Pixel 7'], viewport: { width: 390, height: 844 } }], ['desk', { viewport: { width: 1360, height: 900 } }], ['senza', { ...devices['Pixel 7'], viewport: { width: 360, height: 780 } }]]) {
   if (process.env.SOLO && process.env.SOLO !== tag) continue; // SOLO=mob|desk|senza: un giro solo
-  let live = { v: 1, at: '2026-11-08T15:11:30Z', m: {} };
+  let live = { v: 1, at: '2026-11-08T15:11:30Z', m: {} }, idM = 0, serieN = 0;
+  // totali salvati dal server dal 5' al 65' (tiri, in porta, angoli: casa e ospiti); al 67' la diretta dice 12/5/6 e 7/3/2
+  const C = { sh: [[1, 1, 3, 3, 4, 5, 5, 6, 6, 7, 8, 9, 11], [0, 1, 1, 2, 3, 3, 4, 5, 6, 6, 6, 7, 7]], sot: [[0, 0, 1, 1, 1, 2, 2, 2, 2, 2, 3, 3, 4], [0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 3, 3]], co: [[0, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 5, 6], [0, 0, 1, 1, 1, 1, 1, 2, 2, 2, 2, 2, 2]] };
+  const serie = C.sh[0].map((_, i) => ({ p: i < 9 ? 1 : 2, m5: (i + 1) * 5, sh: [C.sh[0][i], C.sh[1][i]], sot: [C.sot[0][i], C.sot[1][i]], co: [C.co[0][i], C.co[1][i]] }));
   const db = seed(), ctx = await b.newContext(opts), page = await ctx.newPage(), o = out[tag] = {};
   const ok = (k, v) => { o[k] = v; if (!v) fails.push(`${tag}: ${k}`); };
   await ctx.addInitScript(() => localStorage.setItem('ta.fulvio.on', 'false'));
+  if (process.env.TEMA) await ctx.addInitScript((x) => localStorage.setItem('ta.theme', JSON.stringify(x)), process.env.TEMA); // foto in un altro tema
   page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
   page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|WebGL/.test(m.text())) errors.push('console: ' + m.text().slice(0, 200)); });
   page.on('dialog', (d) => d.accept());
@@ -38,6 +43,7 @@ const seed = () => new Map(JSON.parse(fs.readFileSync('e2e/trades-big.json', 'ut
     if (m && fs.existsSync(path.join(DATA, m[1]))) return route.fulfill({ status: 200, contentType: 'application/json', body: fs.readFileSync(path.join(DATA, m[1])), headers: H });
     if (u.pathname.startsWith('/auth/v1/token')) return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(session), headers: H });
     if (u.pathname.startsWith('/auth/v1/')) return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(session.user), headers: H });
+    if (u.pathname === '/rest/v1/rpc/ta_live_series') { serieN++; return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(u.searchParams.get('p_match') === String(idM) && tag !== 'senza' ? serie : []), headers: H }); }
     if (u.pathname === '/rest/v1/rpc/ta_request_refresh') return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: false, wait_seconds: 300 }), headers: H });
     if (u.pathname === '/rest/v1/ta_user_data') {
       if (req.method() === 'GET') {
@@ -60,7 +66,7 @@ const seed = () => new Map(JSON.parse(fs.readFileSync('e2e/trades-big.json', 'ut
   await page.waitForSelector('.today-strip', { timeout: 15000 });
   await page.goto(FILE + '#/?d=2026-11-08'); await page.waitForSelector('a.mrow');
   const link = await page.$eval('a.mrow:has-text("Napoli")', (a) => a.getAttribute('href'));
-  const id = Number(link.match(/partita\/(\d+)/)[1]);
+  const id = idM = Number(link.match(/partita\/(\d+)/)[1]);
   // diretta: 67', 1-1, Lazio in dieci; trade aperto Over 2,5 back a 2,10 inserito al 20'
   live = { v: 1, at: '2026-11-08T15:11:30Z', m: { [id]: {
     eid: '1', ko: '2026-11-08T14:00Z', st: 'in', ht: false, status: 'STATUS_SECOND_HALF', period: 2, clock: "67'", h: 1, a: 1, rh: 0, ra: 1,
@@ -82,7 +88,10 @@ const seed = () => new Map(JSON.parse(fs.readFileSync('e2e/trades-big.json', 'ut
     const e = (await page.locator('.lv-entry').innerText()).replace(/\s+/g, ' '); o.entrata = e.slice(0, 500);
     ok('senza quote: nessun giudizio', /Mancano le quote/.test(e) && /non do un giudizio/.test(e) && /quota in pari/i.test(e) && (await page.locator('.lm-q').allInnerTexts()).every((x) => x.trim() === '—') && !/Meglio della stima|Peggio della stima/.test(e) && await page.locator('.lv-scale').count() === 0);
     ok('senza quote: larghezza', await wide());
+    ok('momentum: senza storico non compare', serieN > 0 && await page.locator('.mom').count() === 0);
     await page.locator('[data-cid="partita.diretta"]').screenshot({ path: 'e2e/shots/diretta-senza.png' });
+    await page.locator('.tabs a:has-text("Mercati")').click(); await page.waitForSelector('[data-cid="partita.mercato"]');
+    ok('mercati a partita iniziata: si va in diretta', /Partita iniziata/.test(await page.locator('.mkt-live').innerText()) && (await page.locator('.mkt-live a').getAttribute('href')).includes('tab=minuti') && await wide());
     await ctx.close(); continue;
   }
   await rowL.screenshot({ path: `e2e/shots/diretta-${tag}-lista.png` });
@@ -95,6 +104,19 @@ const seed = () => new Map(JSON.parse(fs.readFileSync('e2e/trades-big.json', 'ut
   ok('eventi', /Gol 12'/i.test(t1) && /Rosso 58'/i.test(t1) && /rigore/.test(t1));
   ok('avviso espulsione', /Lazio in 10/.test(t1));
   ok('statistiche', /Tiri/.test(t1) && /58%/.test(t1));
+  // 1.42 · momentum: barre, altezze rifatte a mano, ultimi minuti, gol e rosso, valori al tocco
+  const mom = card.locator('.mom'); await mom.waitFor();
+  const mt = (await mom.innerText()).replace(/\s+/g, ' ');
+  ok('momentum: ultimi minuti', /Dal 60' a ora/.test(mt) && /Napoli 3 tiri, 2 in porta, 1 angolo/.test(mt) && /Lazio nessun tiro/.test(mt));
+  const g5 = await mom.locator('svg > g').evaluateAll((l) => l.map((x) => ['.mom-h', '.mom-a'].map((k) => x.querySelector(k)?.getBBox().height ?? 0)));
+  const pts = (s) => [...C.sh[s], [12, 7][s]].map((v, i) => { const w = (k, z) => [...C[k][s], z][i] - (i ? [...C[k][s], z][i - 1] : 0); return w('sh', [12, 7][s]) + w('sot', [5, 3][s]) + w('co', [6, 2][s]); });
+  const top = Math.max(4, ...pts(0), ...pts(1)); o.momentum = { casa: pts(0), ospiti: pts(1), altezze: g5.map((r) => r.map((v) => +v.toFixed(1))) };
+  ok('momentum: altezze giuste', g5.length === 14 && g5.every((r, i) => [0, 1].every((s) => Math.abs(r[s] - (pts(s)[i] / top) * 50) < 0.2)));
+  ok('momentum: gol e rosso', await mom.locator('.mom-goal').count() === 2 && await mom.locator('.mom-red').count() === 1);
+  await mom.evaluate((e) => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(150); await mom.locator('.mom-hit').nth(12).click(); await page.waitForTimeout(150);
+  ok('momentum: valori al tocco', (await page.locator('.chart-tip').innerText()) === "Dal 60' al 65'. Napoli: 2 tiri, 1 in porta, 1 angolo. Lazio: nessun tiro.");
+  ok('momentum: una lettura sola finché la riga c\'è', serieN === 1 && await wide());
+  await mom.screenshot({ path: `e2e/shots/diretta-${tag}-momentum.png` });
   // il minuto per minuto segue la diretta
   const mm = await page.locator('[data-cid="partita.live"] .lv-min b').innerText();
   ok('minuto seguito', mm === "67'");
@@ -146,6 +168,20 @@ const seed = () => new Map(JSON.parse(fs.readFileSync('e2e/trades-big.json', 'ut
   ok('archivio: larghezza', await wide());
   await lm.locator('.sit').screenshot({ path: `e2e/shots/diretta-${tag}-archivio.png` });
   await lm.locator('.lv-what button:has-text("Esito")').click();
+  // 1.42 · vale l'ultima quota scritta: resta cambiando mercato, arriva in "Uscire adesso?", dopo 5 minuti va confermata
+  const inQ = card.locator('.lm-odd input'), outQ = card.locator('.lv-now-q input');
+  ok('quota: resta cambiando mercato', /^1,60?$/.test(await inQ.inputValue()) && /scritta al 67'/.test(await card.locator('.lm-odd').innerText()) && (await outQ.inputValue()) === '');
+  await q('Lay Over 2,5').click(); await inQ.fill('1,75'); await inQ.fill('1,72'); await page.waitForTimeout(150);
+  ok('quota: la più recente vale anche in uscita', (await outQ.inputValue()) === '1,72' && /lay di 12,21 €/.test((await card.locator('.lv-trade').innerText()).replace(/\s+/g, ' ')));
+  await page.clock.setFixedTime(new Date('2026-11-08T15:17:30Z')); live.at = '2026-11-08T15:17:10Z';
+  await page.reload(); await outQ.waitFor();
+  const oldQ = card.locator('.lv-trade .lv-oldq'), wasEmpty = (await outQ.inputValue()) === '' && /Era 1,72 al 67'/.test(await oldQ.innerText());
+  await oldQ.click(); await page.waitForTimeout(150);
+  ok('quota: vecchia, si conferma con un tocco', wasEmpty && (await outQ.inputValue()) === '1,72' && await oldQ.count() === 0 && await wide());
+  await page.clock.setFixedTime(new Date('2026-11-08T15:12:00Z')); live.at = '2026-11-08T15:11:30Z';
+  await page.reload(); await outQ.waitFor();
+  if (!(await card.locator('.lv-ent').evaluate((d) => d.open))) await card.locator('.lv-ent > summary').click();
+  await q('Back Over 2,5').click();
   // uscire adesso: quota 3,60 → stop raggiunto; minuto 67 < 70; rosso dopo l'ingresso
   await card.locator('.lv-now-q input').fill('3,60'); await page.waitForTimeout(200);
   const tr = (await card.locator('.lv-trade').innerText()).replace(/\s+/g, ' '); o.uscita = tr;

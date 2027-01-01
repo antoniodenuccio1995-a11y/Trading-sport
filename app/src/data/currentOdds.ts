@@ -39,10 +39,10 @@ export function updateSeen(m: Match, seen: Seen, at: number): Seen {
 }
 
 /** Ultima quota scritta a mano per un esito (bozza attuale o quote salvate), con ora e commissione. */
-function manual(q: MatchQuotes, key: string, side: "b" | "l"): OddNow | null {
+function manual(q: MatchQuotes, key: string, side: "b" | "l", until: number): OddNow | null {
   let best: OddNow | null = null;
   const take = (v: number | null | undefined, t: number, ex: string, comm: number) => {
-    if (!v || v <= 1) return;
+    if (!v || v <= 1 || t > until) return;
     if (!best || t >= (best.t ?? 0)) best = { v, src: "tua", t, comm: ex === "book" ? 0 : comm, from: EXN[ex] ?? ex };
   };
   for (const s of q.snaps) take(s.q[key]?.[side], s.t, s.ex, s.comm);
@@ -50,8 +50,24 @@ function manual(q: MatchQuotes, key: string, side: "b" | "l"): OddNow | null {
   return best;
 }
 
-/** Quote di oggi (solo partite non ancora giocate: per quelle giocate valgono le quote di chiusura). */
-export function currentOdds(m: Match, q: MatchQuotes, seen: Seen): CurrentOdds {
+/**
+ * Prima modifica dopo il via: le quote scritte prima della partita si mettono da parte, altrimenti prenderebbero
+ * l'ora nuova e la stima perderebbe la sua base.
+ */
+export function keepPreMatch(q: MatchQuotes, ko: number | null, now = Date.now()): MatchQuotes {
+  if (ko === null || now <= ko * 60000 || !q.draft || q.draftT === undefined || q.draftT > ko * 60000) return q;
+  const same = JSON.stringify(q.draft);
+  if (!Object.values(q.draft).some((x) => x?.b || x?.l) || q.snaps.some((s) => JSON.stringify(s.q) === same)) return q;
+  return { ...q, snaps: [...q.snaps, { t: q.draftT, label: "prima del via", ex: q.draftEx ?? "exchange", comm: q.draftComm ?? getComm(), q: q.draft }].slice(-10) };
+}
+
+/**
+ * Quote di oggi (solo partite non ancora giocate: per quelle giocate valgono le quote di chiusura).
+ * Quelle scritte dopo il via sono già quote in diretta: restano fuori dalle analisi di prima della partita (1.42).
+ * `all`: anche quelle, solo per i conti della tabella dove sono state scritte.
+ */
+export function currentOdds(m: Match, q: MatchQuotes, seen: Seen, all = false): CurrentOdds {
+  const until = all || m.ko === null ? Infinity : m.ko * 60000;
   const pick = (dl: number | null, dlT: number | null, dlFrom: string, dlComm: number, mine: OddNow | null): OddNow | null => {
     const d: OddNow | null = dl && dl > 1 ? { v: dl, src: "scaricata", t: dlT, comm: dlComm, from: dlFrom } : null;
     if (played(m) || !mine) return d;
@@ -59,9 +75,9 @@ export function currentOdds(m: Match, q: MatchQuotes, seen: Seen): CurrentOdds {
     return (mine.t ?? 0) >= (d.t ?? 0) ? mine : d;
   };
   const back = {} as CurrentOdds["back"], lay = {} as CurrentOdds["lay"];
-  for (const k of ODD_KEYS) back[k] = pick(DL_BACK[k](m), seen[`b${k}`]?.[1] ?? null, "media", 0, manual(q, k, "b"));
-  for (const k of ["1", "X", "2"] as const) lay[k] = pick(DL_LAY[k](m), seen[`l${k}`]?.[1] ?? null, "Betfair", getComm(), manual(q, k, "l"));
-  return { back, lay, other: (key, side) => (played(m) ? null : manual(q, key, side)) };
+  for (const k of ODD_KEYS) back[k] = pick(DL_BACK[k](m), seen[`b${k}`]?.[1] ?? null, "media", 0, manual(q, k, "b", until));
+  for (const k of ["1", "X", "2"] as const) lay[k] = pick(DL_LAY[k](m), seen[`l${k}`]?.[1] ?? null, "Betfair", getComm(), manual(q, k, "l", until));
+  return { back, lay, other: (key, side) => (played(m) ? null : manual(q, key, side, until)) };
 }
 
 const mine = (o: OddNow | null) => (o && o.src === "tua" ? o.v : null);
