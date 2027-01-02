@@ -91,7 +91,7 @@ export function archiveClosing(t: Trade): number | null {
 }
 
 /**
- * Quota di chiusura che vale per il CLV. Fino alla 1.42 si salvava quella dell'archivio con il margine del bookmaker dentro:
+ * Quota di chiusura che vale per il CLV. Fino alla 1.44 si salvava quella dell'archivio con il margine del bookmaker dentro:
  * si riconosce perché è identica, e qui si corregge. Una quota scritta a mano resta com'è. In diretta: nessuna.
  */
 export function closingOf(t: Trade): number | null {

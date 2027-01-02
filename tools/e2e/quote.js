@@ -1,4 +1,4 @@
-// 1.43 · Ora vera delle quote scaricate (dallo storico del server) in Mercati; CLV senza margine e senza i trade in diretta nel registro. Telefono e computer.
+// 1.45 · Ora vera delle quote scaricate (dallo storico del server) in Mercati; CLV senza margine e senza i trade in diretta nel registro. Telefono e computer.
 const { chromium, devices } = require('playwright');
 const path = require('path'), fs = require('fs');
 const DATA = path.resolve('e2e/data'), FILE = 'http://ta.test/TradingAnalytics.html', HTML = fs.readFileSync(path.resolve('e2e/TradingAnalytics.html'));

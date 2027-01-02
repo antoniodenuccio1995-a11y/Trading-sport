@@ -14,7 +14,7 @@ Leggi anche [`docs/HANDOFF.md`](docs/HANDOFF.md) (stato attuale, decisioni, pros
 | `app/` | Trading Analytics v1 (Vite 7 + Preact + TypeScript) | sì |
 | `supabase/functions/ta-sync/` | Edge Function che scarica i dati (Deno) | sì |
 | `supabase/migrations/2026…_ta_*.sql` | schema e funzioni `ta_*` | sì (solo `ta_*`) |
-| `tools/e2e/` | verifiche nel browser con dati inventati | sì |
+| `tools/e2e/`, `tools/sql/` | verifiche nel browser e prove del database con dati inventati | sì |
 | `docs/` | architettura, roadmap, vendita, handoff | sì |
 | `.claude/agents/`, `.claude/skills/` | agenti fissi (grafico, controllo, commerciale, innovatore) e comando `/coach`; l'innovatore gira anche da solo ogni lunedì | sì (solo istruzioni, mai dati del proprietario) |
 | `finanza/`, `scheda-investimento/`, `matrimonio/`, migrazioni `fp_*`, `sc_*`, `nozze_*`, `quadra_*` | **altre app del proprietario**, fatte in altre sessioni, pubblicate sullo stesso sito | **no** |
@@ -40,6 +40,7 @@ npm run build     # sito in app/dist
 npm run build:file  # file unico app/dist-file/TradingAnalytics.html (da mandare al proprietario)
 ```
 Verifiche nel browser (Chromium e Playwright già installati): `bash tools/e2e/run-all.sh <cartella-temporanea>` (vedi `tools/e2e/README.md`).
+Se cambi `ta_ingest` o `ta_snapshot`: `bash tools/sql/run.sh` (PostgreSQL temporaneo, non tocca il database vero).
 
 ## Come si pubblica (flusso usato finora)
 1. Lavora sul ramo indicato dal sistema per la sessione; prima di iniziare `git fetch origin main && git merge origin/main` (su `main` arrivano anche le altre app).

@@ -1,4 +1,4 @@
-// 1.44 · Prova del metodo (Trade → Prova): preparazione, collegamento dei trade, numeri ricalcolati a parte, perdita massima, giudizio finale. Telefono e computer.
+// 1.45 · Prova del metodo (Trade → Prova): preparazione, collegamento dei trade, numeri ricalcolati a parte, perdita massima, giudizio finale. Telefono e computer.
 const { chromium, devices } = require('playwright');
 const path = require('path'), fs = require('fs');
 const DATA = path.resolve('e2e/data'), FILE = 'http://ta.test/TradingAnalytics.html', HTML = fs.readFileSync(path.resolve('e2e/TradingAnalytics.html'));
