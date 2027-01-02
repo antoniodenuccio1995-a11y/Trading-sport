@@ -14,7 +14,7 @@ export async function refreshTrades(maxAge = 0): Promise<TradesSnapshot | null> 
   if (!hasStoredSession()) return null;
   const now = getTrades();
   if (now && maxAge && Date.now() - now.at < maxAge) return now;
-  try { const r = await loadTrades(); publishTrades(r.trades.map(enrich), r.settings); } catch { return now; }
+  try { const r = await loadTrades(); publishTrades(r.trades.map(enrich), r.settings, r.trials); } catch { return now; }
   return getTrades();
 }
 

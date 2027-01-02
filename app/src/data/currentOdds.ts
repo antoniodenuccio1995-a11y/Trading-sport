@@ -1,9 +1,10 @@
 // Quota di oggi di una partita: quota per quota vale la più recente tra quella scaricata e quella scritta
 // da chi gioca (scheda Mercati). Le quote che non ha toccato restano quelle scaricate.
-// La quota scaricata vale "da quando è cambiata l'ultima volta" (lo ricorda questo dispositivo),
-// così una quota scritta a mano non viene sostituita a ogni aggiornamento se quella scaricata è sempre la stessa.
+// La quota scaricata vale "da quando è cambiata l'ultima volta" (lo dice lo storico del server; senza rete, la prima volta
+// che l'ha vista questo dispositivo), così una quota scritta a mano non viene sostituita se quella scaricata è sempre la stessa.
 import { getComm } from "./commission";
 import { played, type Match } from "./types";
+import type { OddsSnap } from "./odds";
 import type { MatchQuotes } from "./personal";
 
 export type OddKey = "1" | "X" | "2" | "o25" | "u25";
@@ -36,6 +37,32 @@ export function updateSeen(m: Match, seen: Seen, at: number): Seen {
   for (const k of ODD_KEYS) { const v = DL_BACK[k](m); if (v && (!out[`b${k}`] || out[`b${k}`][0] !== v)) out[`b${k}`] = [v, at]; }
   for (const k of ["1", "X", "2"] as const) { const v = DL_LAY[k](m); if (v && (!out[`l${k}`] || out[`l${k}`][0] !== v)) out[`l${k}`] = [v, at]; }
   return out;
+}
+
+const HIST_BACK: Record<OddKey, (s: OddsSnap) => number | null> = { "1": (s) => s.o_h, X: (s) => s.o_d, "2": (s) => s.o_a, o25: (s) => s.o_o25, u25: (s) => s.o_u25 };
+const HIST_LAY: Record<"1" | "X" | "2", (s: OddsSnap) => number | null> = { "1": (s) => s.bf_h, X: (s) => s.bf_d, "2": (s) => s.bf_a };
+/**
+ * L'ora vera delle quote scaricate, dallo storico del server (in ordine di tempo): un dispositivo che apre la partita la domenica
+ * crederebbe nuova una quota di venerdì. Se nello storico quel valore non c'è, resta l'ora del dispositivo.
+ */
+export function seenFromHistory(m: Match, seen: Seen, hist: OddsSnap[]): Seen {
+  const out: Seen = { ...seen };
+  const set = (id: string, v: number | null, get: (s: OddsSnap) => number | null) => {
+    let prev: number | null = null;
+    for (const s of hist) { const x = get(s); if (v && x === v && prev !== v) out[id] = [v, Date.parse(s.taken_at)]; prev = x; }
+  };
+  for (const k of ODD_KEYS) set(`b${k}`, DL_BACK[k](m), HIST_BACK[k]);
+  for (const k of ["1", "X", "2"] as const) set(`l${k}`, DL_LAY[k](m), HIST_LAY[k]);
+  return out;
+}
+
+const seenKey = (id: number) => `ta.quoteseen.${id}`;
+function readSeen(id: number): Seen { try { return JSON.parse(localStorage.getItem(seenKey(id)) ?? "{}") ?? {}; } catch { return {}; } }
+/** Ricorda su questo dispositivo da quando ogni quota scaricata ha il suo valore (at = ora dei dati pubblicati; hist = storico del server, se è arrivato). */
+export function syncSeen(m: Match, at: number, hist: OddsSnap[] = []): Seen {
+  const old = readSeen(m.id), next = seenFromHistory(m, updateSeen(m, old, at), hist);
+  if (JSON.stringify(next) !== JSON.stringify(old)) try { localStorage.setItem(seenKey(m.id), JSON.stringify(next)); } catch { /* memoria piena */ }
+  return next;
 }
 
 /** Ultima quota scritta a mano per un esito (bozza attuale o quote salvate), con ora e commissione. */

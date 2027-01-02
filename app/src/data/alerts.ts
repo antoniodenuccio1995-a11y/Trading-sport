@@ -7,7 +7,7 @@ import { MIN_N, STRATS } from "../stats/strategies";
 import { getMyRules } from "./myRules";
 import { leagueAll, matchForecast } from "../stats/derived";
 import { cleanPreRule, MAX_PRE, preIndex, preSelect, type PreHit, type PreIndex, type PreRule } from "../stats/prematch";
-import { currentOdds, withCurrentOdds } from "./currentOdds";
+import { currentOdds, syncSeen, withCurrentOdds } from "./currentOdds";
 import { getComm } from "./commission";
 import { todayDay } from "./dates";
 import { getStore, type Store } from "./store";
@@ -322,12 +322,13 @@ export function appPreIndex(): PreIndex {
   if (!ixCache || ixOwner?.matches !== s.matches) { ixOwner = s; ixCache = preIndex(leagueAll); }
   return ixCache;
 }
-/** La partita con le quote scritte nella scheda Mercati (se ce ne sono), come nelle altre schede. */
-function withTyped(m: Match): Match {
+/** La partita con le quote scritte nella scheda Mercati (se sono più recenti di quelle scaricate), come nelle altre schede. */
+export function withTyped(m: Match): Match {
   if (m.fh !== null) return m;
   const q = localQuotes(m.id);
   if (!q.draft && !q.snaps.length) return m;
-  return withCurrentOdds(m, currentOdds(m, q, {}));
+  const at = getStore().generatedAt;
+  return withCurrentOdds(m, currentOdds(m, q, syncSeen(m, at ? Date.parse(at) : Date.now())));
 }
 /** Partite del giorno che rispettano la regola, le più forti prima, con il tetto (cut = rimaste fuori). */
 export function preListFor(r: PreRule, day: number): { list: PreHit[]; cut: number } {
