@@ -48,9 +48,9 @@ describe("piano di uscita", () => {
     expect([d.planKept.closed, d.planBroken.closed, d.noPlan.closed]).toEqual([2, 1, 1]);
     expect(d.planKept.pl).toBeCloseTo(10 * 1.5 * 0.95 - 2, 10); expect(d.planBroken.pl).toBe(-10); expect(d.noPlan.pl).toBe(-10);
   });
-  it("esportazione: le colonne nuove sono in fondo", () => {
+  it("esportazione: le colonne del piano", () => {
     const [head, a, b] = tradesCsv([t({ plan: { t: 1.8, m: 70 }, kept: 1, res: "won" }), t({ id: 2 })]).split("\r\n").map((r) => r.split(";"));
-    expect(head.slice(-4)).toEqual(['"piano_obiettivo"', '"piano_stop"', '"piano_minuto"', '"piano_seguito"']);
-    expect(a.slice(-4)).toEqual(['"1,8"', '""', '"70"', '"sì"']); expect(b.slice(-4)).toEqual(['""', '""', '""', '""']); expect(a).toHaveLength(head.length);
+    expect(head.slice(-7, -3)).toEqual(['"piano_obiettivo"', '"piano_stop"', '"piano_minuto"', '"piano_seguito"']);
+    expect(a.slice(-7, -3)).toEqual(['"1,8"', '""', '"70"', '"sì"']); expect(b.slice(-7, -3)).toEqual(['""', '""', '""', '""']); expect(a).toHaveLength(head.length);
   });
 });

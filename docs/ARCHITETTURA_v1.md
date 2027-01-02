@@ -8,7 +8,7 @@
 | Sincronizzazione | Supabase Edge Function `ta-sync` + `pg_cron` | scarica i CSV, riconosce le squadre, aggiorna `ta_matches` |
 | Pubblicazione | Supabase Storage, bucket pubblico `ta-data` | un file JSON compatto per stagione + manifest |
 | App | `app/` (Vite + Preact + TypeScript), GitHub Pages (ramo `gh-pages`) | legge i file, li tiene in cache nel browser, calcola le statistiche |
-| Dati personali | tabella `ta_user_data` (login + RLS) | trade, quote, previsioni, note importati dal backup v0.3 |
+| Dati personali | tabella `ta_user_data` (login + RLS) | trade, quote, strategie degli avvisi, impostazioni; copia e ripristino dalla 1.43 |
 
 ## Perché è veloce
 
@@ -138,7 +138,7 @@ select public.ta_call_sync('{"mode":"publish"}'::jsonb);
 
 ### v1.7.2 · installazione
 - **Installa l'app** (`ui/components/Install.tsx`): pulsante nella barra laterale e avviso nella pagina delle partite ("Non ora" lo nasconde per 30 giorni). Su Chrome, Edge e Samsung Internet apre la finestra di installazione del browser (evento `beforeinstallprompt`); su iPhone/iPad e Safari per Mac mostra i passaggi (Condividi → Aggiungi alla schermata Home; File → Aggiungi al Dock). Nascosto se l'app è già installata, se il browser non può installarla o nel file unico.
-- Manifest con `id`, descrizione e categorie. Service worker: in cache solo la pagina dell'app, non le altre pagine pubblicate sullo stesso sito (cache `ta-shell-v2`).
+- Manifest con `id`, descrizione e categorie. Service worker: in cache solo la pagina dell'app, non le altre pagine pubblicate sullo stesso sito.
 
 ### v1.7.3 · aggiornamenti
 - **Giro notturno**: terzo aggiornamento automatico alle 00:30 UTC (01:30 italiane d'inverno), dopo le partite serali.
@@ -372,6 +372,8 @@ Revisione completa (calcoli, modello, registro, dati, sicurezza, privacy, grafic
 - Verifica: `tests/quote-oggi.test.ts` (mercati contati a mano).
 
 ### v1.34 · Quote Pinnacle come prezzo di riferimento
+> Dalla 1.43 le quote Pinnacle stanno solo nel database: l'app non le scarica più e `stats/pinnacle.ts` non c'è più.
+
 - Pinnacle (bookmaker "sharp") salvata a parte, **solo come riferimento, non per giocarci**: colonne `ps_h/ps_d/ps_a/ps_o25/ps_u25` (quota al momento del file: `PSH`, `PSD`, `PSA`, `P>2.5`, `P<2.5`) e `pc_*` (chiusura: `PSCH`…, `PC>2.5`, `PC<2.5`) in `ta_matches` (migrazione `ta_pinnacle`), lette da `fdRow` e pubblicate da `ta_snapshot` con le chiavi `ph pd pa po pu` e `pch pcd pca pco pcu` (campi facoltativi di `Match`).
 - `pinnacleFair(m, when)` in `app/src/stats/pinnacle.ts`: probabilità senza margine (metodo proporzionale) `{ home, draw, away, over, under }`, chiusura se c'è, altrimenti apertura; `null` se mancano tutte. Il gruppo deve essere completo.
 - **Copertura:** storico dal 2021/22 recuperato il 28/12/2026, 26.571 partite con la chiusura 1X2. football-data **non pubblica più Pinnacle** dopo ottobre 2025 – gennaio 2026 (secondo il campionato), né in `fixtures.csv`: sulle partite di oggi `pinnacleFair` dà `null`. Danimarca, Romania, Austria: solo chiusura 1X2. Per le partite di oggi servirebbe un'altra fonte (es. The Odds API, regione `eu`).
@@ -467,6 +469,42 @@ Revisione completa (calcoli, modello, registro, dati, sicurezza, privacy, grafic
 - **Quote in diretta** (`data/liveOdds.ts`, `components/useLiveOdd.tsx`): non arrivano da sole, le scrive chi gioca. Vale l'ultima per mercato e lato, la stessa in "Entrare adesso?" e in "Uscire adesso?" (per chiudere un back serve il lay). Con un gol, o dopo 5 minuti, va confermata con un tocco. Solo su questo dispositivo. Non entra nella stima: si confronterebbe la quota con sé stessa.
 - **Corretto**: una quota scritta in Mercati dopo il via sostituiva quelle di prima della partita nelle analisi (partite simili, strategie, sintesi). Ora `currentOdds` la esclude; la usa solo la tabella dove è stata scritta, che a partita iniziata rimanda a "In diretta". Alla prima modifica dopo il via le quote scritte prima si mettono da parte (`keepPreMatch`), così la stima non perde la sua base. Un `live.json` rovinato non blocca più la pagina della partita.
 - **Verifiche**: `tests/v142-momentum.test.ts`, `tests/v142-quote.test.ts`, `tools/e2e/diretta.js` (altezze delle barre ricalcolate), `tools/e2e/simili.js` (quota ritoccata a partita iniziata); la migrazione provata su un Postgres locale con la tabella e il salvataggio veri.
+
+### v1.43 · Una fonte di riferimento, file più leggeri
+- **Partite finite** (`ta_ingest`, migrazione `20270102100000_ta_fonte_riferimento.sql`, applicata il 2 gennaio 2027 dopo `ta_nomi_cambiati`): vale football-data; Open Matchday riempie solo i campi vuoti e i minuti dei gol. Prima le due fonti si riscrivevano a vicenda circa 1.160 partite a ogni giro e ogni dispositivo riscaricava la stagione (1,4 MB) tre volte al giorno anche senza novità.
+- **Corretto:** dal 25 ottobre 2026 (ora solare) le partite finite di 11 campionati (`I1 SP1 F1 D1 D2 E0 E1 E2 N1 P1 B1`) erano un'ora indietro. Il calendario di Open Matchday usa sempre UTC+1, ma lì i suoi risultati hanno l'ora inglese (confronto tra i file di calendario e di risultati: 898 partite su 901 con esattamente un'ora in meno). Giusti `SP2 I2 F2` e i campionati senza file principale di football-data. Finché football-data non pubblica il risultato, in questi campionati resta l'ora del calendario se la differenza è di un'ora esatta. Le partite già in archivio si correggono da sole al primo giro.
+- **Quote Pinnacle fuori dai file scaricati** (erano il 26% del peso e nessuna pagina le usava): restano nelle colonne `ps_*` e `pc_*`; tolti `stats/pinnacle.ts` e i campi di `Match` della 1.34.
+- **Service worker:** quando esce una versione nuova toglie dal dispositivo i file `.js` e `.css` delle vecchie, che prima restavano per sempre; salva la pagina nuova solo quando i suoi file ci sono tutti. Deposito `ta-shell-v3`.
+- **Verifiche:** `tools/sql/run.sh` (nuovo: prove delle funzioni del database su un PostgreSQL temporaneo), `tools/e2e/versione.js`.
+
+### v1.44 · Copia dei tuoi dati, e permessi più stretti nel database
+- **Copia** (`data/backup.ts`, riquadro `ui/sections/DataCopy.tsx` in Impostazioni → Account): un file JSON con tutte le righe di `ta_user_data` e le scelte che stanno solo nel browser (strategie tue, minuti, schedina, campionati preferiti, commissione, quote scritte). Le voci del browser sono un elenco chiuso, controllate nella forma: l'accesso non entra mai nel file. La data dell'ultima copia sta nell'account (`settings`/`copia`) e si vede in evidenza dopo 30 giorni.
+- **Ripristino**: il file si controlla prima (formato, versione, numero di elementi, misure), poi si confronta con l'account e si mostra cosa manca, cosa è diverso e cosa è uguale. Di base aggiunge solo quello che manca; sostituire i diversi è un pulsante a parte; non cancella niente. Alla fine rilegge dall'account: è riuscito solo se non manca più niente. Legge anche il backup della v0.3 (il vecchio riquadro di importazione non c'è più).
+- **Permessi** (migrazione `20270102130000_ta_protezioni.sql`): archivio in sola lettura, tabelle personali solo per chi ha fatto l'accesso, contatori solo al server. La RLS resta com'era: i permessi sono un secondo controllo.
+- **Limiti per account**: 10 dispositivi per le notifiche (restano i più recenti), solo indirizzi dei servizi di notifica dei browser; 20.000 elementi e 20 MB di dati personali.
+- **Verifiche**: `tests/copia.test.ts`, `tools/e2e/copia.js` (oltre 1.000 elementi, account svuotato e ripristinato identico), `tools/sql/ta_protezioni.sql` (due account, anonimo e server su un Postgres temporaneo: `bash tools/sql/run.sh`).
+
+### Avvisi sui guasti dei dati (server, 2 gennaio 2027)
+- `ta_guasti()` elenca i guasti aperti: nomi cambiati da una fonte, fonte con due errori di fila o ferma da 30 ore (solo campionati con partite nei dieci giorni intorno), ESPN, risultati che non arrivano, una squadra due volte lo stesso giorno, quote, pubblicazione, diretta, spazio oltre 400 MB su 500.
+- `ta_guasti_tick()` (cron `ta-guasti`, 7:05 e 18:05 UTC): scrive la storia in `ta_guasti_log` e manda una notifica sola per i guasti nuovi, con `ta-alerts` (`mode: guasti`), solo ai dispositivi di chi è in `ta_admins`. Un guasto finito si chiude da solo; se torna, avvisa di nuovo.
+- Se si fermano i lavori programmati tace anche l'avviso: per questo il workflow `Supabase attivo` fallisce (email di GitHub) quando l'ultimo giro è più vecchio di 36 ore.
+- **Verifiche:** `tools/sql/ta_guasti.sql` (ogni guasto provato uno per volta), e gli stessi controlli rifatti sui giri veri dal 10 novembre 2026: 107 controlli. Nessun falso allarme, a parte quello sulla diretta fino al 30 dicembre, perché lo storico `ta_live_log` esiste dal 29. Nella copia di prima delle partite doppie (`ta_backup_nomi`) il controllo segnala tutti e tre i campionati (Danimarca, Austria, Champions).
+
+### v1.45 · CLV giusto, ora vera delle quote e prova del metodo
+- **CLV** (`closingOf`, `archiveClosing`, `clv` in `data/trades.ts`): dice se la quota presa era migliore di quella a cui il mercato ha chiuso. Due errori corretti. (1) Un trade aperto in diretta veniva confrontato con la chiusura di prima del via: un Over 2,5 preso a 4,50 al 60' contro 1,90 dava +136,8%. Ora in diretta (`em`, o strategia "In diretta") il CLV non c'è, e il campo nel modulo non compare. (2) La chiusura di Over e Under 2,5 era la media dei bookmaker con il loro margine dentro: il back risultava migliore del vero e il lay peggiore, in media del 6,5% (14.056 partite). Ora il margine si toglie (metodo proporzionale, `marketProbs`) anche sull'1X2, dove vale Betfair se c'è. Se manca una quota del mercato, o il margine è fuori da −5% e +15%, la chiusura non si usa.
+- **Trade già registrati**: niente da rifare e niente riscritto sull'account. Una chiusura salvata identica a quella dell'archivio si riconosce e si corregge mentre si legge; una scritta a mano resta com'è.
+- **Ora delle quote scaricate** (`seenFromHistory` in `data/currentOdds.ts`, `useSeen`): prima era quella in cui **questo dispositivo** vedeva la quota per la prima volta, così una quota di venerdì, aperta la domenica su un altro dispositivo, sembrava nuova e sostituiva quella scritta il sabato. Ora viene da `ta_odds_hist` (ultima volta in cui la quota ha preso il valore di adesso) e resta salvata sul dispositivo; senza rete vale il metodo di prima. La lista "Prima del via" usa la stessa regola (prima lì la quota scritta vinceva sempre, anche se vecchia).
+- **Mercati**: "Usa quote medie bookmaker" e "Usa Betfair (chiusura)" ci sono solo a partita finita. Prima del via copiavano una quota vecchia come se fosse scritta adesso, e con la commissione dell'exchange; i campi vuoti usano già le quote scaricate, con la loro ora. "Betfair Exchange (chiusura)" si chiama così solo a partita finita.
+- Il server e il database non cambiano. Verifica: `tests/v145-quote.test.ts`, `tools/e2e/quote.js`.
+
+**Prova del metodo**
+- **A cosa serve**: capire se un metodo guadagna o se è stata fortuna. Trade → Prova (`#/registro?tab=prova`, `sections/TrialRoom.tsx`, conti in `data/trial.ts`). Solo trade veri, scelta del proprietario. Un metodo alla volta, con regole scritte prima (mercato, lato, in diretta o prima del via, minuto, quota, rischio fisso), numero di trade (100, 300 o 500) e perdita massima. Dal primo trade le regole sono ferme: per cambiarle si chiude la prova e se ne apre un'altra, la vecchia resta nello storico.
+- **Il giudizio arriva solo alla fine** (`verdict`): in utile o in perdita se il rendimento medio è più lontano da zero del margine d'errore (1,96 · deviazione ÷ √n), altrimenti "può essere fortuna". Simulazione di 20.000 prove di un metodo alla pari a quota 2: guardando solo alla fine sembra in utile il 2,5% delle volte, guardando ogni giorno il 17%. Il margine si scrive da 30 trade.
+- **Perdita massima**: toccata quella (punto più basso del risultato cumulato) la prova è finita, anche se dopo si recupera, e i trade nuovi non entrano. Prima di cominciare il modulo dice quante volte un metodo alla pari la tocca: `2·Φ(−B ÷ (sd·√n))`, con B = perdita massima ÷ rischio e sd = √(vincita netta per euro rischiato); torna con la simulazione entro 2 punti. Proposta: 25 volte il rischio, mai oltre il 30% del saldo.
+- **Collegamento dei trade** (`Trade.tr`): nel modulo la casella "Fa parte della prova" è già scelta se mercato, lato e momento sono quelli; si decide prima del risultato, a trade chiuso non si aggiunge e non si toglie. I posti sono quelli decisi all'inizio (aperti compresi, rimborsi esclusi). Chi salta una regola conta lo stesso ma è segnato (`ruleBreaks`, rischio con il 20% di tolleranza); contati anche i trade scritti a risultato già noto (`late`) e quelli uguali ma lasciati fuori.
+- **Stima contro realtà**: il trade aperto da "In diretta" o da Mercati salva la stima della selezione (`Trade.p`); a partita finita si confronta con quante volte l'esito è uscito davvero, anche se il trade è stato chiuso prima.
+- **Dati**: le prove stanno in `ta_user_data` (`settings/trials`), nessun cambio al database. CSV con tre colonne in fondo: prova, stima, minuto di ingresso.
+- Verifica: `tests/prova.test.ts` (conti a mano e simulazione), `tools/e2e/prova.js` (numeri ricalcolati, telefono e computer).
 
 ## Cosa manca (prossime fasi)
 

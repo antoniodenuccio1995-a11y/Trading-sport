@@ -19,7 +19,7 @@ export interface UserRow { kind: string; key: string; value: unknown }
 
 /** Estrae i dati personali da un backup JSON della v0.3 (TradingAnalyticsBackup). */
 export function extractPersonal(doc: Record<string, unknown>): UserRow[] {
-  if (!doc || (doc.format !== "TradingAnalyticsBackup" && !("v3" in doc))) throw new Error("Il file non è un backup di Trading Analytics.");
+  if (!doc || (doc.format !== "TradingAnalyticsBackup" && !("v3" in doc))) throw new Error("Il file non è una copia di Trading Analytics.");
   const out: UserRow[] = [];
   const v3 = (doc.v3 ?? {}) as Record<string, unknown>;
   const list = (kind: string, arr: unknown, key: (x: Record<string, unknown>, i: number) => string) => {
@@ -46,14 +46,15 @@ export function extractPersonal(doc: Record<string, unknown>): UserRow[] {
   return [...new Map(out.map((r) => [`${r.kind}\u0000${r.key}`, r])).values()];
 }
 
-export async function uploadPersonal(rows: UserRow[], onProgress?: (done: number) => void) {
+/** keep = true: gli elementi che nel frattempo esistono già restano com'erano. */
+export async function uploadPersonal(rows: UserRow[], onProgress?: (done: number) => void, keep = false) {
   const sb = await supa();
   const session = await getSession();
   if (!session) throw new Error("Accedi prima di importare.");
   const uid = session.user.id;
   for (let i = 0; i < rows.length; i += 500) {
     const chunk = rows.slice(i, i + 500).map((r) => ({ user_id: uid, kind: r.kind, key: r.key, value: r.value, updated_at: new Date().toISOString() }));
-    const { error } = await sb.from("ta_user_data").upsert(chunk, { onConflict: "user_id,kind,key" });
+    const { error } = await sb.from("ta_user_data").upsert(chunk, { onConflict: "user_id,kind,key", ignoreDuplicates: keep });
     if (error) throw new Error(error.message);
     onProgress?.(Math.min(rows.length, i + 500));
   }
@@ -84,6 +85,8 @@ export interface Trade {
   plan?: ExitPlan; kept?: 0 | 1 | null;
   /** minuto di gioco all'ingresso, quando il trade è aperto dalla diretta (1.38); altrimenti si ricava dall'ora */
   em?: number;
+  /** prova del metodo a cui appartiene; late = scritto quando il risultato si sapeva già; p = stima della selezione all'ingresso (0-1) */
+  tr?: number; late?: 1; p?: number;
 }
 /**
  * Profitto netto di un trade chiuso, stessa formula della v0.3:

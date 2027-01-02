@@ -111,6 +111,10 @@ export const TOURS: Record<string, Tour> = {
     s("[data-tour=discipline]", "La disciplina", "I trade aperti subito dopo una perdita, e com'è andata."),
     s("[data-tour=goals]", "Gli obiettivi", "Risultato, protezione, qualità e disciplina: il piano della squadra."),
   ]),
+  prova: T("prova", "Prova del metodo", [
+    s("[data-tour=login]", "L'accesso", "I trade sono solo tuoi: entra con email e password."),
+    s("[data-tour=trial]", "La prova", "Un metodo, regole scritte prima e un numero di trade. Il giudizio arriva alla fine."),
+  ]),
   schedina: T("schedina", "Schedina", [
     s("[data-tour=legs]", "Eventi", "Una riga per partita: singola o combo. Le aggiungi dalla partita con il tasto + o a mano. La quota la inserisci tu, quella del tuo bookmaker."),
     s("[data-tour=conto]", "Riepilogo", "Probabilità di vincita, quota totale e value. Ogni partita in più abbassa la probabilità."),
@@ -136,6 +140,7 @@ export function tourFor(page: string, tab: string | null): string | null {
   if (page === "squadra") return "team";
   if (page === "impostazioni") return "impostazioni";
   if (page === "registro" && tab === "andamento") return "personale";
+  if (page === "registro" && tab === "prova") return "prova";
   if (page === "registro" || page === "personale" || page === "dati" || page === "schedina") return page;
   return null;
 }
