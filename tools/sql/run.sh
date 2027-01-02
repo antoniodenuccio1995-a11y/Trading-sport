@@ -28,6 +28,7 @@ create function cron.unschedule(text) returns boolean language sql as 'select tr
 create table cron.job(jobid bigint, jobname text, schedule text, command text);
 create function net.http_post(url text, body jsonb default null, params jsonb default null, headers jsonb default null, timeout_milliseconds int default 1)
   returns bigint language sql as 'select 1::bigint';
+create table net._http_response(id bigint, status_code int, content text);
 SQL
 for f in $(ls supabase/migrations/*_ta_*.sql | sort); do
   # queste tre vogliono pg_net o le squadre vere

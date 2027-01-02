@@ -515,6 +515,25 @@ Revisione completa (calcoli, modello, registro, dati, sicurezza, privacy, grafic
 - **Scritte tagliate** a 360 px: intestazioni di "Back e lay nelle partite simili", barra 1 X 2 della Sintesi (nei pezzi stretti solo il numero, sotto il 5% niente) e quote delle prossime partite.
 - **Verifica**: `tools/e2e/indietro.js`. Provato su un telefono simulato, non ancora su uno vero.
 
+### v1.47 · Momentum al minuto, con attacchi pericolosi e possesso
+- **Grafico** (`sections/Momentum.tsx`, conto in `stats/momentum.ts`): una barra al minuto invece che ogni 5. Ogni barra conta il suo minuto più una parte dei 3 prima (1, 0,75, 0,5, 0,25) e riparte da zero dopo l'intervallo. L'asse si allunga con il recupero.
+- **Pesi**: tiro 1, tiro in porta 2, angolo 1, attacco pericoloso 1, possesso fino a 1 punto al minuto a chi ha più palla (50% = 0, 75% = 0,5). Resta un grafico: non entra nella stima.
+- **Attacco pericoloso**: un possesso che arriva nell'ultimo 30% del campo (posizione ESPN da 70 in su), contato una volta, nel minuto in cui ci arriva. ESPN dà le posizioni solo per Serie A, Premier, Championship, Liga, Bundesliga, Ligue 1, Olanda, Portogallo e Champions (`PLAYS` in `espn.ts`). Negli altri campionati il grafico usa il resto e lo scrive nella nota.
+- **Possesso**: ESPN dà la percentuale dall'inizio della partita. Quella di un minuto si ricava dalla differenza tra due righe. Confronto con i passaggi veri su 11 partite (fasce di 5 minuti): correlazione 0,85, scarto medio 8 punti. 0 e 100 valgono "non si sa".
+- **Dati**: `ta_live_log` ha una riga al minuto per un anno, poi ne resta una ogni 5 (servono a studiare quando conviene entrare: ESPN non ridà i minuti passati). `ta-sync` ha la modalità `attacks`, chiamata ogni minuto da `ta_live_tick` a parte dalla diretta, così un errore lì non la ferma: rilegge solo le ultime azioni e salva in `ta_live_da`. `ta_live_series` aggiunge `poss` e `da`. Migrazioni `20270102150000_ta_live_minute.sql` e `20270102160000_ta_live_anno.sql`. Gli attacchi arrivano 1–2 minuti dopo.
+- **La prova** (508 partite finite di quei 9 campionati, ottobre–dicembre 2026, circa 49.700 minuti). Domanda: la squadra che il grafico dà in spinta è quella che fa il prossimo gol, o il prossimo tiro, tra 2 e 11 minuti dopo? Il caso è 50%, una parità vale mezza.
+
+| Cosa conta | Prossimo gol | Prossimo tiro | In più sul gol (errore) |
+|---|---|---|---|
+| tiri, in porta, angoli (fino alla 1.46) | 53,9% | 54,2% | |
+| + attacchi pericolosi | 56,0% | 55,5% | +2,1 (±0,4) |
+| + attacchi pericolosi e possesso (scelta) | 57,2% | 56,4% | +3,3 (±0,5) |
+| tiri, in porta, angoli e possesso (senza azioni) | 57,4% | 56,3% | +3,5 (±0,5) |
+| solo la favorita delle quote | 60,9% | 58,4% | |
+
+  A parità di quote, minuto, punteggio e rossi (regressione provata su partite non usate per regolarla) gli attacchi pericolosi aggiungono più del possesso sui tiri, perché il possesso dice soprattutto chi è la squadra più forte. Sui gol il momentum aggiunge pochissimo alle quote: la parte spiegata passa dal 2,61% al 2,71%. Quindi non si usa per la stima né come segnale d'ingresso.
+- **Verifiche**: `tests/v142-momentum.test.ts`, `tests/v147-attacchi.test.ts` (rileggere a pezzi dà gli stessi numeri), `tools/sql/ta_live.sql` (righe al minuto, somme, pulizia, permessi), `tools/e2e/diretta.js` (altezze rifatte a mano, con e senza attacchi). Il conto degli attacchi in TypeScript dà gli stessi numeri di quello in SQL usato nella prova (23 minuti di una partita vera).
+
 ### v1.49 · La data vera dei dati
 - **Prima** "Dati del …" mostrava l'ora in cui era stato scritto l'indice (`generatedAt`), che cambia a ogni giro anche se una fonte non ha risposto. Ora mostra l'ora delle risposte, e accanto quanti campionati sono in ritardo (porta a "Stato dei dati", con fonte e ultima risposta buona).
 - **Server**: `ta_eta_dati()` (migrazione `20270102180000_ta_eta_dati.sql`, solo per il server) legge `ta_sync_runs`; `ta-sync` la mette nel manifest come `data: { at, late }`. In ritardo = ultimo tentativo fallito, oppure giro passato per gli altri e qui no, solo a campionato in corso. `at` è la risposta più vecchia tra quelli a posto; se falliscono tutti resta quella del giro prima. Se la funzione non risponde si pubblica lo stesso, senza il campo.

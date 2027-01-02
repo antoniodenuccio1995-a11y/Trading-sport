@@ -64,12 +64,13 @@ Aggiornata al 2 gennaio 2027 (versione 1.49). Ordine = priorità proposta; si ca
 | 1.45 | CLV giusto: niente confronto con la quota di prima del via per i trade in diretta, chiusura senza il margine del bookmaker; ora vera delle quote scaricate (una vecchia non sostituisce più quella che hai scritto tu) |
 | 1.45 | Prova del metodo (Trade → Prova): un metodo con regole scritte prima, rischio fisso, numero di trade e perdita massima; margine d'errore, stima contro realtà, disciplina; il giudizio arriva solo alla fine |
 | 1.46 | Dal telefono: Indietro riporta alla lista nello stesso punto e chiude menu e moduli invece di cambiare pagina; il trade che stai scrivendo resta per la giornata finché non lo salvi o lo annulli; Rigio non propone più il giro di una pagina che hai già lasciato; niente più scritte spezzate o tagliate sui telefoni stretti |
+| 1.47 | Momentum al minuto: una barra al minuto, con gli attacchi pericolosi (9 campionati) e il possesso palla oltre a tiri, tiri in porta e angoli; pesi scelti con una prova su 508 partite. Resta un grafico: non entra nella stima |
 | 1.49 | "Dati del …" dice a che ora hanno risposto davvero le fonti e quanti campionati sono in ritardo, con l'elenco in "Stato dei dati" |
 
 ## Prossimi passi
 
 ### 0. Decisi (dicembre 2026), in quest'ordine
-1. **Momentum, seconda parte**: il grafico c'è dalla 1.42. Prima di farlo pesare sulla stima va misurato con `ta_live_log`: a parità di minuto, punteggio e stima, chi ha spinto di più negli ultimi 10 minuti segna più spesso nei 10 dopo? Servono alcune centinaia di partite salvate (si salva dal 29 dicembre 2026) e la prova su partite non usate per la regola. Se non aggiunge niente resta un grafico e lo si scrive.
+1. **Momentum nella stima: per ora no.** Nella prova della 1.47 (508 partite, `docs/ARCHITETTURA_v1.md`) chi spinge segna il prossimo gol il 57% delle volte, la favorita delle quote il 61%, e a parità di quote il momentum aggiunge pochissimo. Da rifare solo con molte più partite, su stagioni non usate per i pesi.
 2. **Strategie, seconda parte**: i pro e contro anche dentro le strategie scritte da chi gioca (la prova su due metà del passato c'è dalla 1.41).
 3. **Taratura fine della stima** (trovata con la 1.39): le favorite in casa fino a 1,80 vincono 3 punti più spesso di quanto dice la stima (66,0% contro 63,0%), e sullo 0-0 al 60' la probabilità di altri due gol è alta di 2–4 punti; con la casa avanti presto il GG è alto di circa 3 punti (1.41). Da correggere in tutta l'app con la solita prova su stagioni non usate.
 

@@ -1,6 +1,6 @@
-// Momentum (1.42): chi sta spingendo, fascia per fascia. Casa sopra la linea, ospiti sotto. Solo un grafico: la stima non lo usa.
+// Momentum (1.42, al minuto dalla 1.47): chi sta spingendo. Casa sopra la linea, ospiti sotto. Solo un grafico: la stima non lo usa.
 import { clockParts, type LiveEvent, type LiveRow, useLiveLog } from "../../data/live";
-import { type Bin, hasCurrent, lately, momentum, pushRate, pushText } from "../../stats/momentum";
+import { type Bin, curve, lately, minText, momentum, pushText } from "../../stats/momentum";
 import { useChartWidth } from "../components/charts";
 
 const HALF = 50, LANE = 18, MID = LANE + HALF, TALL = MID * 2; // lati di 50 px, più una corsia per gol e rossi
@@ -11,15 +11,20 @@ const top = (x: number, y: number, w: number, h: number, up: boolean) => { // ba
 
 export function Momentum({ id, live, H, A }: { id: number; live: LiveRow; H: string; A: string }) {
   const [ref, W] = useChartWidth(720);
-  const log = useLiveLog(id, live, hasCurrent);
-  const bins = momentum(log, live), now = lately(bins);
+  const log = useLiveLog(id, live);
+  const bins = momentum(log, live), mins = curve(bins), now = lately(bins);
   if (!now || bins.length < 2) return null;
-  const x = (m: number) => (m / 90) * W, max = Math.max(4, ...bins.flatMap((b) => [pushRate(b, b.h), pushRate(b, b.a)])), y = (v: number) => (v / max) * HALF;
-  const what = (b: Bin) => `Dal ${b.from}' al ${b.to}'. ${H}: ${pushText(b.h)}. ${A}: ${pushText(b.a)}.`;
+  // l'asse si allunga con il recupero: il 46' parte dopo l'ultimo minuto giocato nel 1° tempo
+  const len = (p: 1 | 2) => Math.max(45, ...mins.filter((x) => x.p === p).map((x) => x.m - (p - 1) * 45)), L1 = len(1), all = L1 + len(2);
+  const x = (p: 1 | 2, m: number) => ((p === 1 ? Math.min(m, L1) : Math.min(L1 + m - 45, all)) / all) * W, w = W / all;
+  const max = Math.max(4, ...mins.flatMap((b) => [b.h, b.a])), y = (v: number) => (v / max) * HALF;
+  const text = (b: Bin, s: "h" | "a") => pushText(b[s], b.poss === null ? null : s === "h" ? b.poss : 100 - b.poss);
+  const attacks = log.some((r) => r.da);
+  const what = (b: Bin) => `${b.to - b.from > 1 ? `Dal ${b.from}' al ${minText(b.p, b.to)}` : `Minuto ${minText(b.p, b.to)}`}. ${H}: ${text(b, "h")}. ${A}: ${text(b, "a")}.`;
   const evs = (s: "h" | "a") => { // due segni vicini si affiancano
     let last = -99;
-    return live.ev.filter((e) => e.side === s).map((e) => ({ e, m: clockParts(e.min)?.base ?? 0 })).sort((p, q) => p.m - q.m)
-      .map(({ e, m }) => ({ e, x: (last = Math.min(W - 6, Math.max(6, x(Math.min(90, m)), last + 13))) }));
+    return live.ev.filter((e) => e.side === s).map((e) => { const c = clockParts(e.min) ?? { base: 0, plus: 0 }; return { e, m: x(c.base > 45 ? 2 : 1, c.base + c.plus) }; }).sort((p, q) => p.m - q.m)
+      .map(({ e, m }) => ({ e, x: (last = Math.min(W - 6, Math.max(6, m, last + 13))) }));
   };
   const goals = live.ev.some((e) => e.side && e.k === "g"), reds = live.ev.some((e) => e.side && e.k === "r");
   const mark = (s: "h" | "a") => evs(s).map(({ e, x: cx }, i) => <Mark key={s + i} e={e} x={cx} y={s === "h" ? 8 : TALL - 8} team={s === "h" ? H : A} />);
@@ -28,14 +33,14 @@ export function Momentum({ id, live, H, A }: { id: number; live: LiveRow; H: str
       <h4>Momentum{(goals || reds) && <small>{goals && <span><i class="mom-k ev-g" />gol</span>}{reds && <span><i class="mom-k ev-r" />rosso</span>}</small>}</h4>
       <div ref={ref}>
         <svg class="chart" viewBox={`0 0 ${W} ${TALL}`} role="img" aria-label={`Chi sta spingendo. ${what(now)}`}>
-          <line class="mom-ht" x1={x(45)} x2={x(45)} y1={LANE} y2={TALL - LANE} />
-          {bins.map((b) => {
-            const l = x(b.from) + 1, w = Math.max(2, x(b.to) - x(b.from) - 2), h = y(pushRate(b, b.h)), a = y(pushRate(b, b.a));
+          <line class="mom-ht" x1={x(1, L1)} x2={x(1, L1)} y1={LANE} y2={TALL - LANE} />
+          {mins.map((b) => {
+            const r = x(b.p, b.m), h = y(b.h), a = y(b.a);
             return (
-              <g key={b.from}>
-                {h > 0 && <path class="mom-h" d={top(l, MID - 1, w, h, true)} />}
-                {a > 0 && <path class="mom-a" d={top(l, MID + 1, w, a, false)} />}
-                <rect class="mom-hit" x={x(b.from)} y={LANE} width={x(b.to) - x(b.from)} height={HALF * 2}><title>{what(b)}</title></rect>
+              <g key={`${b.p}-${b.m}`}>
+                {h > 0 && <path class="mom-h" d={top(r - w + 0.4, MID - 1, w - 0.8, h, true)} />}
+                {a > 0 && <path class="mom-a" d={top(r - w + 0.4, MID + 1, w - 0.8, a, false)} />}
+                <rect class="mom-hit" x={r - w} y={LANE} width={w} height={HALF * 2}><title>{what(b.bin)}</title></rect>
               </g>
             );
           })}
@@ -44,9 +49,10 @@ export function Momentum({ id, live, H, A }: { id: number; live: LiveRow; H: str
         </svg>
         <div class="mom-x" aria-hidden="true"><span>0'</span><span>45'</span><span>90'</span></div>
       </div>
-      <p class="mom-now"><span class="muted">Dal {now.from}' a {live.st === "post" ? "fine partita" : "ora"}</span>
-        <span><i class="mom-k h" /><b>{H}</b> {pushText(now.h)}</span><span><i class="mom-k a" /><b>{A}</b> {pushText(now.a)}</span></p>
-      <p class="note">Ogni barra sono 5 minuti: tiro 1, tiro in porta 2, angolo 1. Tocca una barra per i numeri.</p>
+      <p class="mom-now"><span class="muted">Dal {minText(now.p, now.from)} a {live.st === "post" ? "fine partita" : "ora"}</span>
+        <span><i class="mom-k h" /><b>{H}</b> {text(now, "h")}</span><span><i class="mom-k a" /><b>{A}</b> {text(now, "a")}</span></p>
+      <p class="note">Una barra al minuto, con una parte dei 3 minuti prima. Tiro 1, in porta 2, angolo 1, {attacks ? "attacco pericoloso 1 (palla negli ultimi 30 metri), " : ""}possesso fino a 1.{" "}
+        {!attacks && "Per questo campionato gli attacchi pericolosi non ci sono. "}Dice chi spinge, non chi segnerà. Tocca una barra per i numeri.</p>
     </section>
   );
 }
