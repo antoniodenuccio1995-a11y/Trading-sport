@@ -59,6 +59,7 @@ Aggiornata al 1° gennaio 2027 (versione 1.43). Ordine = priorità proposta; si 
 | 1.41.1 | Registro: etichette back e lay azzurre e rosa, come in diretta e sugli exchange |
 | 1.42 | Momentum in diretta: chi sta spingendo, con tiri, tiri in porta e angoli ogni 5 minuti (grafico, fuori dalla stima); in diretta vale l'ultima quota scritta, in entrata e in uscita; le quote scritte dopo il via non toccano più le analisi di prima |
 | 1.43 | CLV giusto: niente confronto con la quota di prima del via per i trade in diretta, chiusura senza il margine del bookmaker; ora vera delle quote scaricate (una vecchia non sostituisce più quella che hai scritto tu) |
+| 1.44 | Prova del metodo (Trade → Prova): un metodo con regole scritte prima, rischio fisso, numero di trade e perdita massima; margine d'errore, stima contro realtà, disciplina; il giudizio arriva solo alla fine |
 
 ## Prossimi passi
 

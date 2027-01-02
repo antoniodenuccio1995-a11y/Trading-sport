@@ -475,6 +475,15 @@ Revisione completa (calcoli, modello, registro, dati, sicurezza, privacy, grafic
 - **Mercati**: "Usa quote medie bookmaker" e "Usa Betfair (chiusura)" ci sono solo a partita finita. Prima del via copiavano una quota vecchia come se fosse scritta adesso, e con la commissione dell'exchange; i campi vuoti usano già le quote scaricate, con la loro ora. "Betfair Exchange (chiusura)" si chiama così solo a partita finita.
 - Il server e il database non cambiano. Verifica: `tests/v143.test.ts`, `tools/e2e/quote.js`.
 
+### v1.44 · Prova del metodo
+- **A cosa serve**: capire se un metodo guadagna o se è stata fortuna. Trade → Prova (`#/registro?tab=prova`, `sections/TrialRoom.tsx`, conti in `data/trial.ts`). Solo trade veri, scelta del proprietario. Un metodo alla volta, con regole scritte prima (mercato, lato, in diretta o prima del via, minuto, quota, rischio fisso), numero di trade (100, 300 o 500) e perdita massima. Dal primo trade le regole sono ferme: per cambiarle si chiude la prova e se ne apre un'altra, la vecchia resta nello storico.
+- **Il giudizio arriva solo alla fine** (`verdict`): in utile o in perdita se il rendimento medio è più lontano da zero del margine d'errore (1,96 · deviazione ÷ √n), altrimenti "può essere fortuna". Simulazione di 20.000 prove di un metodo alla pari a quota 2: guardando solo alla fine sembra in utile il 2,5% delle volte, guardando ogni giorno il 17%. Il margine si scrive da 30 trade.
+- **Perdita massima**: toccata quella (punto più basso del risultato cumulato) la prova è finita, anche se dopo si recupera, e i trade nuovi non entrano. Prima di cominciare il modulo dice quante volte un metodo alla pari la tocca: `2·Φ(−B ÷ (sd·√n))`, con B = perdita massima ÷ rischio e sd = √(vincita netta per euro rischiato); torna con la simulazione entro 2 punti. Proposta: 25 volte il rischio, mai oltre il 30% del saldo.
+- **Collegamento dei trade** (`Trade.tr`): nel modulo la casella "Fa parte della prova" è già scelta se mercato, lato e momento sono quelli; si decide prima del risultato, a trade chiuso non si aggiunge e non si toglie. I posti sono quelli decisi all'inizio (aperti compresi, rimborsi esclusi). Chi salta una regola conta lo stesso ma è segnato (`ruleBreaks`, rischio con il 20% di tolleranza); contati anche i trade scritti a risultato già noto (`late`) e quelli uguali ma lasciati fuori.
+- **Stima contro realtà**: il trade aperto da "In diretta" o da Mercati salva la stima della selezione (`Trade.p`); a partita finita si confronta con quante volte l'esito è uscito davvero, anche se il trade è stato chiuso prima.
+- **Dati**: le prove stanno in `ta_user_data` (`settings/trials`), nessun cambio al database. CSV con tre colonne in fondo: prova, stima, minuto di ingresso.
+- Verifica: `tests/prova.test.ts` (conti a mano e simulazione), `tools/e2e/prova.js` (numeri ricalcolati, telefono e computer).
+
 ## Cosa manca (prossime fasi)
 
 - Scanner dei mercati, strategie e backtest, validazione cronologica.

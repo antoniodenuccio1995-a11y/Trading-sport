@@ -95,7 +95,7 @@ export function MarketCompare({ m, fc }: { m: Match; fc: Forecast }) {
     setAdding(newTrade(set, {
       mid: m.id, mkey: key, mk: marketLabel(key), d: dayToIso(m.d), lg: leagueName(m.lg), m: `${teamName(m.h)} – ${teamName(m.a)}`,
       side, q: (side === "lay" ? l : b) ?? 0, comm,
-      st: "Da analisi partita", n: p ? `Stima ${Math.round(p * 100)}% · ${EX_NAME[ex]}` : EX_NAME[ex],
+      st: "Da analisi partita", p: p ? Math.round(p * 1000) / 1000 : undefined, n: p ? `Stima ${Math.round(p * 100)}% · ${EX_NAME[ex]}` : EX_NAME[ex],
     }, r ? currentBalance(r.list, set) : set.cap));
   };
   // vista semplice: sul telefono ogni mercato è una riga, i campi si aprono toccandola (sul computer è già una riga)

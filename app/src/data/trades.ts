@@ -4,6 +4,7 @@ import { getSession, loadPersonal, supa, tradePL, type Trade } from "./personal"
 import { planClosed } from "./plan";
 import { played, type Match } from "./types";
 import { marketProbs } from "../stats/market";
+import type { Trial } from "./trial";
 
 export type { Trade };
 
@@ -230,14 +231,16 @@ async function uid() {
   if (!s) throw new Error("Accedi per usare i trade.");
   return s.user.id;
 }
-export async function loadTrades(): Promise<{ trades: Trade[]; settings: TradeSettings; goals: Goals }> {
+/** Le prove del metodo salvate (data/trial.ts). */
+export const trialsOf = (rows: { key: string; value: unknown }[]): Trial[] => { const v = rows.find((r) => r.key === "trials")?.value; return Array.isArray(v) ? (v as Trial[]) : []; };
+export async function loadTrades(): Promise<{ trades: Trade[]; settings: TradeSettings; goals: Goals; trials: Trial[] }> {
   await uid();
   // a pagine: il server ne manda al massimo 1000 per volta e gli altri sparirebbero senza avviso
   const [rows, data] = await Promise.all([loadPersonal("trade"), loadPersonal("settings")]);
   const trades = rows.map((r) => r.value as Trade);
   const set = data.find((r) => r.key === "tradeset")?.value as Partial<TradeSettings> | undefined;
   const goals = data.find((r) => r.key === "goals")?.value as Goals | undefined;
-  return { trades, settings: { ...DEFAULT_SETTINGS, ...(set ?? {}) }, goals: goals ?? {} };
+  return { trades, settings: { ...DEFAULT_SETTINGS, ...(set ?? {}) }, goals: goals ?? {}, trials: trialsOf(data) };
 }
 /** Il trade è stato cambiato o eliminato su un altro dispositivo dopo che l'hai aperto qui. */
 export class TradeConflict extends Error {}
@@ -302,13 +305,14 @@ export function fullOutcomes(t: Trade): { win: number; loss: number } {
 const dec = (x: unknown) => String(x ?? "").replace(".", ",");
 
 export function tradesCsv(list: Trade[]): string {
-  const head = ["data", "campionato", "partita", "mercato", "lato", "quota", "stake", "commissione_pct", "esito", "pl_netto", "quota_chiusura", "clv_pct", "simulato", "strategia", "note", "piano_obiettivo", "piano_stop", "piano_minuto", "piano_seguito"];
+  const head = ["data", "campionato", "partita", "mercato", "lato", "quota", "stake", "commissione_pct", "esito", "pl_netto", "quota_chiusura", "clv_pct", "simulato", "strategia", "note", "piano_obiettivo", "piano_stop", "piano_minuto", "piano_seguito", "prova", "stima_pct", "minuto_ingresso"];
   // un testo che inizia con = + - @ in Excel diventerebbe una formula: l'apostrofo lo lascia testo
   const q = (x: unknown) => {
     const s = String(x ?? ""), formula = /^\s*[=+\-@]/.test(s) && !/^-?\d+([.,]\d+)?$/.test(s);
     return `"${(formula ? "'" + s : s).replace(/"/g, '""')}"`;
   };
   const rows = list.map((t) => [t.d, t.lg, t.m, t.mk, t.side, dec(t.q), dec(t.s), dec(t.comm), RES_LABEL[t.res] ?? t.res, dec(tradePL(t)?.toFixed(2)), dec(closingOf(t)), clv(t) === null ? "" : dec((clv(t)! * 100).toFixed(1)), t.sim ? "sì" : "", t.st ?? "", t.n ?? "",
-    dec(t.plan?.t), dec(t.plan?.s), dec(t.plan?.m), planClosed(t) ? (t.kept === 1 ? "sì" : t.kept === 0 ? "no" : "") : ""]);
+    dec(t.plan?.t), dec(t.plan?.s), dec(t.plan?.m), planClosed(t) ? (t.kept === 1 ? "sì" : t.kept === 0 ? "no" : "") : "",
+    t.tr ? "sì" : "", t.p ? dec((t.p * 100).toFixed(1)) : "", dec(t.em)]);
   return [head, ...rows].map((r) => r.map(q).join(";")).join("\r\n");
 }

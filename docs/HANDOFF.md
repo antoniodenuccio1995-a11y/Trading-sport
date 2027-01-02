@@ -66,6 +66,7 @@ Aggiornato al 1° gennaio 2027, versione **1.43**. Da leggere all'inizio di una 
 | 1.41 | "Entrare adesso?" per gruppi di mercati come sull'exchange (`sections/LiveMarket.tsx`, `stats/liveMarkets.ts`, tabelle `stats/liveTables.ts`), mercati del 1° tempo, modulo breve del trade; "Le tue strategie" in tre parti (`?tipo=passato|prima|diretta`) con creazione a tasti e risultato sul passato in tempo reale |
 | 1.42 | Momentum in diretta (`sections/Momentum.tsx`, `stats/momentum.ts`, funzione `ta_live_series`), ultima quota scritta valida in entrata e in uscita (`data/liveOdds.ts`), quote scritte dopo il via fuori dalle analisi di prima (`data/currentOdds.ts`) |
 | 1.43 | CLV solo per i trade di prima del via e senza margine (`closingOf` in `data/trades.ts`), ora delle quote scaricate da `ta_odds_hist` (`seenFromHistory` in `data/currentOdds.ts`) |
+| 1.44 | Prova del metodo (`data/trial.ts`, `sections/TrialRoom.tsx`, salvata in `settings/trials`): trade veri collegati con `Trade.tr`, stima all'ingresso in `Trade.p` |
 | 1.23 | Stadio 3D nella scheda Minuto per minuto al posto dell'onda: le torri sul campo sono le probabilità (esito, prossimo gol, risultati), con squadre che giocano, pubblico e tabellone; tabella "entro quando arriva il gol" provata su circa 11.800 partite. Piano di uscita dal trade: obiettivo, stop e minuto massimo con gli euro accanto, domanda "Hai seguito il piano?" a trade chiuso e confronto dei rendimenti nella control room. Etichette più leggibili nei temi chiari |
 
 ## Decisioni già prese dal proprietario

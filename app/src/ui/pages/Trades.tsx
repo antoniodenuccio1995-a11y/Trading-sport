@@ -1,4 +1,4 @@
-// Trade: Operazioni (registro) e Andamento (totali, calendario, disciplina, obiettivi). Riservato a chi ha fatto l'accesso.
+// Trade: Operazioni (registro), Andamento (totali, calendario, disciplina, obiettivi) e Prova del metodo. Riservato a chi ha fatto l'accesso.
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { dateShort, dayToIso, todayDay } from "../../data/dates";
 import { tradePL } from "../../data/personal";
@@ -17,7 +17,9 @@ import { TeamBadge } from "../components/badge";
 import { Legend, PALETTE, useChartWidth } from "../components/charts";
 import { Card, DecimalInput, Pager, Seg, Tabs, fmtOdd, parseDecimal, usePaged, usePref } from "../components/common";
 import { BalanceForm } from "../components/BalanceForm";
+import { activeTrial, canJoin, fitsRule, saveTrials, trialStake, type Trial } from "../../data/trial";
 import { ControlRoom } from "../sections/ControlRoom";
+import { TrialFields, TrialLine, TrialRoom } from "../sections/TrialRoom";
 import { Login, useOnReturn, useSession } from "../components/session";
 import { go, href, useRoute } from "../router";
 import { getTrades, publishTrades } from "../../assistant/prefs";
@@ -27,17 +29,17 @@ const pc = (v: number) => `${v < 0 ? "−" : ""}${Math.abs(v * 100).toFixed(1).r
 export const eur = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(2).replace(".", ",")} €`;
 const RES = RES_LABEL;
 
-const TABS: [string, string][] = [["", "Operazioni"], ["andamento", "Andamento"]];
+const TABS: [string, string][] = [["", "Operazioni"], ["andamento", "Andamento"], ["prova", "Prova"]];
 export function TradesPage() {
   const session = useSession(), route = useRoute();
   // #/personale era l'Area personale: ora porta all'Andamento
-  const tab = route.path[0] === "personale" || route.q.get("tab") === "andamento" ? "andamento" : "";
+  const q = route.q.get("tab"), tab = route.path[0] === "personale" || q === "andamento" ? "andamento" : q === "prova" ? "prova" : "";
   return (
     <>
       <div class="page-head"><h1>Trade</h1></div>
       <Tabs tabs={TABS} active={tab} link={(k) => href(["registro"], { tab: k })} />
       {session === undefined ? <Card><p class="empty">Controllo dell'accesso…</p></Card>
-        : session === null ? <Login title="Accedi per vedere i tuoi trade" /> : <Register trend={tab === "andamento"} />}
+        : session === null ? <Login title="Accedi per vedere i tuoi trade" /> : <Register trend={tab === "andamento"} trial={tab === "prova"} />}
     </>
   );
 }
@@ -45,10 +47,11 @@ export function TradesPage() {
 type Curve = "tot" | "strat";
 const uniq = (xs: string[]) => [...new Set(xs.filter(Boolean))].sort((a, b) => a.localeCompare(b, "it"));
 
-function Register({ trend }: { trend: boolean }) {
+function Register({ trend, trial }: { trend: boolean; trial: boolean }) {
   const [trades, setTrades] = useState<Trade[] | null>(null);
   const [set, setSet] = useState<TradeSettings>(DEFAULT_SETTINGS);
   const [goals, setGoals] = useState<Goals>({});
+  const [trials, setTrials] = useState<Trial[]>([]);
   const [err, setErr] = useState("");
   const [edit, setEditTrade] = useState<Trade | null>(null);
   const [opened, setOpened] = useState(0); // ogni apertura è un modulo nuovo: non deve restare il trade di prima
@@ -62,11 +65,11 @@ function Register({ trend }: { trend: boolean }) {
   const setF = (p: Partial<TradeFilter>) => setSaved({ ...f, ...p });
   const store = getStore();
 
-  const read = () => loadTrades().then((r) => { setTrades(r.trades.map(enrich)); setSet(r.settings); setGoals(r.goals); });
+  const read = () => loadTrades().then((r) => { setTrades(r.trades.map(enrich)); setSet(r.settings); setGoals(r.goals); setTrials(r.trials); });
   const reload = () => read().catch((e) => setErr((e as Error).message));
   useEffect(() => { reload(); }, []);
   // Fulvio legge la giornata da qui, senza altre richieste al server
-  useEffect(() => { if (trades) publishTrades(trades, set); }, [trades, set]);
+  useEffect(() => { if (trades) publishTrades(trades, set, trials); }, [trades, set, trials]);
   // link da altre pagine (es. il calendario): #/registro?giorno=2026-11-28 oppure ?lg=…&st=…&mk=…
   const route = useRoute(), qs = route.q.toString();
   useEffect(() => {
@@ -89,7 +92,7 @@ function Register({ trend }: { trend: boolean }) {
   // tornando sull'app si rileggono i trade registrati da un altro dispositivo (non mentre si scrive)
   useOnReturn(() => { if (!edit) read().catch(() => {}); });
   const remove = async (t: Trade) => {
-    if (!confirm(`Eliminare il trade ${t.m} · ${t.mk}?`)) return;
+    if (!confirm(`Eliminare il trade ${t.m} · ${t.mk}?${t.tr ? " Fa parte della prova: sparisce anche da lì." : ""}`)) return;
     try { await deleteTrade(t.id); setTrades((l) => (l ?? []).filter((x) => x.id !== t.id)); } catch (e) { setErr((e as Error).message); }
   };
 
@@ -165,6 +168,13 @@ function Register({ trend }: { trend: boolean }) {
         </div>}
       </Card>
   );
+  if (trial) return (
+    <>
+      {err && <div class="banner err">{err}</div>}
+      <TrialRoom list={all} trials={trials} set={set} today={today} onChange={async (f) => setTrials(await saveTrials(f))}
+        onTrade={(x) => { setEdit(newTrade(set, { tr: x.id, side: x.rule.side, mkey: x.rule.mkey, mk: x.rule.mkey ? marketLabel(x.rule.mkey) : "", s: trialStake(x.risk, x.rule.side, 0) ?? 0 })); go(["registro"]); }} />
+    </>
+  );
   if (trend) return (
     <>
       {err && <div class="banner err">{err}</div>}
@@ -206,6 +216,7 @@ function Register({ trend }: { trend: boolean }) {
         <span class="spacer" />
         <button type="button" class="link-btn" title="Cambia il saldo di partenza" onClick={() => setShowSet(true)}>Saldo {capNow.toFixed(2).replace(".", ",")} € · stake {((capNow * set.pct) / 100).toFixed(2).replace(".", ",")} € <IcoEdit size={15} /></button>
       </div>
+      <TrialLine trials={trials} list={all} />
       {td.lastLoss && td.light !== "stop" && <p class="pause"><b>Ultimo trade di oggi in perdita.</b> Pausa di 30 minuti. Poi: partendo da zero, faresti questo trade con questo stake?</p>}
       {td.afterLossToday > 0 && <p class="muted">Oggi {td.afterLossToday === 1 ? "un trade è stato aperto" : `${td.afterLossToday} trade sono stati aperti`} subito dopo una perdita.</p>}
       {showSet && <BalanceForm value={set} onCancel={() => setShowSet(false)} onSave={async (v) => { await saveSettings(v); setSet(v); setShowSet(false); }} />}
@@ -258,7 +269,7 @@ function Register({ trend }: { trend: boolean }) {
               <tr key={t.id} class={`${t.sim ? "sim" : ""} ${p === null ? "open" : p >= 0 ? "won" : "lost"}`}>
                 <td class="l d-only">{t.d.split("-").reverse().join("/")}</td>
                 <td class="l c-match">{m ? <a class="team-link" href={href(["partita", m.id])}><TeamBadge id={m.h} size={16} /><TeamBadge id={m.a} size={16} /><span>{teamName(m.h)} – {teamName(m.a)}</span></a> : t.m}
-                  <div class="muted" style="font-size:12px"><span class="m-only-i">{t.d.split("-").reverse().join("/")} · </span>{m ? leagueName(m.lg) : t.lg}{t.sim ? " · simulato" : ""}{t.st ? ` · ${t.st}` : ""}{t.n ? ` · ${t.n}` : ""}</div>
+                  <div class="muted" style="font-size:12px"><span class="m-only-i">{t.d.split("-").reverse().join("/")} · </span>{m ? leagueName(m.lg) : t.lg}{t.sim ? " · simulato" : ""}{t.tr ? " · prova" : ""}{t.st ? ` · ${t.st}` : ""}{t.n ? ` · ${t.n}` : ""}</div>
                   {hasPlan(t) && <div class="t-plan">{p === null ? planLine(t.plan!) : t.kept === 1 ? "piano seguito" : t.kept === 0 ? "piano non seguito" : planLine(t.plan!)}</div>}
                   <div class="m-only m-meta">{marketLabel(t.mkey, t.mk)} · <span class={`pill ${t.side === "lay" ? "lay" : "back"}`}>{t.side}</span> {fmtOdd(t.q)} · {Number(t.s).toFixed(2).replace(".", ",")} €{c !== null ? ` · CLV ${c >= 0 ? "+" : ""}${pc(c)}` : ""}</div></td>
                 <td class="l d-only">{marketLabel(t.mkey, t.mk)}</td>
@@ -311,6 +322,10 @@ export function TradeForm({ value, onSave, onCancel, isNew, strategies = [], pri
   const fresh = isNew ?? !value.m, [thought, setThought] = useState(false), snap = getTrades();
   const stop = fresh && !t.sim && t.res === "open" && snap ? brake(snap.list, snap.settings, dayToIso(todayDay()), Date.now(), t) : null;
   const needs = !!stop && (stop.k !== "loss" || !!stop.up), held = needs && !thought;
+  // prova del metodo: un trade entra (o resta fuori) prima che si sappia il risultato
+  const room = !snap ? null : value.tr ? snap.trials.find((x) => x.id === value.tr) ?? null : activeTrial(snap.trials, snap.list), [pick, setPick] = useState<boolean | null>(null);
+  const locked = !fresh && value.res !== "open", joins = !!room && !t.sim && (locked ? !!value.tr : pick ?? (!!value.tr || (fresh && fitsRule(room, t)))) && canJoin(room, snap!.list, t);
+  const trialBox = room && !t.sim && <TrialFields room={room} t={t} on={joins} locked={locked} list={snap!.list} upd={(p) => upd(p)} onPick={setPick} />;
   const store = getStore();
   const m = t.mid ? store.byId.get(t.mid) : undefined;
   const upd = (p: Partial<Trade>) => setT({ ...t, ...p });
@@ -322,7 +337,7 @@ export function TradeForm({ value, onSave, onCancel, isNew, strategies = [], pri
   }, [search]);
   const link = (id: number) => {
     const x = store.byId.get(id)!;
-    upd({ mid: x.id, d: dayToIso(x.d), lg: leagueName(x.lg), m: `${teamName(x.h)} – ${teamName(x.a)}` });
+    upd({ mid: x.id, p: undefined, d: dayToIso(x.d), lg: leagueName(x.lg), m: `${teamName(x.h)} – ${teamName(x.a)}` });
     setSearch("");
   };
   const pl = tradePL(t);
@@ -338,7 +353,7 @@ export function TradeForm({ value, onSave, onCancel, isNew, strategies = [], pri
         <label>Data<input class="input" type="date" value={t.d} onInput={(e) => upd({ d: (e.target as HTMLInputElement).value })} /></label>
         <label>Campionato<input class="input" value={t.lg} onInput={(e) => upd({ lg: (e.target as HTMLInputElement).value })} /></label>
         <label>Mercato
-          <select class="input" value={t.mkey ?? ""} onChange={(e) => { const k = (e.target as HTMLSelectElement).value; upd({ mkey: k || undefined, mk: k ? marketLabel(k) : t.mk }); }}>
+          <select class="input" value={t.mkey ?? ""} onChange={(e) => { const k = (e.target as HTMLSelectElement).value; upd({ mkey: k || undefined, p: undefined, mk: k ? marketLabel(k) : t.mk }); }}>
             <option value="">Altro (scrivi sotto)</option>{MARKET_GROUPS.map((g) => <optgroup key={g.k} label={g.label}>{g.keys.map((k) => <option key={k} value={k}>{marketLabel(k)}</option>)}</optgroup>)}
           </select>
           {!t.mkey && <input class="input" style="margin-top:6px" placeholder="Descrizione mercato" value={t.mk} onInput={(e) => upd({ mk: (e.target as HTMLInputElement).value })} />}
@@ -360,7 +375,7 @@ export function TradeForm({ value, onSave, onCancel, isNew, strategies = [], pri
           <datalist id="ta-strategies">{strategies.map((x) => <option key={x} value={x} />)}</datalist></label>
         <label>Note<input class="input" value={t.n ?? ""} onInput={(e) => upd({ n: (e.target as HTMLInputElement).value })} /></label>
   </>, sim = (
-        <label class="check"><input type="checkbox" checked={!!t.sim} onChange={(e) => upd({ sim: (e.target as HTMLInputElement).checked ? 1 : 0 })} /> Trade simulato (prova, escluso dai totali)</label>
+        <label class="check"><input type="checkbox" checked={!!t.sim} onChange={(e) => upd({ sim: (e.target as HTMLInputElement).checked ? 1 : 0 })} /> Trade simulato (escluso dai totali)</label>
   );
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => { box.current?.scrollIntoView({ behavior: "smooth", block: "start" }); }, []);
@@ -370,10 +385,10 @@ export function TradeForm({ value, onSave, onCancel, isNew, strategies = [], pri
       {quick
         ? <>
             <p class="tf-what"><b>{t.side === "lay" ? "Lay" : "Back"} {marketLabel(t.mkey, t.mk)}</b> <span class="muted">{t.m}</span></p>
-            <div class="form-grid tf-quick">{money}{plan}{sim}</div>
+            <div class="form-grid tf-quick">{money}{plan}{trialBox}{sim}</div>
             <details class="tf-more"><summary>Altri campi</summary><div class="form-grid">{match}{comm}{rest}</div></details>
           </>
-        : <div class="form-grid">{match}{money}{comm}{plan}{rest}{sim}</div>}
+        : <div class="form-grid">{match}{money}{comm}{plan}{rest}{trialBox}{sim}</div>}
       {stop && <div class={`brake ${stop.k}`} role="alert">
         <b>{stop.k === "limit" ? "Fermati per oggi" : stop.k === "pause" ? "Pausa" : "Un attimo"}</b>
         <p>{stop.text}{stop.up ? ` ${stop.up}` : ""}</p>
@@ -382,7 +397,7 @@ export function TradeForm({ value, onSave, onCancel, isNew, strategies = [], pri
       <div class="row" style="margin-top:12px">
         <button class="btn primary" type="button" disabled={busy || held || !t.m || !/^\d{4}-\d{2}-\d{2}$/.test(t.d) || !(t.q > 1) || !(t.s > 0)} onClick={async () => {
           setBusy(true); setErr("");
-          try { const plan = cleanPlan(t.plan), v = { ...t, plan, mk: t.mk || marketLabel(t.mkey) }; await onSave({ ...v, kept: planClosed(v) ? v.kept : null }); } catch (e) { setErr(netError((e as Error).message)); } finally { setBusy(false); }
+          try { const plan = cleanPlan(t.plan), v = { ...t, plan, mk: t.mk || marketLabel(t.mkey), tr: joins ? room!.id : room || t.sim ? undefined : t.tr, late: !joins ? undefined : fresh && t.res !== "open" ? 1 as const : value.late }; await onSave({ ...v, kept: planClosed(v) ? v.kept : null }); } catch (e) { setErr(netError((e as Error).message)); } finally { setBusy(false); }
         }}>Salva</button>
         <button class="btn" type="button" onClick={onCancel}>Annulla</button>
         {pl !== null && <span class={pl >= 0 ? "pos" : "neg"}>Risultato: {eur(pl)}</span>}

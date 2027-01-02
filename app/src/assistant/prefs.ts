@@ -1,6 +1,7 @@
 // Stato di Fulvio condiviso tra il menu (sempre caricato) e l'assistente (caricato dopo l'apertura):
 // acceso/spento, giri già visti o proposti, posizione. Tutto nel browser, con ripiego se la memoria non c'è.
 import type { Trade, TradeSettings } from "../data/trades";
+import type { Trial } from "../data/trial";
 
 const K = { on: "ta.fulvio.on", seen: "ta.fulvio.seen", offered: "ta.fulvio.offered", pos: "ta.fulvio.pos", quiet: "ta.fulvio.quiet", disc: "ta.fulvio.disc", auto: "ta.fulvio.auto" };
 const read = <T,>(k: string, d: T): T => { try { const v = localStorage.getItem(k); return v === null ? d : (JSON.parse(v) as T); } catch { return d; } };
@@ -45,11 +46,11 @@ export function onFulvioCmd(fn: (c: FulvioCmd) => void) { cmdSubs.add(fn); retur
 export const fulvioCmd = (c: FulvioCmd) => cmdSubs.forEach((f) => f(c));
 
 // Registro trade: chi lo ha già caricato (registro o control room) lo condivide, così Fulvio non fa altre richieste.
-export interface TradesSnapshot { list: Trade[]; settings: TradeSettings; at: number }
+export interface TradesSnapshot { list: Trade[]; settings: TradeSettings; trials: Trial[]; at: number }
 let trades: TradesSnapshot | null = null;
 const tradeSubs = new Set<() => void>();
 export const getTrades = () => trades;
-export function publishTrades(list: Trade[], settings: TradeSettings) { trades = { list, settings, at: Date.now() }; tradeSubs.forEach((f) => f()); }
+export function publishTrades(list: Trade[], settings: TradeSettings, trials = trades?.trials ?? []) { trades = { list, settings, trials, at: Date.now() }; tradeSubs.forEach((f) => f()); }
 /** Uscita dall'account: l'assistente dimentica i trade. */
 export function forgetTrades() { trades = null; tradeSubs.forEach((f) => f()); }
 export function onTrades(fn: () => void) { tradeSubs.add(fn); return () => { tradeSubs.delete(fn); }; }
