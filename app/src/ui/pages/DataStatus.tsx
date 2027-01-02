@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useState } from "preact/hooks";
 import { APP_VERSION, SUPABASE_KEY, SUPABASE_URL } from "../../config";
-import { leagueName, refreshStore } from "../../data/store";
+import { lateText, leagueName, refreshStore } from "../../data/store";
 import { played } from "../../data/types";
 import { Card, useStore } from "../components/common";
 import { href } from "../router";
+
+const SOURCE: Record<string, string> = { fd: "football-data", om: "Open Matchday" };
+const when = (iso: string) => new Date(iso).toLocaleString("it-IT", { dateStyle: "short", timeStyle: "short" });
 
 interface Run { at: string; league: string | null; season: string | null; source: string; kind: string; ok: boolean; rows_in: number | null; inserted: number | null; updated: number | null; removed: number | null; message: string | null }
 
@@ -30,10 +33,14 @@ export function DataStatus() {
       <div class="page-head"><h1>Stato dei dati</h1><span class="spacer" /><button class="btn" type="button" disabled={s.syncing} onClick={() => refreshStore()}>{s.syncing ? "Controllo…" : "Controlla aggiornamenti"}</button></div>
       <div class="tiles">
         <div class="tile"><b>{s.matches.length.toLocaleString("it-IT")}</b><span>partite in archivio</span></div>
-        <div class="tile"><b>{s.generatedAt ? new Date(s.generatedAt).toLocaleString("it-IT", { dateStyle: "short", timeStyle: "short" }) : "—"}</b><span>ultima pubblicazione</span></div>
+        <div class="tile"><b>{s.dataAt ? when(s.dataAt) : "—"}</b><span>ultima risposta delle fonti</span></div>
         <div class="tile"><b>{s.leagues.length}</b><span>campionati e coppe</span></div>
         <div class="tile"><b>{s.source === "cache" ? "dispositivo" : s.source === "network" ? "rete" : "—"}</b><span>da dove arrivano i dati che vedi</span></div>
       </div>
+      {s.late.length > 0 && <Card title={lateText(s.late).replace(/^./, (c) => c.toUpperCase())}>
+        <ul>{s.late.map((x) => <li key={x.lg + x.src}><a href={href(["lega", x.lg])}>{leagueName(x.lg)}</a> <span class="muted">· {SOURCE[x.src] ?? x.src} · {x.at ? `ultima risposta ${when(x.at)}` : "nessuna risposta nell’ultimo mese"}</span></li>)}</ul>
+        <p class="note">Qui la fonte non ha risposto all'ultimo controllo: possono mancare risultati o quote recenti. Di solito si sistema da solo al controllo dopo. I campionati fuori da questo elenco sono aggiornati.</p>
+      </Card>}
       <Card title="Copertura per campionato" flush tour="coverage">
         <div class="tw"><table class="t">
           <thead><tr><th class="l">Campionato</th><th>Stagioni</th><th>Giocate</th><th>Con 1° tempo</th><th>In programma</th></tr></thead>
@@ -48,8 +55,8 @@ export function DataStatus() {
       <Card title="Ultime sincronizzazioni" flush tour="runs">
         {runs === null ? <p class="empty">Caricamento…</p> : !runs.length ? <p class="empty">Nessuna sincronizzazione da mostrare.</p> : <div class="tw"><table class="t">
           <thead><tr><th class="l">Quando</th><th class="l">Campionato</th><th class="l">Stagione</th><th class="l">Fonte</th><th>Righe</th><th>Nuove</th><th>Aggiornate</th><th>Rimosse</th><th class="l">Esito</th></tr></thead>
-          <tbody>{runs.map((r, i) => <tr key={i}><td class="l">{new Date(r.at).toLocaleString("it-IT", { dateStyle: "short", timeStyle: "short" })}</td><td class="l">{r.league ? leagueName(r.league) : "—"}</td><td class="l">{r.season ?? "—"}</td>
-            <td class="l">{r.source === "fd" ? "football-data" : r.source === "om" ? "Open Matchday" : r.source} · {r.kind === "results" ? "risultati" : r.kind === "fixtures" ? "calendario" : r.kind}</td>
+          <tbody>{runs.map((r, i) => <tr key={i}><td class="l">{when(r.at)}</td><td class="l">{r.league ? leagueName(r.league) : "—"}</td><td class="l">{r.season ?? "—"}</td>
+            <td class="l">{SOURCE[r.source] ?? r.source} · {r.kind === "results" ? "risultati" : r.kind === "fixtures" ? "calendario" : r.kind}</td>
             <td>{r.rows_in ?? "—"}</td><td>{r.inserted ?? "—"}</td><td>{r.updated ?? "—"}</td><td>{r.removed ?? "—"}</td><td class={`l ${r.ok ? "pos" : "neg"}`}>{r.ok ? "ok" : r.message}</td></tr>)}</tbody>
         </table></div>}
       </Card>

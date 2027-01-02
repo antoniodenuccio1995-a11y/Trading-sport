@@ -29,6 +29,7 @@ DESKTOP=1 run e2e/goals.js          # … e computer
 run e2e/lay.js                      # trade dall'analisi partita: quota giusta cambiando back/lay
 run e2e/install.js "$REPO/app/dist" # pulsante "Installa l'app"
 run e2e/update.js "$REPO/app/dist"  # dati nuovi e avviso di nuova versione con l'app aperta
+run e2e/eta.js "$REPO/app/dist"     # 1.47 data vera dei dati: ora delle fonti, campionati in ritardo, Aggiorna (telefono e computer)
 run e2e/versione.js "$REPO/app/dist" # versione nuova: file vecchi tolti dal dispositivo, apertura senza rete
 run e2e/fulvio.js                    # Fulvio: giri, striscia, pannello, trascinamento, abiti, risultati completi
 run e2e/parere.js                    # il parere da solo all'apertura di una scheda, interruttore

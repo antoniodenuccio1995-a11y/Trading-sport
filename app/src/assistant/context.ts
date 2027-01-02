@@ -2,7 +2,7 @@
 import { preGoals } from "../stats/implied";
 import { localQuotes } from "../data/personal";
 import { dayLong, dayToIso, isoToDay, relativeDay, todayDay } from "../data/dates";
-import { currentSeasonOf, getStore, leagueName, teamName } from "../data/store";
+import { currentSeasonOf, getStore, lateText, leagueName, teamName } from "../data/store";
 import { MATCH_PARTS, matchTab } from "../data/matchTabs";
 import { played } from "../data/types";
 import { suggestedResult } from "../data/trades";
@@ -120,7 +120,10 @@ export function viewOf(route: Route): View {
   if (page === "dati") {
     return {
       ...base, key: "dati", label: "Stato dei dati", outfit: "kit", talkOutfit: "kit",
-      notes: () => [{ tone: "info", text: s.generatedAt ? `${s.matches.length.toLocaleString("it-IT")} partite in archivio, dati del ${new Date(s.generatedAt).toLocaleString("it-IT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}.` : "Dati non ancora caricati." }],
+      notes: () => [
+        { tone: "info", text: s.dataAt ? `${s.matches.length.toLocaleString("it-IT")} partite in archivio, dati del ${new Date(s.dataAt).toLocaleString("it-IT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}.` : "Dati non ancora caricati." },
+        ...(s.late.length ? [{ tone: "warn" as const, text: `${lateText(s.late)}: la fonte non ha risposto.` }] : []),
+      ],
     };
   }
   // Partite del giorno

@@ -35,8 +35,12 @@ export interface SeasonSnapshot {
 export interface RefSnapshot {
   v: number; leagues: League[]; teams: ([number, string, string, string] | [number, string, string, string, string | null])[];
 }
+/** Campionato rimasto indietro: la fonte che non ha risposto e la sua ultima risposta buona (null = nessuna da un mese). */
+export interface Late { lg: string; src: string; at: string | null }
 export interface Manifest {
   v: number; generatedAt: string; ref: { path: string };
+  /** A che ora hanno risposto le fonti (manca nei manifest di prima della 1.47). */
+  data?: { at: string | null; late: Late[] };
   seasons: { season: string; path: string; n: number; updatedAt: string }[];
 }
 

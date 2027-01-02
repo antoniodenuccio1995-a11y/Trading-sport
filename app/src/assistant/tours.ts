@@ -16,7 +16,7 @@ export const TOURS: Record<string, Tour> = {
     s([".bnav", ".side .nav"], "Il menu", "Partite, Trade, Strategie e Schedina. Campionati e impostazioni stanno nel menu ☰."),
     s(".search", "Cerca", "Due lettere di una squadra o di un campionato e ci sei."),
     s(".refresh", "Aggiorna", "Gli ultimi risultati, subito. In automatico arrivano tre volte al giorno."),
-    s(".status-pill", "L'ora dei dati", "Quando sono stati pubblicati i dati che vedi."),
+    s(".status-pill", "L'ora dei dati", "Quando hanno risposto le fonti dei dati. Se una è in ritardo, lo leggi qui."),
     s("[data-tour=settings-link]", "Su misura", "In Impostazioni scegli cosa vedere e nascondi il resto."),
     ME,
   ]),

@@ -268,8 +268,11 @@ async function publish(force = false) {
     if (pub.ref?.path) stale.push(pub.ref.path);
     pub.ref = { path: refPath };
   }
+  // generatedAt cambia a ogni pubblicazione; "data" dice a che ora hanno risposto davvero le fonti (se manca, l'app usa generatedAt)
+  const { data: age, error: e4 } = await db.rpc("ta_eta_dati");
+  if (e4) console.error(`ta_eta_dati: ${e4.message}`);
   const manifest = {
-    v: 1, generatedAt: new Date().toISOString(), ref: pub.ref,
+    v: 1, generatedAt: new Date().toISOString(), data: age ?? undefined, ref: pub.ref,
     seasons: Object.entries(pub.seasons).sort(([a], [b]) => a.localeCompare(b)).map(([season, v]) => ({ season, ...v })),
   };
   await upload("v1/manifest.json", JSON.stringify(manifest), "60");
