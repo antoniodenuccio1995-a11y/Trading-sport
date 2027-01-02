@@ -6,7 +6,7 @@
 //   {mode:'refresh'}                                      tutte le leghe (stagione corrente) + quote + pubblicazione
 //   {mode:'logos', limit?:12}                             cerca gli stemmi mancanti su TheSportsDB
 //   {mode:'espn', league:'I1', full?:true, season?:'2024/25'}  minuti dei gol (e intervallo, se manca) da ESPN; full = tutta la stagione
-//   {mode:'live'}                                         diretta da ESPN delle partite iniziate da poco o in partenza → v1/live.json
+//   {mode:'live', hours?:24}                              diretta da ESPN delle partite iniziate da poco o in partenza → v1/live.json
 //   {mode:'attacks'}                                      attacchi pericolosi delle partite in corso (azioni ESPN) → ta_live_da
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
 import { type DaMin, dangerous, type DbFixture, type DbGame, type EspnGame, type EspnLive, espnGames, espnLive, espnPlays, finals, liveDays, matchGames, matchLive, mergeDa, type Play, PLAYS, seasonMonths } from "./espn.ts";
@@ -193,12 +193,15 @@ async function syncFixturesOdds(leagues: League[]) {
 /**
  * Diretta: partite con calcio d'inizio tra 4 ore fa e 15 minuti da ora, dai campionati con fonte ESPN.
  * Un tabellone per campionato e giorno; il risultato va in v1/live.json (cache di 20 secondi), letto dall'app.
+ * Al primo minuto di ogni ora (o con `hours`) guarda anche le partite più vecchie ancora senza risultato ufficiale,
+ * per recuperare quelli persi (server fermo, supplementari): entrano solo tra i finali, non tra le partite in corso.
  */
-async function syncLive(leagues: League[]) {
+async function syncLive(leagues: League[], hours = new Date().getUTCMinutes() ? 4 : 24) {
   const slug = new Map(leagues.filter((l) => l.espn_slug).map((l) => [l.code, l.espn_slug!]));
-  const now = Date.now();
+  const now = Date.now(), start = new Date(now - 4 * 3600000).toISOString();
   const { data: rows, error } = await db.from("ta_matches").select("id,league,kickoff,home_id,away_id")
-    .in("league", [...slug.keys()]).gte("kickoff", new Date(now - 4 * 3600000).toISOString()).lte("kickoff", new Date(now + 15 * 60000).toISOString());
+    .in("league", [...slug.keys()]).gte("kickoff", new Date(now - hours * 3600000).toISOString()).lte("kickoff", new Date(now + 15 * 60000).toISOString())
+    .or(`kickoff.gte.${start},status.neq.finished`);
   if (error) throw new Error(error.message);
   const names = await teamNames((rows ?? []).flatMap((r) => [r.home_id, r.away_id]));
   const byLeague = new Map<string, DbFixture[]>();
@@ -221,9 +224,10 @@ async function syncLive(leagues: League[]) {
     }
   }
   const f = await liveFinals(m);
+  for (const r of rows ?? []) if (Date.parse(r.kickoff) < Date.parse(start)) delete m[r.id];
   await upload("v1/live.json", JSON.stringify({ v: 1, at: new Date().toISOString(), m, f }), "20");
   if (errors.length) await logError(null, null, "espn", "live", errors.join("; "));
-  return { fixtures: rows?.length ?? 0, matched: Object.keys(m).length, calls, errors };
+  return { fixtures: rows?.length ?? 0, matched: Object.keys(m).length, finals: Object.keys(f).length, calls, errors };
 }
 
 /**
@@ -453,7 +457,7 @@ Deno.serve(async (req) => {
   const { data: ok } = await db.rpc("ta_check_sync_token", { p_token: token });
   if (!ok) return json({ error: "non autorizzato" }, 401);
 
-  let body: { mode?: string; league?: string; scope?: "current" | "all"; force?: boolean; limit?: number; name?: string; full?: boolean; season?: string } = {};
+  let body: { mode?: string; league?: string; scope?: "current" | "all"; force?: boolean; limit?: number; name?: string; full?: boolean; season?: string; hours?: number } = {};
   try { body = await req.json(); } catch { /* corpo vuoto */ }
   const t0 = Date.now();
   try {
@@ -472,7 +476,7 @@ Deno.serve(async (req) => {
       if (!lg) return json({ error: `campionato ${body.league} non attivo` }, 400);
       return json({ league: lg.code, espn: await syncEspn(lg, body.season ?? currentSeason(), body.full !== false), ms: Date.now() - t0 });
     }
-    if (body.mode === "live") return json({ live: await syncLive(leagues as League[]), ms: Date.now() - t0 });
+    if (body.mode === "live") return json({ live: await syncLive(leagues as League[], body.hours), ms: Date.now() - t0 });
     if (body.mode === "attacks") return json({ attacks: await syncAttacks(leagues as League[]), ms: Date.now() - t0 });
     if (body.mode === "logos") return json({ logos: await syncLogos(body.limit ?? 12), ms: Date.now() - t0 });
     if (body.mode === "probe-logos") {
