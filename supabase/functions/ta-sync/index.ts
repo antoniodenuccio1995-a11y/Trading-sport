@@ -7,13 +7,15 @@
 //   {mode:'logos', limit?:12}                             cerca gli stemmi mancanti su TheSportsDB
 //   {mode:'espn', league:'I1', full?:true, season?:'2024/25'}  minuti dei gol (e intervallo, se manca) da ESPN; full = tutta la stagione
 //   {mode:'live'}                                         diretta da ESPN delle partite iniziate da poco o in partenza → v1/live.json
+//   {mode:'attacks'}                                      attacchi pericolosi delle partite in corso (azioni ESPN) → ta_live_da
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
-import { type DbFixture, type DbGame, type EspnGame, espnGames, espnLive, liveDays, matchGames, matchLive, seasonMonths } from "./espn.ts";
+import { type DaMin, dangerous, type DbFixture, type DbGame, type EspnGame, type EspnLive, espnGames, espnLive, espnPlays, liveDays, matchGames, matchLive, mergeDa, type Play, PLAYS, seasonMonths } from "./espn.ts";
 import { decode, fdExtraSeason, fdRow, goalsByMatch, MatchRow, omRow, parseCsv, seasonCode, seasonOf, withGoalSides } from "./parse.ts";
 
 const FD = "https://www.football-data.co.uk";
 const OM = "https://raw.githubusercontent.com/oladeeayo/open-matchday/master/data";
 const ESPN = "https://site.api.espn.com/apis/site/v2/sports/soccer";
+const ESPN_PLAYS = "https://sports.core.api.espn.com/v2/sports/soccer/leagues";
 const FIRST_SEASON = 2021;
 const BUCKET = "ta-data";
 
@@ -223,6 +225,55 @@ async function syncLive(leagues: League[]) {
   return { fixtures: rows?.length ?? 0, matched: Object.keys(m).length, calls, errors };
 }
 
+/** Azioni per pagina (circa 18 minuti di gioco) e azioni già lette da rileggere: ESPN corregge le ultime. */
+const PAGE = 300, AGAIN = 60;
+
+/**
+ * Attacchi pericolosi delle partite in corso, dalle azioni di ESPN. È una chiamata a parte da syncLive:
+ * i file delle azioni pesano, e se qualcosa va storto la diretta non si ferma. Si rilegge solo la fine della partita.
+ */
+async function syncAttacks(leagues: League[]) {
+  const { data: file, error } = await db.storage.from(BUCKET).download("v1/live.json");
+  if (error) throw new Error(error.message);
+  const live = Object.entries((JSON.parse(await file.text()) as { m: Record<string, EspnLive> }).m).filter(([, g]) => g.st !== "pre" && g.eid && g.hid && g.aid);
+  if (!live.length) return { matches: 0 };
+  const ids = live.map(([id]) => Number(id)), slug = new Map(leagues.map((l) => [l.code, l.espn_slug ?? ""]));
+  const [rows, saved] = await Promise.all([db.from("ta_matches").select("id,league").in("id", ids), db.from("ta_live_da").select("match_id,n,da,fin").in("match_id", ids)]);
+  if (rows.error || saved.error) throw new Error((rows.error ?? saved.error)!.message);
+  const league = new Map(rows.data.map((r) => [r.id as number, slug.get(r.league) ?? ""]));
+  const old = new Map(saved.data.map((r) => [r.match_id as number, r as { n: number; da: DaMin[] | null; fin: boolean }]));
+  const todo = live.filter(([id]) => PLAYS.has(league.get(Number(id)) ?? "") && !old.get(Number(id))?.fin);
+  const errors: string[] = [];
+  let done = 0;
+  const one = async ([key, g]: [string, EspnLive]) => {
+    const id = Number(key), was = old.get(id), first = Math.max(1, Math.floor(((was?.n ?? 0) - AGAIN) / PAGE) + 1);
+    const plays: Play[] = [];
+    let n = 0;
+    for (let page = first, pages = first; page <= pages; page++) {
+      const res = await fetch(`${ESPN_PLAYS}/${league.get(id)}/events/${g.eid}/competitions/${g.eid}/plays?limit=${PAGE}&page=${page}`, { headers: { "user-agent": "TradingAnalytics/1.0 (uso personale)" }, signal: AbortSignal.timeout(20000) });
+      if (res.status === 404) break; // nessuna azione per questa partita
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const j = await res.json() as { count?: number; pageCount?: number };
+      n = Number(j.count) || 0; pages = Number(j.pageCount) || 0;
+      plays.push(...espnPlays(j, g.hid, g.aid));
+    }
+    const last = plays[plays.length - 1];
+    if (!last && first > 1) return; // pagina senza azioni con la palla: si riprova tra un minuto
+    // di solito sono circa 16 azioni al minuto: se sono poche, per questa partita ESPN non le dà tutte. Si salva "non si sa" (null), non zero attacchi.
+    const da = last && n >= 5 * last.m ? mergeDa(was?.da ?? [], dangerous(plays), first > 1 ? plays[0] : null) : null;
+    const { error: e } = await db.from("ta_live_da").upsert({ match_id: id, n, da, fin: g.st === "post", at: new Date().toISOString() });
+    if (e) throw new Error(e.message);
+    done++;
+  };
+  // quattro partite per volta, per non tenere in memoria troppi file
+  const queue = [...todo];
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    for (let x = queue.shift(); x; x = queue.shift()) await one(x).catch((e) => { errors.push(`${x![0]}: ${(e as Error).message}`); });
+  }));
+  if (errors.length) await logError(null, null, "espn", "attacks", errors.join("; "));
+  return { matches: todo.length, saved: done, errors };
+}
+
 async function sha(text: string) {
   const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
   return [...new Uint8Array(h)].slice(0, 6).map((b) => b.toString(16).padStart(2, "0")).join("");
@@ -400,6 +451,7 @@ Deno.serve(async (req) => {
       return json({ league: lg.code, espn: await syncEspn(lg, body.season ?? currentSeason(), body.full !== false), ms: Date.now() - t0 });
     }
     if (body.mode === "live") return json({ live: await syncLive(leagues as League[]), ms: Date.now() - t0 });
+    if (body.mode === "attacks") return json({ attacks: await syncAttacks(leagues as League[]), ms: Date.now() - t0 });
     if (body.mode === "logos") return json({ logos: await syncLogos(body.limit ?? 12), ms: Date.now() - t0 });
     if (body.mode === "probe-logos") {
       const r = await tsdbSearch(body.name ?? "Arsenal");
