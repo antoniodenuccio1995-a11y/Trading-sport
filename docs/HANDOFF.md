@@ -1,6 +1,6 @@
 # Passaggio di consegne · Trading Analytics
 
-Aggiornato al 1° gennaio 2027, versione **1.42**. Da leggere all'inizio di una nuova sessione, insieme a [`CLAUDE.md`](../CLAUDE.md).
+Aggiornato al 2 gennaio 2027, versione **1.43**. Da leggere all'inizio di una nuova sessione, insieme a [`CLAUDE.md`](../CLAUDE.md).
 
 ## Come ripartire (messaggio da incollare in una nuova sessione)
 
@@ -65,6 +65,7 @@ Aggiornato al 1° gennaio 2027, versione **1.42**. Da leggere all'inizio di una 
 | 1.40 | Vista semplice (`data/layout.ts`, `components/layout.tsx`), partita a 5 schede (`data/matchTabs.ts`), Sintesi con quota in pari e quota scritta (`stats/verdict.ts`), Trade unico, menu a 5 voci, Account in Impostazioni (`sections/Account.tsx`), campionato a 4 schede |
 | 1.41 | "Entrare adesso?" per gruppi di mercati come sull'exchange (`sections/LiveMarket.tsx`, `stats/liveMarkets.ts`, tabelle `stats/liveTables.ts`), mercati del 1° tempo, modulo breve del trade; "Le tue strategie" in tre parti (`?tipo=passato|prima|diretta`) con creazione a tasti e risultato sul passato in tempo reale |
 | 1.42 | Momentum in diretta (`sections/Momentum.tsx`, `stats/momentum.ts`, funzione `ta_live_series`), ultima quota scritta valida in entrata e in uscita (`data/liveOdds.ts`), quote scritte dopo il via fuori dalle analisi di prima (`data/currentOdds.ts`) |
+| 1.43 | Copia dei tuoi dati in Impostazioni → Account (`data/backup.ts`, `ui/sections/DataCopy.tsx`), permessi e limiti per account nel database (migrazione `ta_protezioni`), prove del database in `tools/sql/` |
 | 1.23 | Stadio 3D nella scheda Minuto per minuto al posto dell'onda: le torri sul campo sono le probabilità (esito, prossimo gol, risultati), con squadre che giocano, pubblico e tabellone; tabella "entro quando arriva il gol" provata su circa 11.800 partite. Piano di uscita dal trade: obiettivo, stop e minuto massimo con gli euro accanto, domanda "Hai seguito il piano?" a trade chiuso e confronto dei rendimenti nella control room. Etichette più leggibili nei temi chiari |
 
 ## Decisioni già prese dal proprietario
@@ -96,6 +97,7 @@ Aggiornato al 1° gennaio 2027, versione **1.42**. Da leggere all'inizio di una 
 - **Figma:** il proprietario deve ancora collegarlo (claude.ai → Personalizza → Connettori, poi una sessione nuova); l'host `mcp.figma.com` è già permesso nell'ambiente "Trading-sport".
 
 ## Supabase
+Il 2 gennaio 2027 è stata applicata la migrazione `ta_protezioni` (1.43). **Regola per le tabelle `ta_*` nuove:** Supabase dà da solo tutti i permessi ad `anon` e `authenticated`, quindi nella migrazione servono `revoke all` e poi solo i `grant` che l'app usa, oltre alla RLS; poi `bash tools/sql/run.sh`.
 Il 1° gennaio 2027 è stata applicata la migrazione `ta_live_series` (momentum, 1.42) e provata con le partite in corso: l'app riceve i numeri della partita, la tabella `ta_live_log` resta chiusa. L'avviso di Supabase "Public Can Execute SECURITY DEFINER Function" su `ta_live_series` è voluto.
 Il 27 dicembre 2026 è stata pubblicata la Edge Function `ta-sync` versione 9 (codice del repository, con la modalità `live`) e applicata la migrazione `ta_live`. Il 28 dicembre 2026 è uscita la versione 10 (quote Pinnacle in `parse.ts`) con la migrazione `ta_pinnacle`. Prima di ripubblicarla controllare che la versione attiva sia ancora la 10 (`get_edge_function`).
 Il 28 dicembre 2026 è stata pubblicata la Edge Function `ta-alerts` (versione 1, `verify_jwt: false`, file `index.ts`, `rules.ts`, `webpush.ts`) e applicata la migrazione `ta_alerts`: `ta_live_tick` ora chiama anche gli avvisi. Con la 1.41 `ta-alerts/model.ts` è stato rigenerato ma **non ripubblicato**: le funzioni che il server usa danno gli stessi numeri; andrà online con la prossima pubblicazione. Il 28 dicembre 2026 (1.36) è uscita `ta-alerts` versione 3: stessi file più `model.ts` rigenerato con la stima in diretta ritarata (va ripubblicata con tutti e quattro i file ogni volta che cambia `app/src/stats/live.ts`). Il 29 dicembre 2026 (1.37) è uscita la versione 4: `rules.ts` e `index.ts` con il collegamento alle liste "Prima del via" (`pre`, partite in `xg.p`). La chiave privata delle notifiche è nel Vault (`ta_vapid_private`); se si perde, generare una coppia nuova, aggiornare `VAPID_PUBLIC` in `config.ts` e in `ta-alerts`, e chi ha le notifiche attive deve riattivarle.

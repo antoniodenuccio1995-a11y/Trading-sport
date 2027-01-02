@@ -1,6 +1,6 @@
 # Roadmap · Trading Analytics
 
-Aggiornata al 1° gennaio 2027 (versione 1.42). Ordine = priorità proposta; si cambia in qualsiasi momento.
+Aggiornata al 2 gennaio 2027 (versione 1.43). Ordine = priorità proposta; si cambia in qualsiasi momento.
 
 ## Fatto
 
@@ -58,6 +58,7 @@ Aggiornata al 1° gennaio 2027 (versione 1.42). Ordine = priorità proposta; si 
 | 1.41 | In diretta: mercati divisi come sull'exchange (esito, gol, GG / NG, 1° tempo, 2° tempo) e per quello scelto come è cambiata la stima dal via, pro e contro con il punteggio di adesso, cosa succede da qui in poi, quota in pari e trade da aprire con un modulo breve; "Le tue strategie" un tipo per volta, creazione con i tasti e risultato sul passato mentre si sceglie |
 | 1.41.1 | Registro: etichette back e lay azzurre e rosa, come in diretta e sugli exchange |
 | 1.42 | Momentum in diretta: chi sta spingendo, con tiri, tiri in porta e angoli ogni 5 minuti (grafico, fuori dalla stima); in diretta vale l'ultima quota scritta, in entrata e in uscita; le quote scritte dopo il via non toccano più le analisi di prima |
+| 1.43 | Copia dei tuoi dati: un file con tutto (trade, quote, strategie, impostazioni) e il ripristino, che mostra cosa cambia prima di scrivere e non cancella niente; database: a ogni ruolo solo i permessi che servono, tetto a dispositivi e dati per account |
 
 ## Prossimi passi
 

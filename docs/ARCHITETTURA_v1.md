@@ -8,7 +8,7 @@
 | Sincronizzazione | Supabase Edge Function `ta-sync` + `pg_cron` | scarica i CSV, riconosce le squadre, aggiorna `ta_matches` |
 | Pubblicazione | Supabase Storage, bucket pubblico `ta-data` | un file JSON compatto per stagione + manifest |
 | App | `app/` (Vite + Preact + TypeScript), GitHub Pages (ramo `gh-pages`) | legge i file, li tiene in cache nel browser, calcola le statistiche |
-| Dati personali | tabella `ta_user_data` (login + RLS) | trade, quote, previsioni, note importati dal backup v0.3 |
+| Dati personali | tabella `ta_user_data` (login + RLS) | trade, quote, strategie degli avvisi, impostazioni; copia e ripristino dalla 1.43 |
 
 ## Perché è veloce
 
@@ -467,6 +467,13 @@ Revisione completa (calcoli, modello, registro, dati, sicurezza, privacy, grafic
 - **Quote in diretta** (`data/liveOdds.ts`, `components/useLiveOdd.tsx`): non arrivano da sole, le scrive chi gioca. Vale l'ultima per mercato e lato, la stessa in "Entrare adesso?" e in "Uscire adesso?" (per chiudere un back serve il lay). Con un gol, o dopo 5 minuti, va confermata con un tocco. Solo su questo dispositivo. Non entra nella stima: si confronterebbe la quota con sé stessa.
 - **Corretto**: una quota scritta in Mercati dopo il via sostituiva quelle di prima della partita nelle analisi (partite simili, strategie, sintesi). Ora `currentOdds` la esclude; la usa solo la tabella dove è stata scritta, che a partita iniziata rimanda a "In diretta". Alla prima modifica dopo il via le quote scritte prima si mettono da parte (`keepPreMatch`), così la stima non perde la sua base. Un `live.json` rovinato non blocca più la pagina della partita.
 - **Verifiche**: `tests/v142-momentum.test.ts`, `tests/v142-quote.test.ts`, `tools/e2e/diretta.js` (altezze delle barre ricalcolate), `tools/e2e/simili.js` (quota ritoccata a partita iniziata); la migrazione provata su un Postgres locale con la tabella e il salvataggio veri.
+
+### v1.43 · Copia dei tuoi dati, e permessi più stretti nel database
+- **Copia** (`data/backup.ts`, riquadro `ui/sections/DataCopy.tsx` in Impostazioni → Account): un file JSON con tutte le righe di `ta_user_data` e le scelte che stanno solo nel browser (strategie tue, minuti, schedina, campionati preferiti, commissione, quote scritte). Le voci del browser sono un elenco chiuso, controllate nella forma: l'accesso non entra mai nel file. La data dell'ultima copia sta nell'account (`settings`/`copia`) e si vede in evidenza dopo 30 giorni.
+- **Ripristino**: il file si controlla prima (formato, versione, numero di elementi, misure), poi si confronta con l'account e si mostra cosa manca, cosa è diverso e cosa è uguale. Di base aggiunge solo quello che manca; sostituire i diversi è un pulsante a parte; non cancella niente. Alla fine rilegge dall'account: è riuscito solo se non manca più niente. Legge anche il backup della v0.3 (il vecchio riquadro di importazione non c'è più).
+- **Permessi** (migrazione `20270102130000_ta_protezioni.sql`): archivio in sola lettura, tabelle personali solo per chi ha fatto l'accesso, contatori solo al server. La RLS resta com'era: i permessi sono un secondo controllo.
+- **Limiti per account**: 10 dispositivi per le notifiche (restano i più recenti), solo indirizzi dei servizi di notifica dei browser; 20.000 elementi e 20 MB di dati personali.
+- **Verifiche**: `tests/copia.test.ts`, `tools/e2e/copia.js` (oltre 1.000 elementi, account svuotato e ripristinato identico), `tools/sql/ta_protezioni.sql` (due account, anonimo e server su un Postgres temporaneo: `bash tools/sql/run.sh`).
 
 ## Cosa manca (prossime fasi)
 
