@@ -649,6 +649,8 @@ tr.over td { background: color-mix(in srgb, var(--neg) 6%, transparent); }
 .more-box[open] summary::before { content: "▾"; }
 .copy-last { margin: 0 0 12px; }
 .copy-last.old b { color: var(--warn); }
+.copy-auto { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.copy-auto p { margin: 0 0 10px; color: var(--muted); }
 .copy-plan { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); overflow-wrap: anywhere; }
 .copy-plan ul { margin: 8px 0; padding-left: 18px; }
 .file-btn { cursor: pointer; position: relative; }

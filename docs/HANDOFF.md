@@ -1,6 +1,6 @@
 # Passaggio di consegne · Trading Analytics
 
-Aggiornato al 2 gennaio 2027, versione **1.47**. Da leggere all'inizio di una nuova sessione, insieme a [`CLAUDE.md`](../CLAUDE.md).
+Aggiornato al 2 gennaio 2027, versione **1.49**. Da leggere all'inizio di una nuova sessione, insieme a [`CLAUDE.md`](../CLAUDE.md).
 
 ## Come ripartire (messaggio da incollare in una nuova sessione)
 
@@ -71,6 +71,7 @@ Aggiornato al 2 gennaio 2027, versione **1.47**. Da leggere all'inizio di una nu
 | 1.45 | Prova del metodo (`data/trial.ts`, `sections/TrialRoom.tsx`, salvata in `settings/trials`): trade veri collegati con `Trade.tr`, stima all'ingresso in `Trade.p` |
 | 1.46 | Tasto Indietro (`ui/history.ts`): posizione della lista, schede senza passi in più, menu e moduli chiusi con Indietro; bozza del trade nuovo (`ta.trades.draft`); Rigio tace quando si cambia pagina; scritte tagliate a 360 px |
 | 1.47 | Momentum al minuto con attacchi pericolosi e possesso (`stats/momentum.ts`, `sections/Momentum.tsx`, `dangerous()` in `ta-sync/espn.ts`, tabella `ta_live_da`) |
+| 1.49 | Copie automatiche della notte nel riquadro "Copia dei tuoi dati" (`autoCopies` in `data/backup.ts`), tabella `ta_user_backup` e funzione `ta_backup_run` (migrazione `ta_copia_notturna`) |
 | 1.23 | Stadio 3D nella scheda Minuto per minuto al posto dell'onda: le torri sul campo sono le probabilità (esito, prossimo gol, risultati), con squadre che giocano, pubblico e tabellone; tabella "entro quando arriva il gol" provata su circa 11.800 partite. Piano di uscita dal trade: obiettivo, stop e minuto massimo con gli euro accanto, domanda "Hai seguito il piano?" a trade chiuso e confronto dei rendimenti nella control room. Etichette più leggibili nei temi chiari |
 
 ## Decisioni già prese dal proprietario
@@ -102,6 +103,7 @@ Aggiornato al 2 gennaio 2027, versione **1.47**. Da leggere all'inizio di una nu
 - **Figma:** il proprietario deve ancora collegarlo (claude.ai → Personalizza → Connettori, poi una sessione nuova); l'host `mcp.figma.com` è già permesso nell'ambiente "Trading-sport".
 
 ## Supabase
+**Da applicare, con la conferma del proprietario:** `20270102180000_ta_copia_notturna.sql` (1.49), copia automatica dei dati personali. Applicarla fa la prima copia e accende il lavoro `ta-backup`; finché manca, l'app non mostra niente. Prima di applicarla controllare che `ta_guasti` nel database sia ancora uguale a `20270102140000_ta_guasti.sql`, perché la migrazione la riscrive con una riga in più. Per spegnere la copia: `select cron.unschedule('ta-backup');` e togliere la riga `backup` da `ta_meta`, altrimenti dopo 30 ore parte l'avviso.
 Il 2 gennaio 2027 è stata applicata la migrazione `20270102130000_ta_protezioni.sql` (1.44): permessi, servizi di notifica ammessi, tetto a dispositivi e dati per account. Gli strumenti Supabase chiedono una conferma a schermo per i comandi che tolgono o cancellano (`revoke`, `drop`, `delete`) e scadono dopo un minuto: avvisare prima il proprietario. **Regola per le tabelle `ta_*` nuove:** Supabase dà da solo tutti i permessi ad `anon` e `authenticated`, quindi nella migrazione servono `revoke all` e poi solo i `grant` che l'app usa, oltre alla RLS; poi `bash tools/sql/run.sh`.
 Il 2 gennaio 2027 è stata applicata la migrazione `20270101230000_ta_nomi_cambiati.sql`. Dal 20 dicembre 2026 Danimarca e Austria avevano 184 partite doppie (e 8 in Champions) perché Open Matchday ha cambiato i nomi delle squadre a stagione in corso. La migrazione ha unito le 17 squadre e tolto le 192 copie; la situazione di prima è in `ta_backup_nomi` (si può cancellare da febbraio 2027, con l'ok del proprietario). `ta_ingest` ora si comporta così: a campionato iniziato un nome mai visto da Open Matchday non crea più copie, ma una riga rossa in "Stato dei dati" con il nome da unire. In quel caso creare l'alias in `ta_team_aliases` (o unire le due squadre con `select public.ta_merge_team(<id nuova>, <id giusta>)`) e riscaricare il campionato con `ta_call_sync`. Le migrazioni che cancellano righe fanno comparire al proprietario una richiesta di conferma di Supabase che scade dopo 60 secondi: lanciarle quando è presente.
 Il 1° gennaio 2027 è stata applicata la migrazione `ta_live_series` (momentum, 1.42) e provata con le partite in corso: l'app riceve i numeri della partita, la tabella `ta_live_log` resta chiusa. L'avviso di Supabase "Public Can Execute SECURITY DEFINER Function" su `ta_live_series` è voluto.

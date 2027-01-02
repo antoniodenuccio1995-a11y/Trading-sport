@@ -534,6 +534,15 @@ Revisione completa (calcoli, modello, registro, dati, sicurezza, privacy, grafic
   A parità di quote, minuto, punteggio e rossi (regressione provata su partite non usate per regolarla) gli attacchi pericolosi aggiungono più del possesso sui tiri, perché il possesso dice soprattutto chi è la squadra più forte. Sui gol il momentum aggiunge pochissimo alle quote: la parte spiegata passa dal 2,61% al 2,71%. Quindi non si usa per la stima né come segnale d'ingresso.
 - **Verifiche**: `tests/v142-momentum.test.ts`, `tests/v147-attacchi.test.ts` (rileggere a pezzi dà gli stessi numeri), `tools/sql/ta_live.sql` (righe al minuto, somme, pulizia, permessi), `tools/e2e/diretta.js` (altezze rifatte a mano, con e senza attacchi). Il conto degli attacchi in TypeScript dà gli stessi numeri di quello in SQL usato nella prova (23 minuti di una partita vera).
 
+### v1.49 · Copia automatica dei dati personali
+- **Nel database** (migrazione `20270102180000_ta_copia_notturna.sql`): `ta_backup_run()` gira alle 2:40 UTC (cron `ta-backup`, prima delle pulizie delle 3:15, 3:25 e 3:35) e scrive in `ta_user_backup` una riga per account e per giorno, con le righe di `ta_user_data` in un solo campo. Se niente è cambiato non scrive. Restano fuori le stesse due righe della copia da file (gol attesi, data dell'ultima copia).
+- **Quante copie**: le ultime 7 e l'ultima di ognuna delle ultime 5 settimane, al massimo 11 e al massimo 30 MB per account; l'ultima resta sempre. Con i dati di oggi sono circa 1,3 MB in tutto. Si contano le copie, non i giorni: un account svuotato non ne produce e quelle buone restano. Sopra 450 MB di database la copia si salta.
+- **Permessi**: ogni account legge solo le sue copie; dall'app nessuno le scrive, le cambia o le cancella. Se si elimina l'account spariscono.
+- **Nell'app**: in Impostazioni → Account si sceglie un giorno e si passa dalla stessa anteprima e dallo stesso ripristino del file (`readAutoCopy`, poi `planRestore` e `restoreCopy`). Senza la tabella il riquadro resta com'era.
+- **Se si ferma**: `ta_meta`/`backup` tiene la data dell'ultimo giro; dopo 30 ore `ta_guasti()` lo segnala.
+- **Cosa non copre**: sta nello stesso database, quindi non serve se si perde l'intero progetto Supabase. Per quello c'è la copia scaricata.
+- **Verifiche**: `tools/sql/ta_copia_notturna.sql` (copia identica, due account, cento giorni di modifiche, account svuotato, tetto di spazio, avviso), `tests/copia.test.ts`, `tools/e2e/copia.js`.
+
 ## Cosa manca (prossime fasi)
 
 - Scanner dei mercati, strategie e backtest, validazione cronologica.
