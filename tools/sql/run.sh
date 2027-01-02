@@ -23,9 +23,9 @@ create function auth.uid() returns uuid language sql as $f$select nullif(current
 grant usage on schema auth to anon, authenticated, service_role;
 create table vault.decrypted_secrets(name text, decrypted_secret text);
 create table storage.buckets(id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
-create function cron.schedule(text, text, text) returns bigint language sql as 'select 1::bigint';
 create function cron.unschedule(text) returns boolean language sql as 'select true';
-create table cron.job(jobid bigint, jobname text, schedule text, command text);
+create table cron.job(jobid bigint default 1, jobname text, schedule text, command text);
+create function cron.schedule(text, text, text) returns bigint language sql as 'insert into cron.job(jobname, schedule, command) values ($1, $2, $3) returning jobid';
 create function net.http_post(url text, body jsonb default null, params jsonb default null, headers jsonb default null, timeout_milliseconds int default 1)
   returns bigint language sql as 'select 1::bigint';
 create table net._http_response(id bigint, status_code int, content text);

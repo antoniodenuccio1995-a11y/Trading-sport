@@ -2,6 +2,7 @@
 import { useState } from "preact/hooks";
 import { syncRules } from "../../data/alerts";
 import { makeCopy, markCopy, parseCopy, planRestore, restoreCopy, type Copy } from "../../data/backup";
+import { syncMyRules } from "../../data/myRules";
 import type { UserRow } from "../../data/personal";
 import { netError } from "../../data/trades";
 import { Card } from "../components/common";
@@ -41,7 +42,7 @@ export function DataCopy({ rows, onDone }: { rows: UserRow[] | null; onDone: () 
     const r = await restoreCopy(found.copy, overwrite, (n, all) => setMsg(`Ripristino: ${n} di ${all}…`));
     close();
     setMsg(`Ripristino completato e ricontrollato: ${things(r.added)} in più${r.replaced ? `, ${r.replaced} ${r.replaced === 1 ? "sostituito" : "sostituiti"}` : ""}.`);
-    void refreshTrades(); void syncRules();
+    void refreshTrades(); void syncRules(); void syncMyRules();
     onDone();
   }, "Ripristino non riuscito");
 

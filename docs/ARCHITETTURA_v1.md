@@ -8,7 +8,7 @@
 | Sincronizzazione | Supabase Edge Function `ta-sync` + `pg_cron` | scarica i CSV, riconosce le squadre, aggiorna `ta_matches` |
 | Pubblicazione | Supabase Storage, bucket pubblico `ta-data` | un file JSON compatto per stagione + manifest |
 | App | `app/` (Vite + Preact + TypeScript), GitHub Pages (ramo `gh-pages`) | legge i file, li tiene in cache nel browser, calcola le statistiche |
-| Dati personali | tabella `ta_user_data` (login + RLS) | trade, quote, strategie degli avvisi, impostazioni; copia e ripristino dalla 1.43 |
+| Dati personali | tabella `ta_user_data` (login + RLS) | trade, quote, strategie (avvisi e, dalla 1.48, quelle provate sul passato), impostazioni; copia e ripristino dalla 1.43 |
 
 ## Perché è veloce
 
@@ -344,7 +344,7 @@ Revisione completa (calcoli, modello, registro, dati, sicurezza, privacy, grafic
 - Rendimento con le quote di chiusura solo dove l'archivio le ha (1X2 back bookmaker, lay Betfair; Over/Under 2,5 back); per il resto percentuale vincente e quota di pareggio, come in diretta.
 - "La tua stima (%)": probabilità scritta da chi gioca, mostrata accanto al passato con la sua quota di pareggio; non cambia i numeri misurati.
 - Le 8 strategie pronte riscritte come regole danno gli stessi numeri (test `strategie.test.ts`).
-- Salvate sul dispositivo (`ta.strat.mine`, massimo 30). In diretta, "Crea un avviso" apre `#/avvisi?nuova=…` con minuto, punteggio, quota massima della favorita e campionato (dalla 1.33 `#/impostazioni?nuova=…`).
+- Salvate sul dispositivo (`ta.strat.mine`, massimo 30) e, dalla 1.48, nell'account. In diretta, "Crea un avviso" apre `#/avvisi?nuova=…` con minuto, punteggio, quota massima della favorita e campionato (dalla 1.33 `#/impostazioni?nuova=…`).
 
 ### v1.33 · Avvisi con filtri in percentuale, strategie in Impostazioni
 - Le strategie degli avvisi (notifiche, elenco, modelli, modulo) stanno in Impostazioni (`ui/sections/MyStrategies.tsx`, `id="strategie-avvisi"`); la pagina Avvisi mostra solo le partite segnalate adesso e gli ultimi avvisi, con il link "Imposta le strategie". Il precompilato arriva da `#/impostazioni?nuova=<JSON>`.
@@ -533,6 +533,20 @@ Revisione completa (calcoli, modello, registro, dati, sicurezza, privacy, grafic
 
   A parità di quote, minuto, punteggio e rossi (regressione provata su partite non usate per regolarla) gli attacchi pericolosi aggiungono più del possesso sui tiri, perché il possesso dice soprattutto chi è la squadra più forte. Sui gol il momentum aggiunge pochissimo alle quote: la parte spiegata passa dal 2,61% al 2,71%. Quindi non si usa per la stima né come segnale d'ingresso.
 - **Verifiche**: `tests/v142-momentum.test.ts`, `tests/v147-attacchi.test.ts` (rileggere a pezzi dà gli stessi numeri), `tools/sql/ta_live.sql` (righe al minuto, somme, pulizia, permessi), `tools/e2e/diretta.js` (altezze rifatte a mano, con e senza attacchi). Il conto degli attacchi in TypeScript dà gli stessi numeri di quello in SQL usato nella prova (23 minuti di una partita vera).
+
+### v1.48 · Le tue strategie nell'account
+- **Prima** le strategie "Sul passato" stavano solo nel browser (`ta.strat.mine`): cambiando telefono si perdevano, e un avviso che ne usava una non la trovava sugli altri dispositivi.
+- **Adesso** (`data/myRules.ts`, `ui/components/useMyRules.ts`): una riga per strategia in `ta_user_data` (kind `studyRule`, key = id, value = la regola con `upd`, ora dell'ultima modifica). Il browser resta la copia di lavoro: funziona anche senza accesso e senza rete. Nessuna migrazione.
+- **Come si mettono d'accordo i dispositivi:** `ta.strat.sync` ricorda quale versione di ogni strategia è già nell'account (`known`) e quali sono state eliminate qui (`del`). Dall'account si toglie solo quello che è stato eliminato con il tasto; se la memoria del browser si perde, le strategie tornano dall'account. Con due modifiche vale la più recente; una modifica vince su un'eliminazione più vecchia.
+- **Quando:** all'avvio, dopo l'accesso, a ogni salvataggio, tornando sull'app dopo 20 secondi, quando torna la rete e dopo un ripristino. Sotto l'elenco si legge dove sono salvate.
+- **Uscita:** "Esci e cancella i dati da qui" toglie anche le strategie, ma si ferma se non sono ancora tutte nell'account. Con un altro account sullo stesso dispositivo, quelle già salvate nel primo non passano al secondo.
+- **Copia e ripristino** (1.44): le righe nuove entrano nella copia da sole.
+- **Verifiche:** `tests/strategie-account.test.ts` (due dispositivi, un account finto), `tools/e2e/strategie-account.js`.
+
+### Spazio del database (server, 2 gennaio 2027)
+- **Limite gratuito:** 500 MB di database, in media giornaliera sul mese e sommando tutti i progetti dell'organizzazione (oltre, il servizio risponde 402). Il blocco in sola lettura è un'altra cosa: scatta quando il disco da 2 GB, registro interno compreso, è pieno al 95%.
+- **Misura:** circa 58 MB in questo progetto (più 15 dei database di sistema), senza le risposte scaricate per le prove (`net._http_response`, scadono dopo 6 ore). La voce che cresce di più era `cron.job_run_details`: 2.900 righe al giorno, circa 190 MB l'anno, mai svuotata. La diretta al minuto occupa circa 100 MB l'anno (serve intera per un anno, per studiare quando conviene entrare); partite, quote e storico dei giri circa 1,3 MB al mese.
+- **Pulizia** (`20270102170000_ta_pulizia_registro.sql`): ogni notte alle 03:35 UTC restano gli ultimi 7 giorni del registro dei lavori `ta-*`. Prova: `tools/sql/ta_pulizia.sql`.
 
 ## Cosa manca (prossime fasi)
 

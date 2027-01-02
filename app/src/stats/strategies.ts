@@ -47,6 +47,8 @@ export interface Rule {
   line: number;
   /** stima di probabilità di chi gioca, in % (resta separata dai numeri del passato) */
   myP?: number | null;
+  /** ora dell'ultima modifica (ms): mette d'accordo i dispositivi con lo stesso account */
+  upd?: number;
 }
 
 export const SCORE_LABEL: Record<ScoreCond, string> = {

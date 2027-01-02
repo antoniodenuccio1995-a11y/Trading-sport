@@ -1,8 +1,9 @@
 // Strategie: come funzionano e cosa è successo nel passato a chi le ha ripetute sempre.
 import { useMemo } from "preact/hooks";
 import { leagueName } from "../../data/store";
-import { runStrategy, STRATS, type FavBand, type Filters, type Rule, type StratDef, type StratId } from "../../stats/strategies";
+import { runStrategy, STRATS, type FavBand, type Filters, type StratDef, type StratId } from "../../stats/strategies";
 import { Card, DecimalInput, Seg, useComm, usePref, useStore } from "../components/common";
+import { useMyRules } from "../components/useMyRules";
 import { builtinRule, newRule, openDraft } from "../sections/MyStudyStrategies";
 import { DEFAULT, LiveNumbers, PreNumbers, StratHead, TrustChip } from "../sections/stratParts";
 
@@ -86,7 +87,7 @@ export function StrategiesPage() {
   const [kind, setKind] = usePref<"pre" | "live">("strat.kind", "live");
   const [saved, setSaved] = usePref<Partial<Filters>>("strat.f", {});
   const [mins, setMins] = usePref<Partial<Record<StratId, number>>>("strat.min", {});
-  const [mine] = usePref<Rule[]>("strat.mine", []);
+  const mine = useMyRules();
   const copy = (d: StratDef, minute: number) => openDraft({ ...builtinRule(d.id as StratId, f, minute), id: String(Date.now()), name: `${d.name} (mia)` });
   const [commission, setComm] = useComm();
   const f: Filters = { ...DEFAULT, ...saved, commission };
