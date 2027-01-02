@@ -1,4 +1,4 @@
-// Data vera dei dati (1.47): in alto si vede l'ora in cui hanno risposto le fonti, e chi è rimasto indietro.
+// Data vera dei dati (1.49): in alto si vede l'ora in cui hanno risposto le fonti, e chi è rimasto indietro.
 const { chromium, devices } = require('playwright');
 const path = require('path'), fs = require('fs'), http = require('http');
 const DIST = process.argv[2], DATA = path.resolve('e2e/data'), SHOTS = path.resolve('e2e/shots');
@@ -12,7 +12,7 @@ const late = (lg, src, at) => ({ lg, src, at });
 // l'indice è sempre pubblicato alle 07:55 italiane del 28 novembre; cambia quello che dicono le fonti
 const GEN = '2026-11-28T06:55:02Z', AT = '2026-11-28T06:30:07.1+00:00';
 const CASES = {
-  vecchio: undefined,                                             // manifest di prima della 1.47
+  vecchio: undefined,                                             // manifest di prima della 1.49
   aposto: { at: AT, late: [] },
   una: { at: AT, late: [late('SP1', 'fd', '2026-11-28T00:36:02+00:00')] },
   tutte: { at: '2026-11-27T17:30:05+00:00', late: ['D1', 'E0', 'F1', 'I1', 'SP1'].flatMap((l) => [late(l, 'fd', '2026-11-27T17:36:00+00:00'), late(l, 'om', null)]) },

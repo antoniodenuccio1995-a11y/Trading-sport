@@ -39,7 +39,7 @@ export interface RefSnapshot {
 export interface Late { lg: string; src: string; at: string | null }
 export interface Manifest {
   v: number; generatedAt: string; ref: { path: string };
-  /** A che ora hanno risposto le fonti (manca nei manifest di prima della 1.47). */
+  /** A che ora hanno risposto le fonti (manca nei manifest di prima della 1.49). */
   data?: { at: string | null; late: Late[] };
   seasons: { season: string; path: string; n: number; updatedAt: string }[];
 }

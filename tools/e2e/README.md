@@ -26,7 +26,7 @@ Le schermate finiscono in `<cartella>/e2e/shots`: guardale (strumento Read) prim
 | `goals.js` | obiettivi (`DESKTOP=1` per il computer) |
 | `install.js <dist>` | pulsante "Installa l'app" (Chrome, iPhone, browser senza installazione) |
 | `update.js <dist>` | dati nuovi e avviso "Nuova versione" con l'app aperta |
-| `eta.js <dist>` | Data vera dei dati (1.47): indice vecchio senza il campo, tutto a posto, una fonte ferma, tutte ferme; etichetta in alto, elenco in "Stato dei dati", messaggio di "Aggiorna"; telefono (360 px) e computer. Stampa `"fails"` (deve essere vuoto) |
+| `eta.js <dist>` | Data vera dei dati (1.49): indice vecchio senza il campo, tutto a posto, una fonte ferma, tutte ferme; etichetta in alto, elenco in "Stato dei dati", messaggio di "Aggiorna"; telefono (360 px) e computer. Stampa `"fails"` (deve essere vuoto) |
 | `versione.js <dist>` | service worker: con una versione nuova i file `.js` e `.css` della vecchia spariscono, i caratteri restano, l'app si apre senza rete. Stampa `"fails"` (deve essere vuoto) |
 | `fulvio.js` | Assistente: benvenuto, giro con riflettore e camminata, proposta del giro, trascinamento, striscia, pannello, abiti, nascondi/mostra, risultati completi |
 | `parere.js` | Il parere del capitano da solo all'apertura di una scheda: una volta per scheda, "Tutto il parere", interruttore nel pannello |

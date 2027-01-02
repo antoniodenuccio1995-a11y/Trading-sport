@@ -515,11 +515,11 @@ Revisione completa (calcoli, modello, registro, dati, sicurezza, privacy, grafic
 - **Scritte tagliate** a 360 px: intestazioni di "Back e lay nelle partite simili", barra 1 X 2 della Sintesi (nei pezzi stretti solo il numero, sotto il 5% niente) e quote delle prossime partite.
 - **Verifica**: `tools/e2e/indietro.js`. Provato su un telefono simulato, non ancora su uno vero.
 
-### v1.47 · La data vera dei dati
+### v1.49 · La data vera dei dati
 - **Prima** "Dati del …" mostrava l'ora in cui era stato scritto l'indice (`generatedAt`), che cambia a ogni giro anche se una fonte non ha risposto. Ora mostra l'ora delle risposte, e accanto quanti campionati sono in ritardo (porta a "Stato dei dati", con fonte e ultima risposta buona).
-- **Server**: `ta_eta_dati()` (migrazione `20270102160000_ta_eta_dati.sql`, solo per il server) legge `ta_sync_runs`; `ta-sync` la mette nel manifest come `data: { at, late }`. In ritardo = ultimo tentativo fallito, oppure giro passato per gli altri e qui no, solo a campionato in corso. `at` è la risposta più vecchia tra quelli a posto; se falliscono tutti resta quella del giro prima. Se la funzione non risponde si pubblica lo stesso, senza il campo.
+- **Server**: `ta_eta_dati()` (migrazione `20270102180000_ta_eta_dati.sql`, solo per il server) legge `ta_sync_runs`; `ta-sync` la mette nel manifest come `data: { at, late }`. In ritardo = ultimo tentativo fallito, oppure giro passato per gli altri e qui no, solo a campionato in corso. `at` è la risposta più vecchia tra quelli a posto; se falliscono tutti resta quella del giro prima. Se la funzione non risponde si pubblica lo stesso, senza il campo.
 - **App**: `dataAge` in `data/store.ts` ricava `dataAt` e `late`; senza il campo vale `generatedAt`, quindi app e server si possono pubblicare in qualsiasi ordine. `generatedAt` resta solo per riconoscere un indice nuovo. Anche "Aggiorna" e Rigio non dicono più "aggiornati" quando le fonti non hanno risposto.
-- **Verifiche**: `tests/v147-data-vera.test.ts`, `tools/sql/ta_eta_dati.sql`, `tools/e2e/eta.js`; la stessa regola rifatta sui giri veri dal 6 dicembre 2026 (83 pubblicazioni): quattro con ritardi, tutti reali (8 dicembre Romania saltata senza errore; 10, 12 e 17 dicembre football-data in errore).
+- **Verifiche**: `tests/v149-data-vera.test.ts`, `tools/sql/ta_eta_dati.sql`, `tools/e2e/eta.js`; la stessa regola rifatta sui giri veri dal 6 dicembre 2026 (83 pubblicazioni): quattro con ritardi, tutti reali (8 dicembre Romania saltata senza errore; 10, 12 e 17 dicembre football-data in errore).
 
 ## Cosa manca (prossime fasi)
 

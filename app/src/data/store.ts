@@ -81,7 +81,7 @@ async function fetchJson<T>(path: string, noStore = false): Promise<T> {
   return res.json() as Promise<T>;
 }
 
-/** Le date di un manifest; quelli di prima della 1.47 hanno solo l'ora di pubblicazione. */
+/** Le date di un manifest; quelli di prima della 1.49 hanno solo l'ora di pubblicazione. */
 export const dataAge = (man: Pick<Manifest, "generatedAt" | "data">): Pick<Store, "generatedAt" | "dataAt" | "late"> =>
   ({ generatedAt: man.generatedAt, dataAt: man.data?.at ?? man.generatedAt, late: man.data?.late ?? [] });
 /** "2 campionati in ritardo" (una riga per fonte: lo stesso campionato può comparire due volte); vuoto se sono tutti a posto. */
