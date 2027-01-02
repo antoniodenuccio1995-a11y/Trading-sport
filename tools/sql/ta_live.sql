@@ -26,11 +26,15 @@ begin
   assert (select jsonb_agg(x->'da') from jsonb_array_elements(s) x) = '[[1,1],[3,1],[3,1],[3,4]]', 'attacchi sommati: ' || s;
   update public.ta_live_da set da = null where match_id = m;
   assert (select bool_and(x->'da' = 'null') from jsonb_array_elements(public.ta_live_series(m)) x), 'senza azioni gli attacchi non si sanno';
-  -- pulizia: dopo 30 giorni restano le righe ogni 5 minuti e il recupero
+  -- pulizia: dopo un anno restano le righe ogni 5 minuti e il recupero; prima non si tocca niente
   insert into public.ta_live_log(match_id, p, m5, min, h, a) values (m, 1, 10, 10, 0, 0);
-  update public.ta_live_log set at = now() - interval '31 days' where match_id = m;
+  update public.ta_matches set kickoff = now() - interval '364 days' where id = m;
+  update public.ta_live_log set at = now() - interval '364 days' where match_id = m;
   insert into public.ta_meta(key, value) values ('live_log', '{"id":1}') on conflict (key) do update set value = excluded.value;
-  update public.ta_matches set kickoff = now() - interval '31 days' where id = m;
+  perform public.ta_live_log_tick();
+  assert (select count(*) from public.ta_live_log where match_id = m) = 5, 'prima di un anno non si cancella niente';
+  update public.ta_live_log set at = now() - interval '366 days' where match_id = m;
+  insert into public.ta_meta(key, value) values ('live_log', '{"id":1}') on conflict (key) do update set value = excluded.value;
   perform public.ta_live_log_tick();
   assert (select array_agg(array[p, m5] order by p, m5) from public.ta_live_log where match_id = m) = array[[1,10],[1,47],[2,45]]::smallint[], 'pulizia: ' || (select string_agg(p || '/' || m5, ' ' order by p, m5) from public.ta_live_log where match_id = m);
   function_ok := has_function_privilege('anon', 'public.ta_live_series(bigint)', 'execute') and not has_function_privilege('anon', 'public.ta_live_log_tick()', 'execute')
