@@ -39,10 +39,16 @@ const ICON = fs.readFileSync(path.join(process.env.REPO || '/home/user/Trading-s
     // tutte le partite di un campionato in corso: stanno in cima, ma il campionato resta nella lista con tutte le sue partite
     const serieA = page.locator('.mg-h[data-lg=I1]'), quante = await serieA.locator('.mg-n').innerText();
     const ids = await page.locator('section.mgroup:has(.mg-h[data-lg=I1]) a.mrow').evaluateAll((l) => l.map((a) => a.getAttribute('href').match(/partita\/(\d+)/)[1]));
-    live = { ...live, at: '2026-11-08T14:30:00Z', m: Object.fromEntries(ids.map((x) => [x, { eid: x, ko: '2026-11-08T14:00Z', st: 'in', ht: false, status: 'X', period: 1, clock: "30'", h: 1, a: 0, rh: 0, ra: 0, sh: {}, sa: {}, ev: [] }])) };
+    await page.locator('.mg-h[data-lg=D2]').click();
+    const altri = await page.locator('section.mgroup:has(.mg-h[data-lg=D2]) a.mrow').evaluateAll((l) => l.map((a) => a.getAttribute('href').match(/partita\/(\d+)/)[1]));
+    live = { ...live, at: '2026-11-08T14:30:00Z', m: Object.fromEntries([...ids, ...altri].map((x) => [x, { eid: x, ko: '2026-11-08T14:00Z', st: 'in', ht: false, status: 'X', period: 1, clock: "30'", h: 1, a: 0, rh: 0, ra: 0, sh: {}, sa: {}, ev: [] }])) };
     await open('2026-11-08T14:30:00Z', '#/?d=2026-11-08');
     await page.waitForSelector('.lv-group', { timeout: 5000 }).catch(() => {});
-    ok('in corso: in cima', ids.length > 1 && (await page.locator('.lv-group a.mrow').count()) === ids.length);
+    ok('in corso: in cima', ids.length > 1 && (await page.locator('.lv-group a.mrow').count()) === ids.length + altri.length);
+    const lghi = await page.locator('.lv-group .lv-lg').allInnerTexts(); o.campionati = lghi;
+    ok('in corso: si legge di che campionato sono', lghi.length === 2 && /Serie A/i.test(lghi[0]) && /2\. Bundesliga/i.test(lghi[1]) && (await page.locator('.lv-group .lv-lg .flag, .lv-group .lv-lg svg, .lv-group .lv-lg img').count()) >= 2);
+    ok('in corso: larghezza', await wide());
+    if (process.env.FOTO) await page.locator('.lv-group').screenshot({ path: `e2e/shots/in-diretta-${tag}.png` });
     ok('in corso: il campionato resta nella lista', (await serieA.count()) === 1 && (await serieA.locator('.mg-n').innerText()) === quante);
     live = { ...live, m: {} }; lives = 0;
 

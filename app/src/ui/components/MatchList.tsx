@@ -65,24 +65,34 @@ export function MatchHead({ cols = ALL }: { cols?: ListCols }) {
   );
 }
 
-/** Partite in corso, tutte insieme in cima alla pagina Partite. */
-export function LiveGroup({ matches }: { matches: Match[] }) {
+/** Le partite divise per campionato, nell'ordine dei campionati. */
+function byLeague(matches: Match[], order: string[]): [string, Match[]][] {
+  const groups = new Map<string, Match[]>();
+  for (const m of matches) (groups.get(m.lg) ?? groups.set(m.lg, []).get(m.lg)!).push(m);
+  return [...groups].sort(([a], [b]) => order.indexOf(a) - order.indexOf(b));
+}
+
+/** Partite in corso, tutte insieme in cima alla pagina Partite, con il nome di ogni campionato (1.50). */
+export function LiveGroup({ matches, order }: { matches: Match[]; order: string[] }) {
   const cols = useListColumns();
   if (!matches.length) return null;
   return (
     <section class={`card flush mgroup lv-group${cols.desk ? " mcols" : ""}`} style={cols.desk ? `--mt:${cols.desk};--mtp:${cols.phone}` : undefined} aria-label="Partite in corso">
       <div class="card-h"><span class="lv-dot" aria-hidden="true" />In diretta ora<span class="spacer" /><span class="muted" style="font-weight:400;font-size:12px">{matches.length} {matches.length === 1 ? "partita" : "partite"}</span></div>
       <MatchHead cols={cols} />
-      {matches.map((m) => <MatchRow key={m.id} m={m} cols={cols} />)}
+      {byLeague(matches, order).map(([lg, list]) => (
+        <div key={lg} role="group" aria-label={leagueName(lg)}>
+          <div class="lv-lg"><Flag country={getStore().leagueByCode.get(lg)?.country ?? ""} size={14} />{leagueName(lg)}</div>
+          {list.map((m) => <MatchRow key={m.id} m={m} cols={cols} />)}
+        </div>
+      ))}
     </section>
   );
 }
 
 /** Partite per campionato, da aprire e chiudere (1.40). green: le partite con una percentuale tra le più alte. */
 export function MatchGroups({ matches, order, green }: { matches: Match[]; order: string[]; green: Set<number> }) {
-  const groups = new Map<string, Match[]>();
-  for (const m of matches) (groups.get(m.lg) ?? groups.set(m.lg, []).get(m.lg)!).push(m);
-  const keys = [...groups.keys()].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  const groups = new Map(byLeague(matches, order)), keys = [...groups.keys()];
   const cols = useListColumns(), { full } = useLayout();
   const [fav] = usePref<string[]>("favLeagues", []);
   // aperti in partenza: i preferiti; senza preferiti il primo. Pochi campionati o "tutti i numeri": tutti. Poi vale la scelta di chi usa l'app

@@ -382,7 +382,7 @@ Revisione completa (calcoli, modello, registro, dati, sicurezza, privacy, grafic
 
 ### v1.35 · Riordino delle sezioni
 - Telefono: barra in basso Partite, Trade, Strategie, Schedina, Personale; il menu completo (Avvisi, Stato dei dati, Impostazioni, campionati) si apre dal tasto ☰ in alto a sinistra (`.top-menu`, al posto del marchio TA). Niente più "Altro".
-- Pagina Partite: le partite in corso del giorno stanno tutte insieme in cima ("In diretta ora", `LiveGroup` in `MatchList.tsx`); dalla 1.49 restano anche nel gruppo del loro campionato.
+- Pagina Partite: le partite in corso del giorno stanno tutte insieme in cima ("In diretta ora", `LiveGroup` in `MatchList.tsx`); dalla 1.49 restano anche nel gruppo del loro campionato, dalla 1.50 sono divise per campionato.
 - Partita in corso: "In diretta" è la prima scheda e si apre da sola se l'indirizzo non chiede un'altra scheda.
 - Impostazioni in tre schede (`?tab=strategie` predefinita, `vedere`, `altro`). In "Le tue strategie": "Da provare sul passato" (`ui/sections/MyStudyStrategies.tsx`, chiave `ta.strat.mine`, prima nella pagina Strategie) e "Con avviso in diretta" (`MyStrategies`). "Copia e modifica" nella pagina Strategie apre l'editor in Impostazioni (`openDraft`). Pezzi comuni in `ui/sections/stratParts.tsx`.
 - Pagina Strategie: solo teoria e numeri del passato; "Come funziona" chiuso di default; note più corte. Testi più semplici in Partite, Squadra (SoTR, PDO), Campionato, Registro, Control room, In diretta.
@@ -552,6 +552,11 @@ Revisione completa (calcoli, modello, registro, dati, sicurezza, privacy, grafic
 - **Limiti:** Romania e Croazia non hanno la diretta, quindi aspettano il risultato ufficiale. Il server segue una partita per 150 minuti dal via (`ta_live_due`): con i supplementari può fermarsi prima della fine, se non si gioca altro.
 - **Peso e velocità:** circa 14 byte per partita (meno di 2 KB con due giornate piene in attesa, 129 partite). Apertura su telefono con processore rallentato 4 volte, 40 prove alternate: 650 ms prima, 653 dopo; seconda apertura 433 e 436.
 - **Verifiche:** `tests/v149-risultati.test.ts`, `tools/e2e/risultati.js`. Sui dati veri: 39 partite seguite in diretta che hanno già il risultato ufficiale, nessuna differenza di punteggio.
+
+### v1.50 · Il campionato in "In diretta ora"
+- Le partite in corso sono divise per campionato, con bandiera e nome, nello stesso ordine della lista sotto (`byLeague` in `MatchList.tsx`, usata da `LiveGroup` e `MatchGroups`; stile `.lv-lg`).
+- **Velocità:** pagina Partite con partite in corso, telefono con processore rallentato 4 volte, 30 prove alternate: riquadro pronto in 871 ms prima, 889 dopo (le prove oscillano di oltre 40 ms; primo quarto 853 e 853).
+- Verifica: `tools/e2e/risultati.js` ("in corso: si legge di che campionato sono"), due campionati insieme, telefono e computer.
 
 ### Spazio del database (server, 2 gennaio 2027)
 - **Limite gratuito:** 500 MB di database, in media giornaliera sul mese e sommando tutti i progetti dell'organizzazione (oltre, il servizio risponde 402). Il blocco in sola lettura è un'altra cosa: scatta quando il disco da 2 GB, registro interno compreso, è pieno al 95%.

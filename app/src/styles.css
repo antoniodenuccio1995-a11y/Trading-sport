@@ -1597,6 +1597,7 @@ a.mrow:hover { color: inherit; }
 }
 .lv-group { border-color: color-mix(in srgb, var(--pos) 45%, var(--line)); }
 .lv-group .card-h { gap: 8px; }
+.lv-lg { display: flex; align-items: center; gap: 8px; padding: 7px 14px; background: var(--surface-2); border-bottom: 1px solid var(--line); font: 700 15px/1.2 var(--font-display); letter-spacing: .02em; }
 .lv-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--pos); box-shadow: 0 0 0 0 color-mix(in srgb, var(--pos) 60%, transparent); animation: lv-pulse 1.8s ease-out infinite; }
 @keyframes lv-pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--pos) 55%, transparent); } 100% { box-shadow: 0 0 0 8px transparent; } }
 @media (prefers-reduced-motion: reduce) { .lv-dot { animation: none; } }

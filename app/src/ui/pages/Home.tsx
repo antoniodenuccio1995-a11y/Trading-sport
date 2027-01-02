@@ -58,7 +58,7 @@ export function Home({ route }: { route: Route }) {
         {fav.length > 0 && <label class="row" style="gap:6px"><input type="checkbox" checked={onlyFav} onChange={(e) => setOnlyFav((e.target as HTMLInputElement).checked)} /> Solo campionati preferiti</label>}
       </div>
       <OpenNow file={lf} />
-      <LiveGroup matches={liveNow} />
+      <LiveGroup matches={liveNow} order={order} />
       <WatchList list={follow.list} rules={follow.rules} />
       {list.length
         ? <MatchGroups matches={list} order={order} green={follow.green} />
