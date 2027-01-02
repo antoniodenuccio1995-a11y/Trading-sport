@@ -63,7 +63,7 @@ Aggiornata al 1° gennaio 2027 (versione 1.42). Ordine = priorità proposta; si 
 ## Prossimi passi
 
 ### 0. Decisi (dicembre 2026), in quest'ordine
-1. **Momentum, seconda parte**: il grafico c'è dalla 1.42. Prima di farlo pesare sulla stima va misurato con `ta_live_log`: a parità di minuto, punteggio e stima, chi ha spinto di più negli ultimi 10 minuti segna più spesso nei 10 dopo? Servono alcune centinaia di partite salvate (si salva dal 29 dicembre 2026) e la prova su partite non usate per la regola. Se non aggiunge niente resta un grafico e lo si scrive.
+1. **Momentum nella stima: per ora no.** Nella prova della 1.44 (508 partite, `docs/ARCHITETTURA_v1.md`) chi spinge segna il prossimo gol il 57% delle volte, la favorita delle quote il 61%, e a parità di quote il momentum aggiunge pochissimo. Da rifare solo con molte più partite, su stagioni non usate per i pesi.
 2. **Strategie, seconda parte**: i pro e contro anche dentro le strategie scritte da chi gioca (la prova su due metà del passato c'è dalla 1.41).
 3. **Taratura fine della stima** (trovata con la 1.39): le favorite in casa fino a 1,80 vincono 3 punti più spesso di quanto dice la stima (66,0% contro 63,0%), e sullo 0-0 al 60' la probabilità di altri due gol è alta di 2–4 punti; con la casa avanti presto il GG è alto di circa 3 punti (1.41). Da correggere in tutta l'app con la solita prova su stagioni non usate.
 

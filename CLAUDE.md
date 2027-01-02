@@ -40,7 +40,7 @@ npm run build     # sito in app/dist
 npm run build:file  # file unico app/dist-file/TradingAnalytics.html (da mandare al proprietario)
 ```
 Verifiche nel browser (Chromium e Playwright già installati): `bash tools/e2e/run-all.sh <cartella-temporanea>` (vedi `tools/e2e/README.md`).
-Se cambi `ta_ingest` o `ta_snapshot`: `bash tools/sql/run.sh` (PostgreSQL temporaneo, non tocca il database vero).
+Se cambi `ta_ingest`, `ta_snapshot` o la diretta (`ta_live_*`): `bash tools/sql/run.sh` (PostgreSQL temporaneo, non tocca il database vero).
 
 ## Come si pubblica (flusso usato finora)
 1. Lavora sul ramo indicato dal sistema per la sessione; prima di iniziare `git fetch origin main && git merge origin/main` (su `main` arrivano anche le altre app).

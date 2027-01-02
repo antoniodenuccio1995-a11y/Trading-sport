@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import type { LiveRow } from "../src/data/live";
-import { curve, FADE, lately, type LogRow, minText, momentum, playMinute, pushOf, pushText } from "../src/stats/momentum";
+import { curve, FADE, lately, type LogRow, minText, momentum, playMinute, possOf, pushOf, pushText } from "../src/stats/momentum";
 
 const S = (sh: number | null, sot: number | null = 0, co: number | null = 0) => ({ sh, sot, co, poss: null, fo: null });
 const live = (x: Partial<LiveRow>): LiveRow => ({ eid: "1", ko: "", st: "in", ht: false, status: "", period: 1, clock: "", h: 0, a: 0, rh: 0, ra: 0, sh: S(0), sa: S(0), ev: [], ...x });
 const row = (p: number, m5: number, h: [number, number, number], a: [number, number, number] = [0, 0, 0]): LogRow => ({ p, m5, sh: [h[0], a[0]], sot: [h[1], a[1]], co: [h[2], a[2]] });
 const span = (b: ReturnType<typeof momentum>) => b.map((x) => [x.p, x.from, x.to, pushOf(x.h), pushOf(x.a)]);
 
-describe("momentum al minuto (1.43)", () => {
+describe("momentum al minuto (1.44)", () => {
   it("un minuto per riga e chiude con quello in corso", () => {
     const log = [row(1, 1, [0, 0, 0]), row(1, 2, [2, 1, 1]), row(1, 3, [2, 1, 1], [1, 1, 0])];
     expect(span(momentum(log, live({ clock: "4'", sh: S(3, 1, 2), sa: S(1, 1, 0) })))).toEqual([[1, 0, 1, 0, 0], [1, 1, 2, 4, 0], [1, 2, 3, 0, 2], [1, 3, 4, 2, 0]]);
@@ -55,7 +55,32 @@ describe("momentum al minuto (1.43)", () => {
   it("ultimi 10 minuti e parole", () => {
     const b = momentum([row(1, 2, [5, 0, 0]), row(1, 3, [6, 0, 0]), row(1, 11, [8, 1, 1], [1, 0, 0])], live({ clock: "13'", sh: S(9, 2, 1), sa: S(1, 0, 0) }));
     expect(lately(b)).toMatchObject({ from: 3, to: 13, h: { sh: 3, sot: 2, co: 1 }, a: { sh: 1, sot: 0, co: 0 } });
-    expect(pushText(lately(b)!.h)).toBe("3 tiri, 2 in porta, 1 angolo"); expect(pushText(lately(b)!.a)).toBe("1 tiro"); expect(pushText({ sh: 0, sot: 0, co: 0 })).toBe("nessun tiro");
+    expect(pushText(lately(b)!.h)).toBe("3 tiri, 2 in porta, 1 angolo"); expect(pushText(lately(b)!.a)).toBe("1 tiro"); expect(pushText({ sh: 0, sot: 0, co: 0, da: 0 })).toBe("nessun tiro");
     expect(lately([])).toBeNull();
+  });
+  it("possesso: dalla percentuale progressiva si ricava quella di ogni fascia, recupero e intervallo compresi", () => {
+    // minuti di palla veri della casa, fascia per fascia: la fonte dà solo la percentuale dall'inizio
+    const real: [number, number, number][] = [[1, 10, 70], [1, 20, 30], [1, 47, 50], [2, 46, 90], [2, 60, 20]];
+    let t = 0, ball = 0, was = 0; const log: LogRow[] = [];
+    for (const [p, m, share] of real) { const now = p === 1 ? m : 47 + m - 45; ball += share * (now - was); was = t = now; log.push({ ...row(p, m, [0, 0, 0]), poss: ball / t }); if (m === 47) log.push({ ...row(2, 45, [0, 0, 0]), poss: ball / t }); }
+    const b = momentum(log, live({ period: 2, clock: "60'" }));
+    expect(b.map((x) => [x.p, x.to])).toEqual(real.map(([p, m]) => [p, m]));
+    b.forEach((x, i) => expect(x.poss).toBeCloseTo(real[i][2], 6));
+    expect([possOf(50, "h"), possOf(75, "h"), possOf(75, "a"), possOf(20, "a"), possOf(100, "h"), possOf(null, "h")]).toEqual([0, 0.5, 0, 0.6, 1, 0]);
+    expect(curve(b)[0]).toMatchObject({ a: 0 }); expect(curve(b)[0].h).toBeCloseTo(0.4, 6); // 70% = 0,4 punti
+    expect(lately(b)).toMatchObject({ from: 46, to: 60 }); expect(lately(b)!.poss).toBeCloseTo(20, 6);
+  });
+  it("possesso che manca (0 a tutte e due) o che salta: nessun punto inventato e mai fuori da 0–100", () => {
+    const b = momentum([{ ...row(1, 5, [1, 0, 0]), poss: 0 }, { ...row(1, 6, [1, 0, 0]), poss: null }], live({ clock: "7'", sh: S(1) }));
+    expect(b.map((x) => x.poss)).toEqual([null, null, null]); expect(curve(b).at(-1)!.a).toBe(0);
+    const jump = momentum([{ ...row(1, 40, [0, 0, 0]), poss: 50 }, { ...row(1, 41, [0, 0, 0]), poss: 55 }, { ...row(1, 42, [0, 0, 0]), poss: 50 }], live({ clock: "42'" }));
+    expect(jump.map((x) => x.poss)).toEqual([50, 100, 0]);
+  });
+  it("attacchi pericolosi: valgono 1, si scrivono e dove mancano restano fuori", () => {
+    const log = [{ ...row(1, 1, [0, 0, 0]), da: [0, 0] as [number, number] }, { ...row(1, 2, [1, 0, 0]), da: [2, 1] as [number, number] }];
+    const b = momentum(log, live({ clock: "3'", sh: S(1) })); // la diretta non li ha: niente barre negative
+    expect(span(b)).toEqual([[1, 0, 1, 0, 0], [1, 1, 2, 3, 1], [1, 2, 3, 0, 0]]);
+    expect(pushText(b[1].h, 61.6)).toBe("1 tiro, 2 attacchi pericolosi, palla\u00a062%"); expect(pushText(b[1].a)).toBe("1 attacco pericoloso"); expect(pushText(b[2].a, 38)).toBe("nessun tiro, palla\u00a038%");
+    expect(momentum([row(1, 1, [1, 0, 0])].map((r) => ({ ...r, da: null })), live({ clock: "2'", sh: S(1) })).every((x) => x.h.da === 0)).toBe(true);
   });
 });

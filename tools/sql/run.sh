@@ -31,3 +31,4 @@ for f in $(ls supabase/migrations/*_ta_*.sql | sort); do
   sql -1 -f "$f" >/dev/null
 done
 sql -A -t -F '  ' -f tools/sql/ta_ingest.sql
+sql -A -t -c 'create table net._http_response(id bigint, status_code int, content text)' -f tools/sql/ta_live.sql

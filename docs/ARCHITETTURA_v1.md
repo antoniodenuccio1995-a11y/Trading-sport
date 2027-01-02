@@ -477,6 +477,25 @@ Revisione completa (calcoli, modello, registro, dati, sicurezza, privacy, grafic
 - **Service worker:** quando esce una versione nuova toglie dal dispositivo i file `.js` e `.css` delle vecchie, che prima restavano per sempre; salva la pagina nuova solo quando i suoi file ci sono tutti. Deposito `ta-shell-v3`.
 - **Verifiche:** `tools/sql/run.sh` (nuovo: prove delle funzioni del database su un PostgreSQL temporaneo), `tools/e2e/versione.js`.
 
+### v1.44 · Momentum al minuto, con attacchi pericolosi e possesso
+- **Grafico** (`sections/Momentum.tsx`, conto in `stats/momentum.ts`): una barra al minuto invece che ogni 5. Ogni barra conta il suo minuto più una parte dei 3 prima (1, 0,75, 0,5, 0,25) e riparte da zero dopo l'intervallo. L'asse si allunga con il recupero.
+- **Pesi**: tiro 1, tiro in porta 2, angolo 1, attacco pericoloso 1, possesso fino a 1 punto al minuto a chi ha più palla (50% = 0, 75% = 0,5). Resta un grafico: non entra nella stima.
+- **Attacco pericoloso**: un possesso che arriva nell'ultimo 30% del campo (posizione ESPN da 70 in su), contato una volta, nel minuto in cui ci arriva. ESPN dà le posizioni solo per Serie A, Premier, Championship, Liga, Bundesliga, Ligue 1, Olanda, Portogallo e Champions (`PLAYS` in `espn.ts`). Negli altri campionati il grafico usa il resto e lo scrive nella nota.
+- **Possesso**: ESPN dà la percentuale dall'inizio della partita. Quella di un minuto si ricava dalla differenza tra due righe. Confronto con i passaggi veri su 11 partite (fasce di 5 minuti): correlazione 0,85, scarto medio 8 punti. 0 e 100 valgono "non si sa".
+- **Dati**: `ta_live_log` ha una riga al minuto (dopo 30 giorni ne resta una ogni 5). `ta-sync` ha la modalità `attacks`, chiamata ogni minuto da `ta_live_tick` a parte dalla diretta, così un errore lì non la ferma: rilegge solo le ultime azioni e salva in `ta_live_da`. `ta_live_series` aggiunge `poss` e `da`. Migrazione `20270102130000_ta_live_minute.sql`. Gli attacchi arrivano 1–2 minuti dopo.
+- **La prova** (508 partite finite di quei 9 campionati, ottobre–dicembre 2026, circa 49.700 minuti). Domanda: la squadra che il grafico dà in spinta è quella che fa il prossimo gol, o il prossimo tiro, tra 2 e 11 minuti dopo? Il caso è 50%, una parità vale mezza.
+
+| Cosa conta | Prossimo gol | Prossimo tiro | In più sul gol (errore) |
+|---|---|---|---|
+| tiri, in porta, angoli (fino alla 1.43) | 53,9% | 54,2% | |
+| + attacchi pericolosi | 56,0% | 55,5% | +2,1 (±0,4) |
+| + attacchi pericolosi e possesso (scelta) | 57,2% | 56,4% | +3,3 (±0,5) |
+| tiri, in porta, angoli e possesso (senza azioni) | 57,4% | 56,3% | +3,5 (±0,5) |
+| solo la favorita delle quote | 60,9% | 58,4% | |
+
+  A parità di quote, minuto, punteggio e rossi (regressione provata su partite non usate per regolarla) gli attacchi pericolosi aggiungono più del possesso sui tiri, perché il possesso dice soprattutto chi è la squadra più forte. Sui gol il momentum aggiunge pochissimo alle quote: la parte spiegata passa dal 2,61% al 2,71%. Quindi non si usa per la stima né come segnale d'ingresso.
+- **Verifiche**: `tests/v142-momentum.test.ts`, `tests/v144-attacchi.test.ts` (rileggere a pezzi dà gli stessi numeri), `tools/sql/ta_live.sql` (righe al minuto, somme, pulizia, permessi), `tools/e2e/diretta.js` (altezze rifatte a mano, con e senza attacchi). Il conto degli attacchi in TypeScript dà gli stessi numeri di quello in SQL usato nella prova (23 minuti di una partita vera).
+
 ## Cosa manca (prossime fasi)
 
 - Scanner dei mercati, strategie e backtest, validazione cronologica.

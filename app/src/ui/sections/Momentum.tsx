@@ -1,4 +1,4 @@
-// Momentum (1.42, al minuto dalla 1.43): chi sta spingendo. Casa sopra la linea, ospiti sotto. Solo un grafico: la stima non lo usa.
+// Momentum (1.42, al minuto dalla 1.44): chi sta spingendo. Casa sopra la linea, ospiti sotto. Solo un grafico: la stima non lo usa.
 import { clockParts, type LiveEvent, type LiveRow, useLiveLog } from "../../data/live";
 import { type Bin, curve, lately, minText, momentum, pushText } from "../../stats/momentum";
 import { useChartWidth } from "../components/charts";
@@ -18,7 +18,9 @@ export function Momentum({ id, live, H, A }: { id: number; live: LiveRow; H: str
   const len = (p: 1 | 2) => Math.max(45, ...mins.filter((x) => x.p === p).map((x) => x.m - (p - 1) * 45)), L1 = len(1), all = L1 + len(2);
   const x = (p: 1 | 2, m: number) => ((p === 1 ? Math.min(m, L1) : Math.min(L1 + m - 45, all)) / all) * W, w = W / all;
   const max = Math.max(4, ...mins.flatMap((b) => [b.h, b.a])), y = (v: number) => (v / max) * HALF;
-  const what = (b: Bin) => `${b.to - b.from > 1 ? `Dal ${b.from}' al ${minText(b.p, b.to)}` : `Minuto ${minText(b.p, b.to)}`}. ${H}: ${pushText(b.h)}. ${A}: ${pushText(b.a)}.`;
+  const text = (b: Bin, s: "h" | "a") => pushText(b[s], b.poss === null ? null : s === "h" ? b.poss : 100 - b.poss);
+  const attacks = log.some((r) => r.da);
+  const what = (b: Bin) => `${b.to - b.from > 1 ? `Dal ${b.from}' al ${minText(b.p, b.to)}` : `Minuto ${minText(b.p, b.to)}`}. ${H}: ${text(b, "h")}. ${A}: ${text(b, "a")}.`;
   const evs = (s: "h" | "a") => { // due segni vicini si affiancano
     let last = -99;
     return live.ev.filter((e) => e.side === s).map((e) => { const c = clockParts(e.min) ?? { base: 0, plus: 0 }; return { e, m: x(c.base > 45 ? 2 : 1, c.base + c.plus) }; }).sort((p, q) => p.m - q.m)
@@ -48,8 +50,9 @@ export function Momentum({ id, live, H, A }: { id: number; live: LiveRow; H: str
         <div class="mom-x" aria-hidden="true"><span>0'</span><span>45'</span><span>90'</span></div>
       </div>
       <p class="mom-now"><span class="muted">Dal {minText(now.p, now.from)} a {live.st === "post" ? "fine partita" : "ora"}</span>
-        <span><i class="mom-k h" /><b>{H}</b> {pushText(now.h)}</span><span><i class="mom-k a" /><b>{A}</b> {pushText(now.a)}</span></p>
-      <p class="note">Una barra al minuto, che conta anche una parte dei 3 minuti prima. Tiro 1, tiro in porta 2, angolo 1. Tocca una barra per i numeri.</p>
+        <span><i class="mom-k h" /><b>{H}</b> {text(now, "h")}</span><span><i class="mom-k a" /><b>{A}</b> {text(now, "a")}</span></p>
+      <p class="note">Una barra al minuto, con una parte dei 3 minuti prima. Tiro 1, in porta 2, angolo 1, {attacks ? "attacco pericoloso 1 (palla negli ultimi 30 metri), " : ""}possesso fino a 1.{" "}
+        {!attacks && "Per questo campionato gli attacchi pericolosi non ci sono. "}Dice chi spinge, non chi segnerà. Tocca una barra per i numeri.</p>
     </section>
   );
 }
