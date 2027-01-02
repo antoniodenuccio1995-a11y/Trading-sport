@@ -84,6 +84,7 @@ const FILE = 'http://ta.test/TradingAnalytics.html', DATA = path.resolve('e2e/da
     ok('un riquadro aperto', (await page.locator('[data-open="partita.poisson"]').count()) === 0 && (await page.locator('.more-nums').count()) === 1);
     await page.reload(); await page.waitForSelector('.mkt'); ok('resta aperto dopo il ricarico', (await page.locator('[data-tour=poisson]').count()) === 1);
     await page.locator('.mn-all').click(); await page.waitForSelector('[data-tour=allmarkets]');
+    await page.locator('.jump button').nth(4).waitFor({ timeout: 5000 }).catch(() => {}); // i tasti "Vai a" si disegnano un istante dopo i riquadri
     ok('tutti i numeri', (await page.locator('.more-nums').count()) === 0 && (await page.locator('.jump button').count()) >= 5);
     await page.locator('.more-back button').click(); ok('torna semplice', (await page.locator('[data-tour=allmarkets]').count()) === 0 && (await page.locator('[data-tour=poisson]').count()) === 1);
     // ogni tasto di "Altri numeri" porta a un riquadro vero, anche quelli che stanno solo in tabella
