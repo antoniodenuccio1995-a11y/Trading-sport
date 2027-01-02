@@ -1,19 +1,26 @@
 // Service worker minimale: file dell'app con nome versionato (assets/) dalla cache,
 // pagina principale dalla rete con ripiego sulla cache. I dati partite stanno in IndexedDB.
-const CACHE = "ta-shell-v2";
-// alla prima visita si salvano subito la pagina e i suoi file principali: l'app si apre senza rete già dalla seconda volta
+const CACHE = "ta-shell-v3";
+// Salva la pagina e i suoi file principali; con una versione nuova toglie quelli delle versioni vecchie, che altrimenti restano per sempre.
+// La pagina si salva solo quando i suoi file ci sono tutti: se la rete cade a metà, senza rete si apre ancora la versione di prima.
+async function savePage(r) {
+  const c = await caches.open(CACHE), html = await r.clone().text(), old = await c.match("./");
+  if (old && (await old.text()) === html) return;
+  const before = await c.keys();
+  const files = [...html.matchAll(/(?:src|href)="(\.\/assets\/[^"]+)"/g)].map((m) => new URL(m[1], self.registration.scope).href);
+  await Promise.all(files.map(async (f) => {
+    if (await c.match(f)) return;
+    const x = await fetch(f);
+    if (!x.ok) throw new Error(f);
+    await c.put(f, x);
+  }));
+  await c.put("./", r);
+  await Promise.all(before.filter((q) => /\/assets\/.+\.(js|css)$/.test(q.url) && !files.includes(q.url)).map((q) => c.delete(q)));
+}
+// alla prima visita si salva subito: l'app si apre senza rete già dalla seconda volta
 self.addEventListener("install", (e) => {
   self.skipWaiting();
-  e.waitUntil((async () => {
-    try {
-      const r = await fetch("./", { cache: "no-cache" });
-      if (!r.ok) return;
-      const c = await caches.open(CACHE), html = await r.clone().text();
-      await c.put("./", r);
-      const files = [...new Set([...html.matchAll(/(?:src|href)="(\.\/assets\/[^"]+)"/g)].map((m) => m[1]))];
-      await Promise.all(files.map(async (f) => { const x = await fetch(f); if (x.ok) await c.put(f, x); }));
-    } catch { /* senza rete: ci pensa la visita successiva */ }
-  })());
+  e.waitUntil(fetch("./", { cache: "no-cache" }).then((r) => (r.ok ? savePage(r) : undefined)).catch(() => { /* senza rete: ci pensa la visita successiva */ }));
 });
 self.addEventListener("activate", (e) => e.waitUntil(
   caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith("ta-") && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
@@ -30,7 +37,9 @@ self.addEventListener("fetch", (e) => {
     // solo la pagina dell'app: le altre pagine pubblicate sullo stesso sito (es. /scheda/) non vanno in cache
     const scope = new URL(self.registration.scope).pathname;
     if (url.pathname !== scope && url.pathname !== `${scope}index.html`) return;
-    e.respondWith(fetch(e.request).then((r) => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then((c) => c.put("./", copy)); } return r; }).catch(() => caches.match("./")));
+    const page = fetch(e.request);
+    e.waitUntil(page.then((r) => (r.ok ? savePage(r.clone()) : undefined)).catch(() => {}));
+    e.respondWith(page.catch(() => caches.match("./")));
   }
 });
 
