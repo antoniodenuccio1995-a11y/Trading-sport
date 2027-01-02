@@ -80,7 +80,7 @@ const seed = () => new Map(JSON.parse(fs.readFileSync('e2e/trades-big.json', 'ut
   const tid = Date.parse('2026-11-08T14:20:00Z');
   db.set(`trade|${tid}`, { kind: 'trade', key: String(tid), value: { id: tid, d: '2026-11-08', lg: 'I1', m: 'Napoli – Lazio', mk: 'Over 2,5', side: 'back', q: 2.1, s: 10, comm: 5, res: 'open', exitpl: null, mid: id, mkey: 'o25', plan: { t: 1.5, s: 3.5, m: 70 } } });
   await page.reload(); await page.waitForSelector('.mrow .lv-sc-row', { timeout: 10000 }).catch(() => {});
-  const rowL = page.locator('a.mrow:has-text("Napoli")');
+  const rowL = page.locator('.lv-group a.mrow:has-text("Napoli")');
   ok('lista: punteggio e minuto', (await rowL.locator('.lv-sc-row').count()) === 1 && /1–1/.test(await rowL.locator('.lv-sc-row').innerText()) && /67'/.test(await rowL.locator('.lv-ko').innerText()));
   ok('lista larghezza', await wide());
   // 1.38 · striscia dei trade aperti, con minuto e punteggio, verso "Uscire adesso?"

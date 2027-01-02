@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from "preact/hooks";
 import { dayLong, dayToIso, isoToDay, relativeDay, todayDay } from "../../data/dates";
 import { LiveGroup, MatchGroups } from "../components/MatchList";
-import { inLiveWindow, useLiveFile } from "../../data/live";
+import { awaitsResult, inLiveWindow, useLiveFile } from "../../data/live";
 import { played } from "../../data/types";
 import { Card, useStore, usePref } from "../components/common";
 import { InstallBanner } from "../components/Install";
@@ -20,9 +20,9 @@ export function Home({ route }: { route: Route }) {
   const order = s.leagues.map((l) => l.code);
   const all = (s.byDay.get(day) ?? []).filter((m) => s.leagueByCode.has(m.lg));
   const list = onlyFav && fav.length ? all.filter((m) => fav.includes(m.lg)) : all;
-  // partite in corso: in cima, una volta sola
-  const lf = useLiveFile(day === today && list.some((m) => !played(m) && inLiveWindow(m.ko))).file;
-  const liveNow = lf ? list.filter((m) => !played(m) && lf.m[String(m.id)]?.st === "in") : [];
+  // partite in corso: in cima e anche nel loro campionato (1.49: con tutte le partite in corso il campionato spariva dalla lista)
+  const lf = useLiveFile(day === today && list.some((m) => awaitsResult(m))).file;
+  const liveNow = lf ? list.filter((m) => !played(m) && inLiveWindow(m.ko) && lf.m[String(m.id)]?.st === "in") : [];
   const liveKey = liveNow.map((m) => m.id).join(), listKey = `${day}|${onlyFav ? fav.join() : ""}`;
   const rest = useMemo(() => (liveNow.length ? list.filter((m) => !liveNow.includes(m)) : list), [s.matches, listKey, liveKey]);
   const follow = useFollow(rest, day);
@@ -61,7 +61,7 @@ export function Home({ route }: { route: Route }) {
       <LiveGroup matches={liveNow} />
       <WatchList list={follow.list} rules={follow.rules} />
       {list.length
-        ? <MatchGroups matches={rest} order={order} green={follow.green} />
+        ? <MatchGroups matches={list} order={order} green={follow.green} />
         : <Card><p class="empty">Nessuna partita per questo giorno{onlyFav && all.length ? " nei campionati preferiti" : ""}.</p></Card>}
       <p class="note">1T = almeno un gol nel primo tempo. Percentuali dalle quote di prima del via; senza colore se mancano.<span class="d-only-i"> 1 X 2: stima dalle statistiche e, sotto, quota media.</span> <a href="#/impostazioni?tab=vedere">Scegli le colonne</a></p>
       <GlobeRow day={day} />

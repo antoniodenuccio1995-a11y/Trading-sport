@@ -382,7 +382,7 @@ Revisione completa (calcoli, modello, registro, dati, sicurezza, privacy, grafic
 
 ### v1.35 · Riordino delle sezioni
 - Telefono: barra in basso Partite, Trade, Strategie, Schedina, Personale; il menu completo (Avvisi, Stato dei dati, Impostazioni, campionati) si apre dal tasto ☰ in alto a sinistra (`.top-menu`, al posto del marchio TA). Niente più "Altro".
-- Pagina Partite: le partite in corso del giorno stanno tutte insieme in cima ("In diretta ora", `LiveGroup` in `MatchList.tsx`) e non si ripetono nei gruppi dei campionati.
+- Pagina Partite: le partite in corso del giorno stanno tutte insieme in cima ("In diretta ora", `LiveGroup` in `MatchList.tsx`); dalla 1.49 restano anche nel gruppo del loro campionato.
 - Partita in corso: "In diretta" è la prima scheda e si apre da sola se l'indirizzo non chiede un'altra scheda.
 - Impostazioni in tre schede (`?tab=strategie` predefinita, `vedere`, `altro`). In "Le tue strategie": "Da provare sul passato" (`ui/sections/MyStudyStrategies.tsx`, chiave `ta.strat.mine`, prima nella pagina Strategie) e "Con avviso in diretta" (`MyStrategies`). "Copia e modifica" nella pagina Strategie apre l'editor in Impostazioni (`openDraft`). Pezzi comuni in `ui/sections/stratParts.tsx`.
 - Pagina Strategie: solo teoria e numeri del passato; "Come funziona" chiuso di default; note più corte. Testi più semplici in Partite, Squadra (SoTR, PDO), Campionato, Registro, Control room, In diretta.
@@ -542,6 +542,16 @@ Revisione completa (calcoli, modello, registro, dati, sicurezza, privacy, grafic
 - **Uscita:** "Esci e cancella i dati da qui" toglie anche le strategie, ma si ferma se non sono ancora tutte nell'account. Con un altro account sullo stesso dispositivo, quelle già salvate nel primo non passano al secondo.
 - **Copia e ripristino** (1.44): le righe nuove entrano nella copia da sole.
 - **Verifiche:** `tests/strategie-account.test.ts` (due dispositivi, un account finto), `tools/e2e/strategie-account.js`.
+
+### v1.49 · Il risultato non sparisce più dopo la partita
+- **Prima:** il risultato visto in diretta non veniva salvato. `v1/live.json` e l'app lasciano la partita 4 ore dopo il via (dalla 1.24); football-data e Open Matchday danno il risultato ufficiale ai giri successivi, di solito la notte o la mattina dopo. In mezzo la partita tornava "vs", in tutti i campionati.
+- **Adesso:** `live.json` ha in più `f`, i risultati finali (`{id: [casa, ospiti]}`). Si riempie da solo: a ogni giro `syncLive` rilegge il file di prima, tiene i risultati già visti e aggiunge le partite appena finite (`finals` in `espn.ts`, `liveFinals` in `index.ts`). Un risultato esce quando l'archivio ha quello ufficiale da almeno 45 minuti (il tempo di pubblicarlo), o dopo 14 giorni. Se una lettura non riesce il giro si ferma e il file di prima resta com'è.
+- **App:** `awaitsResult` (partita iniziata, senza risultato ufficiale) e `finalScore` in `data/live.ts`; li usano lista, pagina partita e trade aperti. Il risultato finale si vede e basta: **statistiche, classifiche e strategie usano solo quello ufficiale**.
+- **Corretto:** per ESPN una partita rinviata ha lo stesso stato di una finita, con 0–0, e l'app l'avrebbe mostrata come "Fine 0–0". Ora è finita solo se ESPN la dà per completata. Sulla pagina partita, a 360 punti di larghezza, il punteggio in diretta andava su due righe.
+- **Campionato che spariva:** le partite in corso si spostavano in "In diretta ora" e non si ripetevano sotto; con tutte le partite in corso (Ligue 2, 2 gennaio alle 19:00) il campionato spariva dalla lista. Ora restano anche nel loro campionato; da "Da seguire" continuano a uscire.
+- **Limiti:** Romania e Croazia non hanno la diretta, quindi aspettano il risultato ufficiale. Il server segue una partita per 150 minuti dal via (`ta_live_due`): con i supplementari può fermarsi prima della fine, se non si gioca altro.
+- **Peso e velocità:** circa 14 byte per partita (meno di 2 KB con due giornate piene in attesa, 129 partite). Apertura su telefono con processore rallentato 4 volte, 40 prove alternate: 650 ms prima, 653 dopo; seconda apertura 433 e 436.
+- **Verifiche:** `tests/v149-risultati.test.ts`, `tools/e2e/risultati.js`. Sui dati veri: 39 partite seguite in diretta che hanno già il risultato ufficiale, nessuna differenza di punteggio.
 
 ### Spazio del database (server, 2 gennaio 2027)
 - **Limite gratuito:** 500 MB di database, in media giornaliera sul mese e sommando tutti i progetti dell'organizzazione (oltre, il servizio risponde 402). Il blocco in sola lettura è un'altra cosa: scatta quando il disco da 2 GB, registro interno compreso, è pieno al 95%.

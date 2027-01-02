@@ -1,7 +1,7 @@
 // I trade aperti fuori dal registro (1.38): in cima a Partite e dentro la diretta, con la chiusura registrata da lì.
 import { useMemo, useState } from "preact/hooks";
 import { dayToIso, todayDay } from "../../data/dates";
-import { inLiveWindow, liveClock, type LiveFile, type LiveRow } from "../../data/live";
+import { finalScore, inLiveWindow, liveClock, type LiveFile, type LiveRow } from "../../data/live";
 import type { Trade } from "../../data/personal";
 import { exitPL, hasPlan, planLine, planToAnswer } from "../../data/plan";
 import { getStore, teamName } from "../../data/store";
@@ -33,7 +33,7 @@ export function OpenNow({ file }: { file: LiveFile | null }) {
     <Card title={list.length === 1 ? "Il tuo trade aperto" : `I tuoi trade aperti (${list.length})`}>
       <div class="wl">{list.map((t) => {
         const m = t.mid ? s.byId.get(t.mid) : undefined, row = m ? file?.m[String(m.id)] : undefined;
-        const over = !!m && (played(m) || row?.st === "post");
+        const over = !!m && (played(m) || row?.st === "post" || !!finalScore(file, m.id));
         const state = over ? "Finita: segna com'è andata" : row?.st === "in" ? `${liveClock(row)} · ${row.h}–${row.a}` : "";
         return (
           <a key={t.id} class="wl-row ot-row" href={over || !m ? "#/registro" : href(["partita", m.id], { tab: "minuti" })}>

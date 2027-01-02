@@ -1409,7 +1409,7 @@ a.mrow:hover { color: inherit; }
 }
 
 /* 1.24 · In diretta: partita vera, entrare e uscire */
-.lv-big { display: grid; justify-items: center; gap: 4px; color: inherit; text-decoration: none; }
+.lv-big { display: grid; justify-items: center; gap: 4px; white-space: nowrap; color: inherit; text-decoration: none; }
 .lv-big span { font: 700 13px/1 var(--font-display); color: var(--pos); letter-spacing: .04em; text-transform: uppercase; }
 .lv-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-bottom: 4px; }
 .lv-clock { font: 700 15px/1 var(--font-display); padding: 6px 10px; border-radius: var(--r-sm); background: var(--accent); color: var(--accent-text); font-variant-numeric: tabular-nums; }

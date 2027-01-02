@@ -10,7 +10,7 @@ import { fmtPct, usePref } from "./common";
 import { Flag, TeamBadge } from "./badge";
 import { getStore } from "../../data/store";
 import { listColumns, useLayout, useListColumns, type ListCols } from "../../data/layout";
-import { inLiveWindow, liveClock, useLiveFile } from "../../data/live";
+import { awaitsResult, finalScore, inLiveWindow, liveClock, useLiveFile } from "../../data/live";
 
 const COL = { ht05: "ht", o25: "o25", gg: "gg" } as const;
 const ALL: ListCols = listColumns([]);
@@ -21,15 +21,18 @@ export function MatchRow({ m, cols = ALL }: { m: Match; cols?: ListCols }) {
   // stessi numeri della pagina partita: stima dalle quote prese prima del via, dalle statistiche se mancano
   const g = preGoals(m, fc ?? matchForecast(m), localQuotes(m.id)), e = g && estimates(g);
   const link = href(["partita", m.id]);
-  const lr = useLiveFile(!done && inLiveWindow(m.ko)).file?.m[String(m.id)];
-  const on = lr && lr.st !== "pre" ? lr : null;
+  const lf = useLiveFile(awaitsResult(m)).file, lr = inLiveWindow(m.ko) ? lf?.m[String(m.id)] : undefined;
+  const on = !done && lr && lr.st !== "pre" ? lr : null;
+  // fuori dalla diretta resta il risultato finale, finché non arriva quello ufficiale (1.49)
+  const fin = done || on ? null : finalScore(lf, m.id);
   return (
     <a class="mrow" href={link} aria-label={`${teamName(m.h)} contro ${teamName(m.a)}`}>
-      {on ? <span class={`num ko lv-ko ${on.st}`}>{on.st === "in" ? (on.ht ? "Int." : on.clock) : "Fine"}</span> : <span class="num muted ko">{kickoffTime(m.ko)}</span>}
+      {on ? <span class={`num ko lv-ko ${on.st}`}>{on.st === "in" ? (on.ht ? "Int." : on.clock) : "Fine"}</span> : fin ? <span class="num ko lv-ko post">Fine</span> : <span class="num muted ko">{kickoffTime(m.ko)}</span>}
       <span class="home"><span>{teamName(m.h)}</span><TeamBadge id={m.h} size={20} /></span>
       {done
         ? <span class="mid"><div class="score ft">{m.fh}–{m.fa}</div>{m.hh !== null && <div class="ht">1T {m.hh}–{m.ha}</div>}</span>
         : on ? <span class={`mid score lv-sc-row ${on.st}`} title={`In diretta: ${liveClock(on)}`}>{on.h}–{on.a}</span>
+        : fin ? <span class="mid score lv-sc-row post" title="Finita: il risultato ufficiale arriva più tardi">{fin[0]}–{fin[1]}</span>
         : <span class="mid score vs-chip">vs</span>}
       <span class="away"><TeamBadge id={m.a} size={20} /><span>{teamName(m.a)}</span></span>
       {cols.x12 && (["home", "draw", "away"] as const).map((k) => {
