@@ -23,8 +23,7 @@ export interface Store {
 }
 
 const COLS = ["fh", "fa", "hh", "ha", "shh", "sha", "soh", "soa", "coh", "coa", "yeh", "yea", "reh", "rea",
-  "oh", "od", "oa", "oo", "ou", "ch", "cd", "ca", "co", "cu", "bh", "bd", "ba",
-  "ph", "pd", "pa", "po", "pu", "pch", "pcd", "pca", "pco", "pcu"] as const;
+  "oh", "od", "oa", "oo", "ou", "ch", "cd", "ca", "co", "cu", "bh", "bd", "ba"] as const;
 
 function emptyStore(): Store {
   return {
