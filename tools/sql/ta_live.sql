@@ -37,6 +37,8 @@ begin
     and not has_function_privilege('anon', 'public.ta_live_log_save(jsonb)', 'execute') and not has_function_privilege('anon', 'public.ta_live_tick()', 'execute')
     and not has_table_privilege('anon', 'public.ta_live_da', 'select') and not has_table_privilege('authenticated', 'public.ta_live_da', 'select') and has_table_privilege('service_role', 'public.ta_live_da', 'insert');
   assert function_ok, 'permessi';
+  -- ogni minuto servono tutte e tre le chiamate: la 1.47 stava per perdere quella degli avvisi
+  assert (select prosrc like '%"live"%ta_call_alerts()%"attacks"%' from pg_proc where oid = 'public.ta_live_tick()'::regprocedure), 'ta_live_tick: diretta, avvisi, attacchi';
 end $$;
 rollback;
 select 'ok', 'momentum al minuto: righe, somme, pulizia, permessi';

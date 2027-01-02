@@ -82,6 +82,7 @@ language plpgsql security definer set search_path = public as $$
 begin
   if public.ta_live_due() then
     perform public.ta_call_sync('{"mode":"live"}'::jsonb);
+    perform public.ta_call_alerts();
     perform public.ta_call_sync('{"mode":"attacks"}'::jsonb);
   end if;
 end;
