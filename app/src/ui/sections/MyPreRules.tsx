@@ -12,6 +12,7 @@ import {
 import { Card, DecimalInput, fmtOdd, useStore } from "../components/common";
 import { HistEditor, IntIn, LeagueChips, Starts } from "./MyStrategies";
 import { Fold } from "./stratParts";
+import { useLayer } from "../history";
 
 type Draft = Omit<PreRule, "id"> & { id?: string };
 
@@ -79,6 +80,7 @@ export function MyPreRules() {
   const list = usePreRules();
   const live = useRules();
   const [edit, setEdit] = useState<Draft | null>(null);
+  useLayer(!!edit, () => setEdit(null));
   const [saved, setSaved] = useState("");
   const store = async (r: Draft) => {
     const cloud = await savePreRule({ ...r, name: r.name.trim() || "Prima del via" });

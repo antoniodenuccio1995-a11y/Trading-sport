@@ -49,6 +49,7 @@ run e2e/strategie.js                 # strategie: spiegazioni, numeri del passat
 run e2e/simili.js                    # partite simili nella pagina partita: confronto, gol per fascia, back e lay, quote scritte in Mercati senza ricaricare (telefono e computer)
 run e2e/procontro.js                 # 1.39 pro e contro per strategia: scelta, conto, verso, quota in pari, quando entrare (telefono e computer)
 run e2e/semplice.js                  # 1.40 vista semplice: schede, tre numeri, quota in pari, altri numeri, menu, indirizzi vecchi (telefono e computer)
+run e2e/indietro.js                  # tasto Indietro: posizione della lista, schede, menu e moduli, bozza del trade; Rigio segue la pagina (telefono)
 run e2e/avvisi.js                    # avvisi: strategia in Impostazioni, partita segnalata in Avvisi, filtri in percentuale, modifica (telefono e computer)
 run e2e/prima.js                    # 1.37 prima del via: regole sui numeri della vigilia, controllo sul passato, lista collegata alla diretta
 run e2e/copia.js                     # 1.44 copia dei tuoi dati: scarico, ripristino, file rovinato, senza rete (telefono e computer)

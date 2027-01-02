@@ -484,12 +484,6 @@ Revisione completa (calcoli, modello, registro, dati, sicurezza, privacy, grafic
 - **Limiti per account**: 10 dispositivi per le notifiche (restano i più recenti), solo indirizzi dei servizi di notifica dei browser; 20.000 elementi e 20 MB di dati personali.
 - **Verifiche**: `tests/copia.test.ts`, `tools/e2e/copia.js` (oltre 1.000 elementi, account svuotato e ripristinato identico), `tools/sql/ta_protezioni.sql` (due account, anonimo e server su un Postgres temporaneo: `bash tools/sql/run.sh`).
 
-### v1.47 · La data vera dei dati
-- **Prima** "Dati del …" mostrava l'ora in cui era stato scritto l'indice (`generatedAt`), che cambia a ogni giro anche se una fonte non ha risposto. Ora mostra l'ora delle risposte, e accanto quanti campionati sono in ritardo (porta a "Stato dei dati", con fonte e ultima risposta buona).
-- **Server**: `ta_eta_dati()` (migrazione `20270102160000_ta_eta_dati.sql`, solo per il server) legge `ta_sync_runs`; `ta-sync` la mette nel manifest come `data: { at, late }`. In ritardo = ultimo tentativo fallito, oppure giro passato per gli altri e qui no, solo a campionato in corso. `at` è la risposta più vecchia tra quelli a posto; se falliscono tutti resta quella del giro prima. Se la funzione non risponde si pubblica lo stesso, senza il campo.
-- **App**: `dataAge` in `data/store.ts` ricava `dataAt` e `late`; senza il campo vale `generatedAt`, quindi app e server si possono pubblicare in qualsiasi ordine. `generatedAt` resta solo per riconoscere un indice nuovo. Anche "Aggiorna" e Rigio non dicono più "aggiornati" quando le fonti non hanno risposto.
-- **Verifiche**: `tests/v147-data-vera.test.ts`, `tools/sql/ta_eta_dati.sql`, `tools/e2e/eta.js`; la stessa regola rifatta sui giri veri dal 6 dicembre 2026 (83 pubblicazioni): quattro con ritardi, tutti reali (8 dicembre Romania saltata senza errore; 10, 12 e 17 dicembre football-data in errore).
-
 ### Avvisi sui guasti dei dati (server, 2 gennaio 2027)
 - `ta_guasti()` elenca i guasti aperti: nomi cambiati da una fonte, fonte con due errori di fila o ferma da 30 ore (solo campionati con partite nei dieci giorni intorno), ESPN, risultati che non arrivano, una squadra due volte lo stesso giorno, quote, pubblicazione, diretta, spazio oltre 400 MB su 500.
 - `ta_guasti_tick()` (cron `ta-guasti`, 7:05 e 18:05 UTC): scrive la storia in `ta_guasti_log` e manda una notifica sola per i guasti nuovi, con `ta-alerts` (`mode: guasti`), solo ai dispositivi di chi è in `ta_admins`. Un guasto finito si chiude da solo; se torna, avvisa di nuovo.
@@ -511,6 +505,21 @@ Revisione completa (calcoli, modello, registro, dati, sicurezza, privacy, grafic
 - **Stima contro realtà**: il trade aperto da "In diretta" o da Mercati salva la stima della selezione (`Trade.p`); a partita finita si confronta con quante volte l'esito è uscito davvero, anche se il trade è stato chiuso prima.
 - **Dati**: le prove stanno in `ta_user_data` (`settings/trials`), nessun cambio al database. CSV con tre colonne in fondo: prova, stima, minuto di ingresso.
 - Verifica: `tests/prova.test.ts` (conti a mano e simulazione), `tools/e2e/prova.js` (numeri ricalcolati, telefono e computer).
+
+### v1.46 · Muoversi nell'app dal telefono
+- **Tasto Indietro** (`ui/history.ts`, avviato in `main.tsx` prima dell'app): la posizione di ogni pagina sta nella sua voce della cronologia (`history.state.y`), e tornando si riprende da lì anche se la pagina si riempie in più passaggi (al massimo un secondo e mezzo; appena chi usa l'app scorre, comanda lui). Il ritorno in cima a ogni cambio di pagina non sta più in `router.ts`.
+- **Schede**: `Tabs` e `SubTabs` sostituiscono l'indirizzo (`replaceLink`) invece di aggiungerne uno, quindi da qualsiasi scheda basta un Indietro. Ogni scheda ha sempre il suo indirizzo.
+- **Menu e moduli** (`useLayer(aperto, chiudi)`): sono una voce in più con lo stesso indirizzo, e Indietro li chiude. Lo usano il menu sul telefono e i moduli di trade, saldo, obiettivi, prova, strategie e avvisi. Un modulo nuovo deve chiamarlo. Se ci si arriva da un'altra pagina con il modulo già aperto («Copia e modifica», «Crea un avviso»), Indietro riporta a quella pagina.
+- **Bozza del trade** (`readDraft` e `writeDraft` in `data/personal.ts`, chiave `ta.trades.draft`): solo per i trade nuovi scritti in Trade, vale per la giornata, si cancella salvando o con «Annulla» e con l'uscita dall'account che pulisce il dispositivo. I moduli aperti dalla pagina di una partita non tengono la bozza.
+- **Rigio**: la proposta del giro e il parere parlano della pagina aperta (`here` nel messaggio) e spariscono quando si cambia pagina.
+- **Scritte tagliate** a 360 px: intestazioni di "Back e lay nelle partite simili", barra 1 X 2 della Sintesi (nei pezzi stretti solo il numero, sotto il 5% niente) e quote delle prossime partite.
+- **Verifica**: `tools/e2e/indietro.js`. Provato su un telefono simulato, non ancora su uno vero.
+
+### v1.47 · La data vera dei dati
+- **Prima** "Dati del …" mostrava l'ora in cui era stato scritto l'indice (`generatedAt`), che cambia a ogni giro anche se una fonte non ha risposto. Ora mostra l'ora delle risposte, e accanto quanti campionati sono in ritardo (porta a "Stato dei dati", con fonte e ultima risposta buona).
+- **Server**: `ta_eta_dati()` (migrazione `20270102160000_ta_eta_dati.sql`, solo per il server) legge `ta_sync_runs`; `ta-sync` la mette nel manifest come `data: { at, late }`. In ritardo = ultimo tentativo fallito, oppure giro passato per gli altri e qui no, solo a campionato in corso. `at` è la risposta più vecchia tra quelli a posto; se falliscono tutti resta quella del giro prima. Se la funzione non risponde si pubblica lo stesso, senza il campo.
+- **App**: `dataAge` in `data/store.ts` ricava `dataAt` e `late`; senza il campo vale `generatedAt`, quindi app e server si possono pubblicare in qualsiasi ordine. `generatedAt` resta solo per riconoscere un indice nuovo. Anche "Aggiorna" e Rigio non dicono più "aggiornati" quando le fonti non hanno risposto.
+- **Verifiche**: `tests/v147-data-vera.test.ts`, `tools/sql/ta_eta_dati.sql`, `tools/e2e/eta.js`; la stessa regola rifatta sui giri veri dal 6 dicembre 2026 (83 pubblicazioni): quattro con ritardi, tutti reali (8 dicembre Romania saltata senza errore; 10, 12 e 17 dicembre football-data in errore).
 
 ## Cosa manca (prossime fasi)
 

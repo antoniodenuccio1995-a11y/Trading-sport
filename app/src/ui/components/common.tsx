@@ -2,6 +2,7 @@ import type { ComponentChildren, JSX } from "preact";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { getStore, leagueName, subscribe, teamName } from "../../data/store";
 import { href } from "../router";
+import { replaceLink } from "../history";
 import { TeamBadge } from "./badge";
 import { useHiddenFlag } from "../../data/layout";
 import { COMM_KEY, clampComm, getComm } from "../../data/commission";
@@ -83,12 +84,12 @@ export function Tabs({ tabs, active, link, fit }: { tabs: [string, string][]; ac
     const nav = box.current, on = nav?.querySelector<HTMLElement>("a.on");
     if (nav && on) nav.scrollLeft = on.offsetLeft - nav.offsetLeft - (nav.clientWidth - on.offsetWidth) / 2;
   }, [active]);
-  return <nav ref={box} class={`tabs${fit ? " fit" : ""}`} role="tablist">{tabs.map(([k, t]) => <a key={k} role="tab" aria-selected={k === active} class={k === active ? "on" : ""} href={link(k)}>{t}</a>)}</nav>;
+  return <nav ref={box} class={`tabs${fit ? " fit" : ""}`} role="tablist">{tabs.map(([k, t]) => <a key={k} role="tab" aria-selected={k === active} class={k === active ? "on" : ""} href={link(k)} onClick={replaceLink}>{t}</a>)}</nav>;
 }
 
 /** Le parti di una scheda (es. Squadre: Statistiche, Gol e tempi, Forma): ognuna ha il suo indirizzo. */
 export function SubTabs({ tabs, active, link, label }: { tabs: [string, string][]; active: string; link: (k: string) => string; label: string }) {
-  return <nav class="sub-tabs" aria-label={label}>{tabs.map(([k, t]) => <a key={k} class={k === active ? "on" : ""} aria-current={k === active ? "page" : undefined} href={link(k)}>{t}</a>)}</nav>;
+  return <nav class="sub-tabs" aria-label={label}>{tabs.map(([k, t]) => <a key={k} class={k === active ? "on" : ""} aria-current={k === active ? "page" : undefined} href={link(k)} onClick={replaceLink}>{t}</a>)}</nav>;
 }
 
 /**

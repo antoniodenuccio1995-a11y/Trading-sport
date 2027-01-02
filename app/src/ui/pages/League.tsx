@@ -139,9 +139,9 @@ export function Results({ list, upcoming, title, tour, size: size0 = 50, more, c
       <div class="tw"><table class="t res-t">
         <thead><tr><th class="l">Data</th><th class="l hide-m">Ora</th><th class="l" style="text-align:right">Casa</th><th class="c">{upcoming ? "Quote 1X2" : "Ris."}</th><th class="l">Ospite</th>{!upcoming && <th class="hide-m">1T</th>}</tr></thead>
         <tbody>{pg.slice.map((m) => (
-          <tr key={m.id}><td class="l">{dateShort(m.d)}</td><td class="l muted hide-m">{kickoffTime(m.ko)}</td>
+          <tr key={m.id}><td class="l">{upcoming ? <>{dateShort(m.d).slice(0, 5)}<span class="hide-m">{dateShort(m.d).slice(5)}</span></> : dateShort(m.d)}</td><td class="l muted hide-m">{kickoffTime(m.ko)}</td>
             <td style="font-weight:600"><TeamLink id={m.h} season={m.s} /></td>
-            <td class="c"><a href={href(["partita", m.id])}><b>{played(m) ? `${m.fh}–${m.fa}` : m.oh ? [m.oh, m.od, m.oa].map(fmtOdd).join(" ") : "analisi"}</b></a></td>
+            <td class="c"><a href={href(["partita", m.id])}><b>{played(m) ? `${m.fh}–${m.fa}` : m.oh ? <span class="r-odds">{[m.oh, m.od, m.oa].map((q, i) => <span key={i}>{fmtOdd(q)}</span>)}</span> : "analisi"}</b></a></td>
             <td class="l" style="font-weight:600"><TeamLink id={m.a} season={m.s} /></td>{!upcoming && <td class="muted hide-m">{m.hh !== null ? `${m.hh}–${m.ha}` : "—"}</td>}</tr>))}
         </tbody></table></div>
       {list.length > 20 && <Pager page={pg.page} pages={pg.pages} total={list.length} size={size} onPage={pg.setPage} onSize={setSize} label="partite" />}
