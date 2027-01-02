@@ -1,10 +1,10 @@
--- 1.44 · Momentum al minuto, con possesso palla e attacchi pericolosi. Nessun dato personale.
+-- 1.47 · Momentum al minuto, con possesso palla e attacchi pericolosi. Nessun dato personale.
 -- 1) Storico della diretta: una riga al minuto (prima ogni 5).
 -- `m5` ora è il minuto, con il recupero sommato: (1, 47) = 45'+2', (2, 93) = 90'+3'. L'intervallo è (2, 45). Le righe già salvate restano valide.
 alter table public.ta_live_log drop constraint if exists ta_live_log_m5_check;
 alter table public.ta_live_log add constraint ta_live_log_m5_check check (m5 between 0 and 130);
-comment on table public.ta_live_log is 'Trading Analytics: statistiche delle partite durante il gioco, una riga al minuto (fino alla 1.43 ogni 5), fonte ESPN';
-comment on column public.ta_live_log.m5 is 'minuto con il recupero sommato (fino alla 1.43: inizio della fascia di 5 minuti)';
+comment on table public.ta_live_log is 'Trading Analytics: statistiche delle partite durante il gioco, una riga al minuto (fino alla 1.46 ogni 5), fonte ESPN';
+comment on column public.ta_live_log.m5 is 'minuto con il recupero sommato (fino alla 1.46: inizio della fascia di 5 minuti)';
 
 create or replace function public.ta_live_log_save(p_live jsonb) returns integer
 language plpgsql security definer set search_path = '' as $$
@@ -38,7 +38,7 @@ end $$;
 revoke all on function public.ta_live_log_save(jsonb) from public, anon, authenticated;
 
 -- Ogni minuto di diretta: salva la risposta chiesta il minuto prima, poi ne chiede un'altra (pg_net risponde dopo).
--- 1.44: finita la giornata, delle partite di oltre 30 giorni fa resta una riga ogni 5 minuti (più il recupero): una al minuto occuperebbe circa 80 MB l'anno.
+-- 1.47: finita la giornata, delle partite di oltre 30 giorni fa resta una riga ogni 5 minuti (più il recupero): una al minuto occuperebbe circa 80 MB l'anno.
 create or replace function public.ta_live_log_tick() returns void
 language plpgsql security definer set search_path = '' as $$
 declare v_id bigint; v_txt text;
@@ -70,7 +70,7 @@ create table if not exists public.ta_live_da (
   fin boolean not null default false,  -- partita finita: non si rilegge più
   at  timestamptz not null default now()
 );
-comment on table public.ta_live_da is 'Trading Analytics 1.44: attacchi pericolosi al minuto (possessi arrivati nell''ultimo 30% del campo), fonte ESPN';
+comment on table public.ta_live_da is 'Trading Analytics 1.47: attacchi pericolosi al minuto (possessi arrivati nell''ultimo 30% del campo), fonte ESPN';
 -- nessuna regola di lettura: la usa solo il server
 alter table public.ta_live_da enable row level security;
 revoke all on public.ta_live_da from anon, authenticated;

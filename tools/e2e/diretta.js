@@ -1,5 +1,5 @@
 // 1.24 · In diretta: partita vera (live.json simulato), uscire con il piano, entrare adesso (1.38: stima dalle quote, chiusura dal riquadro, partita senza quote).
-// 1.42: vale l'ultima quota scritta, in entrata e in uscita. 1.44: momentum al minuto con possesso e attacchi pericolosi (storico dal server simulato; nel giro da computer il campionato non ha gli attacchi), altezze rifatte a mano.
+// 1.42: vale l'ultima quota scritta, in entrata e in uscita. 1.47: momentum al minuto con possesso e attacchi pericolosi (storico dal server simulato; nel giro da computer il campionato non ha gli attacchi), altezze rifatte a mano.
 // 1.41: mercati divisi per gruppi, pro e contro con il punteggio di adesso, gol al 1' e Under 1,5 del 1° tempo.
 const { chromium, devices } = require('playwright');
 const path = require('path'), fs = require('fs');

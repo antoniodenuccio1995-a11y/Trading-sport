@@ -1,4 +1,4 @@
-// Momentum (1.42, al minuto dalla 1.44): chi sta spingendo. Casa sopra la linea, ospiti sotto. Solo un grafico: la stima non lo usa.
+// Momentum (1.42, al minuto dalla 1.47): chi sta spingendo. Casa sopra la linea, ospiti sotto. Solo un grafico: la stima non lo usa.
 import { clockParts, type LiveEvent, type LiveRow, useLiveLog } from "../../data/live";
 import { type Bin, curve, lately, minText, momentum, pushText } from "../../stats/momentum";
 import { useChartWidth } from "../components/charts";

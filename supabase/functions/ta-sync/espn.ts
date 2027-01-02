@@ -242,7 +242,7 @@ export function liveDays(kickoffs: string[]): string[] {
   return [...out].sort();
 }
 
-// --- attacchi pericolosi (1.44): dalle singole azioni di ESPN, che hanno la posizione in campo ---
+// --- attacchi pericolosi (1.47): dalle singole azioni di ESPN, che hanno la posizione in campo ---
 
 /** Campionati (sigla ESPN) con tutte le azioni, tocchi e passaggi compresi. Negli altri ESPN dà solo tiri, angoli e falli. */
 export const PLAYS = new Set(["ita.1", "eng.1", "eng.2", "esp.1", "ger.1", "fra.1", "ned.1", "por.1", "uefa.champions"]);

@@ -1,9 +1,9 @@
-// Momentum (1.42; dalla 1.44 al minuto, con attacchi pericolosi e possesso): chi sta spingendo, dai totali salvati dal server. È un grafico: non entra nella stima.
-// Pesi scelti con una prova su 508 partite finite (docs/ARCHITETTURA_v1.md, v1.44).
+// Momentum (1.42; dalla 1.47 al minuto, con attacchi pericolosi e possesso): chi sta spingendo, dai totali salvati dal server. È un grafico: non entra nella stima.
+// Pesi scelti con una prova su 508 partite finite (docs/ARCHITETTURA_v1.md, v1.47).
 import { clockParts, type LiveRow, type LiveStats } from "../data/live";
 
 type Pair = [number | null, number | null];
-/** Una riga salvata dal server: totali dall'inizio della partita. `m5` è il minuto (fino alla 1.43 uno ogni 5); il recupero va oltre: 47 nel 1° tempo è il 45'+2'. (2, 45) = intervallo. `da` = attacchi pericolosi (null dove ESPN non dà tutte le azioni), `poss` = possesso % della casa dall'inizio. */
+/** Una riga salvata dal server: totali dall'inizio della partita. `m5` è il minuto (fino alla 1.46 uno ogni 5); il recupero va oltre: 47 nel 1° tempo è il 45'+2'. (2, 45) = intervallo. `da` = attacchi pericolosi (null dove ESPN non dà tutte le azioni), `poss` = possesso % della casa dall'inizio. */
 export interface LogRow { p: number; m5: number; sh: Pair; sot: Pair; co: Pair; da?: Pair | null; poss?: number | null }
 export interface Push { sh: number; sot: number; co: number; da: number }
 /** Quello che è successo dopo il minuto `from` e fino a `to`, nello stesso tempo: di solito un minuto solo. `poss` = possesso % della casa in quella fascia. */

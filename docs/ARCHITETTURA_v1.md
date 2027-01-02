@@ -8,7 +8,7 @@
 | Sincronizzazione | Supabase Edge Function `ta-sync` + `pg_cron` | scarica i CSV, riconosce le squadre, aggiorna `ta_matches` |
 | Pubblicazione | Supabase Storage, bucket pubblico `ta-data` | un file JSON compatto per stagione + manifest |
 | App | `app/` (Vite + Preact + TypeScript), GitHub Pages (ramo `gh-pages`) | legge i file, li tiene in cache nel browser, calcola le statistiche |
-| Dati personali | tabella `ta_user_data` (login + RLS) | trade, quote, previsioni, note importati dal backup v0.3 |
+| Dati personali | tabella `ta_user_data` (login + RLS) | trade, quote, strategie degli avvisi, impostazioni; copia e ripristino dalla 1.43 |
 
 ## Perché è veloce
 
@@ -477,24 +477,53 @@ Revisione completa (calcoli, modello, registro, dati, sicurezza, privacy, grafic
 - **Service worker:** quando esce una versione nuova toglie dal dispositivo i file `.js` e `.css` delle vecchie, che prima restavano per sempre; salva la pagina nuova solo quando i suoi file ci sono tutti. Deposito `ta-shell-v3`.
 - **Verifiche:** `tools/sql/run.sh` (nuovo: prove delle funzioni del database su un PostgreSQL temporaneo), `tools/e2e/versione.js`.
 
-### v1.44 · Momentum al minuto, con attacchi pericolosi e possesso
+### v1.44 · Copia dei tuoi dati, e permessi più stretti nel database
+- **Copia** (`data/backup.ts`, riquadro `ui/sections/DataCopy.tsx` in Impostazioni → Account): un file JSON con tutte le righe di `ta_user_data` e le scelte che stanno solo nel browser (strategie tue, minuti, schedina, campionati preferiti, commissione, quote scritte). Le voci del browser sono un elenco chiuso, controllate nella forma: l'accesso non entra mai nel file. La data dell'ultima copia sta nell'account (`settings`/`copia`) e si vede in evidenza dopo 30 giorni.
+- **Ripristino**: il file si controlla prima (formato, versione, numero di elementi, misure), poi si confronta con l'account e si mostra cosa manca, cosa è diverso e cosa è uguale. Di base aggiunge solo quello che manca; sostituire i diversi è un pulsante a parte; non cancella niente. Alla fine rilegge dall'account: è riuscito solo se non manca più niente. Legge anche il backup della v0.3 (il vecchio riquadro di importazione non c'è più).
+- **Permessi** (migrazione `20270102130000_ta_protezioni.sql`): archivio in sola lettura, tabelle personali solo per chi ha fatto l'accesso, contatori solo al server. La RLS resta com'era: i permessi sono un secondo controllo.
+- **Limiti per account**: 10 dispositivi per le notifiche (restano i più recenti), solo indirizzi dei servizi di notifica dei browser; 20.000 elementi e 20 MB di dati personali.
+- **Verifiche**: `tests/copia.test.ts`, `tools/e2e/copia.js` (oltre 1.000 elementi, account svuotato e ripristinato identico), `tools/sql/ta_protezioni.sql` (due account, anonimo e server su un Postgres temporaneo: `bash tools/sql/run.sh`).
+
+### Avvisi sui guasti dei dati (server, 2 gennaio 2027)
+- `ta_guasti()` elenca i guasti aperti: nomi cambiati da una fonte, fonte con due errori di fila o ferma da 30 ore (solo campionati con partite nei dieci giorni intorno), ESPN, risultati che non arrivano, una squadra due volte lo stesso giorno, quote, pubblicazione, diretta, spazio oltre 400 MB su 500.
+- `ta_guasti_tick()` (cron `ta-guasti`, 7:05 e 18:05 UTC): scrive la storia in `ta_guasti_log` e manda una notifica sola per i guasti nuovi, con `ta-alerts` (`mode: guasti`), solo ai dispositivi di chi è in `ta_admins`. Un guasto finito si chiude da solo; se torna, avvisa di nuovo.
+- Se si fermano i lavori programmati tace anche l'avviso: per questo il workflow `Supabase attivo` fallisce (email di GitHub) quando l'ultimo giro è più vecchio di 36 ore.
+- **Verifiche:** `tools/sql/ta_guasti.sql` (ogni guasto provato uno per volta), e gli stessi controlli rifatti sui giri veri dal 10 novembre 2026: 107 controlli. Nessun falso allarme, a parte quello sulla diretta fino al 30 dicembre, perché lo storico `ta_live_log` esiste dal 29. Nella copia di prima delle partite doppie (`ta_backup_nomi`) il controllo segnala tutti e tre i campionati (Danimarca, Austria, Champions).
+
+### v1.45 · CLV giusto, ora vera delle quote e prova del metodo
+- **CLV** (`closingOf`, `archiveClosing`, `clv` in `data/trades.ts`): dice se la quota presa era migliore di quella a cui il mercato ha chiuso. Due errori corretti. (1) Un trade aperto in diretta veniva confrontato con la chiusura di prima del via: un Over 2,5 preso a 4,50 al 60' contro 1,90 dava +136,8%. Ora in diretta (`em`, o strategia "In diretta") il CLV non c'è, e il campo nel modulo non compare. (2) La chiusura di Over e Under 2,5 era la media dei bookmaker con il loro margine dentro: il back risultava migliore del vero e il lay peggiore, in media del 6,5% (14.056 partite). Ora il margine si toglie (metodo proporzionale, `marketProbs`) anche sull'1X2, dove vale Betfair se c'è. Se manca una quota del mercato, o il margine è fuori da −5% e +15%, la chiusura non si usa.
+- **Trade già registrati**: niente da rifare e niente riscritto sull'account. Una chiusura salvata identica a quella dell'archivio si riconosce e si corregge mentre si legge; una scritta a mano resta com'è.
+- **Ora delle quote scaricate** (`seenFromHistory` in `data/currentOdds.ts`, `useSeen`): prima era quella in cui **questo dispositivo** vedeva la quota per la prima volta, così una quota di venerdì, aperta la domenica su un altro dispositivo, sembrava nuova e sostituiva quella scritta il sabato. Ora viene da `ta_odds_hist` (ultima volta in cui la quota ha preso il valore di adesso) e resta salvata sul dispositivo; senza rete vale il metodo di prima. La lista "Prima del via" usa la stessa regola (prima lì la quota scritta vinceva sempre, anche se vecchia).
+- **Mercati**: "Usa quote medie bookmaker" e "Usa Betfair (chiusura)" ci sono solo a partita finita. Prima del via copiavano una quota vecchia come se fosse scritta adesso, e con la commissione dell'exchange; i campi vuoti usano già le quote scaricate, con la loro ora. "Betfair Exchange (chiusura)" si chiama così solo a partita finita.
+- Il server e il database non cambiano. Verifica: `tests/v145-quote.test.ts`, `tools/e2e/quote.js`.
+
+**Prova del metodo**
+- **A cosa serve**: capire se un metodo guadagna o se è stata fortuna. Trade → Prova (`#/registro?tab=prova`, `sections/TrialRoom.tsx`, conti in `data/trial.ts`). Solo trade veri, scelta del proprietario. Un metodo alla volta, con regole scritte prima (mercato, lato, in diretta o prima del via, minuto, quota, rischio fisso), numero di trade (100, 300 o 500) e perdita massima. Dal primo trade le regole sono ferme: per cambiarle si chiude la prova e se ne apre un'altra, la vecchia resta nello storico.
+- **Il giudizio arriva solo alla fine** (`verdict`): in utile o in perdita se il rendimento medio è più lontano da zero del margine d'errore (1,96 · deviazione ÷ √n), altrimenti "può essere fortuna". Simulazione di 20.000 prove di un metodo alla pari a quota 2: guardando solo alla fine sembra in utile il 2,5% delle volte, guardando ogni giorno il 17%. Il margine si scrive da 30 trade.
+- **Perdita massima**: toccata quella (punto più basso del risultato cumulato) la prova è finita, anche se dopo si recupera, e i trade nuovi non entrano. Prima di cominciare il modulo dice quante volte un metodo alla pari la tocca: `2·Φ(−B ÷ (sd·√n))`, con B = perdita massima ÷ rischio e sd = √(vincita netta per euro rischiato); torna con la simulazione entro 2 punti. Proposta: 25 volte il rischio, mai oltre il 30% del saldo.
+- **Collegamento dei trade** (`Trade.tr`): nel modulo la casella "Fa parte della prova" è già scelta se mercato, lato e momento sono quelli; si decide prima del risultato, a trade chiuso non si aggiunge e non si toglie. I posti sono quelli decisi all'inizio (aperti compresi, rimborsi esclusi). Chi salta una regola conta lo stesso ma è segnato (`ruleBreaks`, rischio con il 20% di tolleranza); contati anche i trade scritti a risultato già noto (`late`) e quelli uguali ma lasciati fuori.
+- **Stima contro realtà**: il trade aperto da "In diretta" o da Mercati salva la stima della selezione (`Trade.p`); a partita finita si confronta con quante volte l'esito è uscito davvero, anche se il trade è stato chiuso prima.
+- **Dati**: le prove stanno in `ta_user_data` (`settings/trials`), nessun cambio al database. CSV con tre colonne in fondo: prova, stima, minuto di ingresso.
+- Verifica: `tests/prova.test.ts` (conti a mano e simulazione), `tools/e2e/prova.js` (numeri ricalcolati, telefono e computer).
+
+### v1.47 · Momentum al minuto, con attacchi pericolosi e possesso
 - **Grafico** (`sections/Momentum.tsx`, conto in `stats/momentum.ts`): una barra al minuto invece che ogni 5. Ogni barra conta il suo minuto più una parte dei 3 prima (1, 0,75, 0,5, 0,25) e riparte da zero dopo l'intervallo. L'asse si allunga con il recupero.
 - **Pesi**: tiro 1, tiro in porta 2, angolo 1, attacco pericoloso 1, possesso fino a 1 punto al minuto a chi ha più palla (50% = 0, 75% = 0,5). Resta un grafico: non entra nella stima.
 - **Attacco pericoloso**: un possesso che arriva nell'ultimo 30% del campo (posizione ESPN da 70 in su), contato una volta, nel minuto in cui ci arriva. ESPN dà le posizioni solo per Serie A, Premier, Championship, Liga, Bundesliga, Ligue 1, Olanda, Portogallo e Champions (`PLAYS` in `espn.ts`). Negli altri campionati il grafico usa il resto e lo scrive nella nota.
 - **Possesso**: ESPN dà la percentuale dall'inizio della partita. Quella di un minuto si ricava dalla differenza tra due righe. Confronto con i passaggi veri su 11 partite (fasce di 5 minuti): correlazione 0,85, scarto medio 8 punti. 0 e 100 valgono "non si sa".
-- **Dati**: `ta_live_log` ha una riga al minuto (dopo 30 giorni ne resta una ogni 5). `ta-sync` ha la modalità `attacks`, chiamata ogni minuto da `ta_live_tick` a parte dalla diretta, così un errore lì non la ferma: rilegge solo le ultime azioni e salva in `ta_live_da`. `ta_live_series` aggiunge `poss` e `da`. Migrazione `20270102130000_ta_live_minute.sql`. Gli attacchi arrivano 1–2 minuti dopo.
+- **Dati**: `ta_live_log` ha una riga al minuto (dopo 30 giorni ne resta una ogni 5). `ta-sync` ha la modalità `attacks`, chiamata ogni minuto da `ta_live_tick` a parte dalla diretta, così un errore lì non la ferma: rilegge solo le ultime azioni e salva in `ta_live_da`. `ta_live_series` aggiunge `poss` e `da`. Migrazione `20270102150000_ta_live_minute.sql`. Gli attacchi arrivano 1–2 minuti dopo.
 - **La prova** (508 partite finite di quei 9 campionati, ottobre–dicembre 2026, circa 49.700 minuti). Domanda: la squadra che il grafico dà in spinta è quella che fa il prossimo gol, o il prossimo tiro, tra 2 e 11 minuti dopo? Il caso è 50%, una parità vale mezza.
 
 | Cosa conta | Prossimo gol | Prossimo tiro | In più sul gol (errore) |
 |---|---|---|---|
-| tiri, in porta, angoli (fino alla 1.43) | 53,9% | 54,2% | |
+| tiri, in porta, angoli (fino alla 1.46) | 53,9% | 54,2% | |
 | + attacchi pericolosi | 56,0% | 55,5% | +2,1 (±0,4) |
 | + attacchi pericolosi e possesso (scelta) | 57,2% | 56,4% | +3,3 (±0,5) |
 | tiri, in porta, angoli e possesso (senza azioni) | 57,4% | 56,3% | +3,5 (±0,5) |
 | solo la favorita delle quote | 60,9% | 58,4% | |
 
   A parità di quote, minuto, punteggio e rossi (regressione provata su partite non usate per regolarla) gli attacchi pericolosi aggiungono più del possesso sui tiri, perché il possesso dice soprattutto chi è la squadra più forte. Sui gol il momentum aggiunge pochissimo alle quote: la parte spiegata passa dal 2,61% al 2,71%. Quindi non si usa per la stima né come segnale d'ingresso.
-- **Verifiche**: `tests/v142-momentum.test.ts`, `tests/v144-attacchi.test.ts` (rileggere a pezzi dà gli stessi numeri), `tools/sql/ta_live.sql` (righe al minuto, somme, pulizia, permessi), `tools/e2e/diretta.js` (altezze rifatte a mano, con e senza attacchi). Il conto degli attacchi in TypeScript dà gli stessi numeri di quello in SQL usato nella prova (23 minuti di una partita vera).
+- **Verifiche**: `tests/v142-momentum.test.ts`, `tests/v147-attacchi.test.ts` (rileggere a pezzi dà gli stessi numeri), `tools/sql/ta_live.sql` (righe al minuto, somme, pulizia, permessi), `tools/e2e/diretta.js` (altezze rifatte a mano, con e senza attacchi). Il conto degli attacchi in TypeScript dà gli stessi numeri di quello in SQL usato nella prova (23 minuti di una partita vera).
 
 ## Cosa manca (prossime fasi)
 

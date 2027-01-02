@@ -1,4 +1,5 @@
--- Momentum al minuto (1.44): righe salvate dalla diretta e numeri che escono per il grafico. Partita inventata.
+-- Momentum al minuto (1.47): righe salvate dalla diretta e numeri che escono per il grafico. Partita inventata.
+begin;
 insert into public.ta_leagues(code, name, country, country_name) values ('ZZ', 'Prova', 'ZZ', 'Prova') on conflict do nothing;
 do $$
 declare v_h bigint; v_a bigint; m bigint; s jsonb; r jsonb; function_ok boolean;
@@ -37,4 +38,5 @@ begin
     and not has_table_privilege('anon', 'public.ta_live_da', 'select') and not has_table_privilege('authenticated', 'public.ta_live_da', 'select') and has_table_privilege('service_role', 'public.ta_live_da', 'insert');
   assert function_ok, 'permessi';
 end $$;
-select 'momentum al minuto: ok';
+rollback;
+select 'ok', 'momentum al minuto: righe, somme, pulizia, permessi';

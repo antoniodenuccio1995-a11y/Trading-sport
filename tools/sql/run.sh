@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prove delle funzioni del database su un PostgreSQL temporaneo, con partite inventate: non tocca il database vero.
+# Prove del database (funzioni, permessi, limiti) su un PostgreSQL temporaneo con dati inventati: non tocca il database vero.
 # Uso: bash tools/sql/run.sh   (serve PostgreSQL 16; da root usa l'utente "postgres")
 set -euo pipefail
 cd "$(dirname "$0")/../.."
@@ -12,11 +12,15 @@ sql() { PGHOST=$dir PGUSER=postgres PGOPTIONS='-c client_min_messages=warning' "
 
 # quello che su Supabase c'è già, ridotto al minimo
 sql <<'SQL'
-create role anon; create role authenticated; create role service_role;
+create role anon; create role authenticated; create role service_role bypassrls;
+grant usage on schema public to anon, authenticated, service_role;
+alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
 create schema auth; create schema vault; create schema net; create schema cron; create schema storage; create schema extensions;
 create extension unaccent schema extensions; create extension pgcrypto schema extensions;
 create table auth.users(id uuid primary key, email text);
-create function auth.uid() returns uuid language sql as 'select null::uuid';
+create function auth.uid() returns uuid language sql as $f$select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid$f$;
+grant usage on schema auth to anon, authenticated, service_role;
 create table vault.decrypted_secrets(name text, decrypted_secret text);
 create table storage.buckets(id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
 create function cron.schedule(text, text, text) returns bigint language sql as 'select 1::bigint';
@@ -24,11 +28,11 @@ create function cron.unschedule(text) returns boolean language sql as 'select tr
 create table cron.job(jobid bigint, jobname text, schedule text, command text);
 create function net.http_post(url text, body jsonb default null, params jsonb default null, headers jsonb default null, timeout_milliseconds int default 1)
   returns bigint language sql as 'select 1::bigint';
+create table net._http_response(id bigint, status_code int, content text);
 SQL
 for f in $(ls supabase/migrations/*_ta_*.sql | sort); do
   # queste tre vogliono pg_net o le squadre vere
   case $f in *_ta_cron.sql|*_ta_pg_net_schema.sql|*_ta_team_fixes.sql) continue ;; esac
   sql -1 -f "$f" >/dev/null
 done
-sql -A -t -F '  ' -f tools/sql/ta_ingest.sql
-sql -A -t -c 'create table net._http_response(id bigint, status_code int, content text)' -f tools/sql/ta_live.sql
+for t in tools/sql/ta_*.sql; do echo "== $t"; sql -A -t -F '  ' -f "$t"; done

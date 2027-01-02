@@ -1,4 +1,4 @@
-// 1.44 · Attacchi pericolosi dalle azioni di ESPN: lettura, conteggio per minuto, riletture a pezzi.
+// 1.47 · Attacchi pericolosi dalle azioni di ESPN: lettura, conteggio per minuto, riletture a pezzi.
 import { describe, expect, it } from "vitest";
 import { type DaMin, dangerous, espnPlays, mergeDa, type Play } from "../../supabase/functions/ta-sync/espn";
 

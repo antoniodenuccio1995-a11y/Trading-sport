@@ -87,7 +87,7 @@ export function useLiveFile(active: boolean): { file: LiveFile | null; err: bool
   return active ? { file, err: failed } : { file: null, err: false };
 }
 
-/** Lo storico della partita già salvato dal server, riletto a ogni minuto nuovo (1.44: una riga al minuto). A partita finita basta una lettura. */
+/** Lo storico della partita già salvato dal server, riletto a ogni minuto nuovo (1.47: una riga al minuto). A partita finita basta una lettura. */
 export function useLiveLog(id: number, live: LiveRow): LogRow[] {
   const [s, set] = useState<{ id: number; log: LogRow[] }>({ id, log: [] });
   useEffect(() => {

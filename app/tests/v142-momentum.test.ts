@@ -7,7 +7,7 @@ const live = (x: Partial<LiveRow>): LiveRow => ({ eid: "1", ko: "", st: "in", ht
 const row = (p: number, m5: number, h: [number, number, number], a: [number, number, number] = [0, 0, 0]): LogRow => ({ p, m5, sh: [h[0], a[0]], sot: [h[1], a[1]], co: [h[2], a[2]] });
 const span = (b: ReturnType<typeof momentum>) => b.map((x) => [x.p, x.from, x.to, pushOf(x.h), pushOf(x.a)]);
 
-describe("momentum al minuto (1.44)", () => {
+describe("momentum al minuto (1.47)", () => {
   it("un minuto per riga e chiude con quello in corso", () => {
     const log = [row(1, 1, [0, 0, 0]), row(1, 2, [2, 1, 1]), row(1, 3, [2, 1, 1], [1, 1, 0])];
     expect(span(momentum(log, live({ clock: "4'", sh: S(3, 1, 2), sa: S(1, 1, 0) })))).toEqual([[1, 0, 1, 0, 0], [1, 1, 2, 4, 0], [1, 2, 3, 0, 2], [1, 3, 4, 2, 0]]);

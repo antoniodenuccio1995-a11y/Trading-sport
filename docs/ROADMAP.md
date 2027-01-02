@@ -1,6 +1,6 @@
 # Roadmap · Trading Analytics
 
-Aggiornata al 1° gennaio 2027 (versione 1.42). Ordine = priorità proposta; si cambia in qualsiasi momento.
+Aggiornata al 2 gennaio 2027 (versione 1.45). Ordine = priorità proposta; si cambia in qualsiasi momento.
 
 ## Fatto
 
@@ -59,11 +59,15 @@ Aggiornata al 1° gennaio 2027 (versione 1.42). Ordine = priorità proposta; si 
 | 1.41.1 | Registro: etichette back e lay azzurre e rosa, come in diretta e sugli exchange |
 | 1.42 | Momentum in diretta: chi sta spingendo, con tiri, tiri in porta e angoli ogni 5 minuti (grafico, fuori dalla stima); in diretta vale l'ultima quota scritta, in entrata e in uscita; le quote scritte dopo il via non toccano più le analisi di prima |
 | 1.43 | Orari giusti nelle partite finite (erano un'ora indietro d'inverno in 11 campionati); i dati si riscaricano solo quando c'è una novità e pesano un quarto in meno; il telefono non conserva più i file delle versioni vecchie |
+| 1.44 | Copia dei tuoi dati: un file con tutto (trade, quote, strategie, impostazioni) e il ripristino, che mostra cosa cambia prima di scrivere e non cancella niente; database: a ogni ruolo solo i permessi che servono, tetto a dispositivi e dati per account |
+| server, 2 gennaio 2027 | Notifica sul telefono del proprietario quando i dati si rompono (fonte ferma, nomi cambiati, partite doppie, risultati, quote, diretta, spazio) |
+| 1.45 | CLV giusto: niente confronto con la quota di prima del via per i trade in diretta, chiusura senza il margine del bookmaker; ora vera delle quote scaricate (una vecchia non sostituisce più quella che hai scritto tu) |
+| 1.45 | Prova del metodo (Trade → Prova): un metodo con regole scritte prima, rischio fisso, numero di trade e perdita massima; margine d'errore, stima contro realtà, disciplina; il giudizio arriva solo alla fine |
 
 ## Prossimi passi
 
 ### 0. Decisi (dicembre 2026), in quest'ordine
-1. **Momentum nella stima: per ora no.** Nella prova della 1.44 (508 partite, `docs/ARCHITETTURA_v1.md`) chi spinge segna il prossimo gol il 57% delle volte, la favorita delle quote il 61%, e a parità di quote il momentum aggiunge pochissimo. Da rifare solo con molte più partite, su stagioni non usate per i pesi.
+1. **Momentum nella stima: per ora no.** Nella prova della 1.47 (508 partite, `docs/ARCHITETTURA_v1.md`) chi spinge segna il prossimo gol il 57% delle volte, la favorita delle quote il 61%, e a parità di quote il momentum aggiunge pochissimo. Da rifare solo con molte più partite, su stagioni non usate per i pesi.
 2. **Strategie, seconda parte**: i pro e contro anche dentro le strategie scritte da chi gioca (la prova su due metà del passato c'è dalla 1.41).
 3. **Taratura fine della stima** (trovata con la 1.39): le favorite in casa fino a 1,80 vincono 3 punti più spesso di quanto dice la stima (66,0% contro 63,0%), e sullo 0-0 al 60' la probabilità di altri due gol è alta di 2–4 punti; con la casa avanti presto il GG è alto di circa 3 punti (1.41). Da correggere in tutta l'app con la solita prova su stagioni non usate.
 
