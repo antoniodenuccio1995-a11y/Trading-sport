@@ -22,6 +22,7 @@ import { InstallButton } from "./components/Install";
 import { ChartTips } from "./components/charts";
 import { UpdateNotice } from "./components/UpdateNotice";
 import { go, href, useRoute } from "./router";
+import { useLayer } from "./history";
 import { fulvioCmd, getPrefs, onPrefs, resetTours, setFulvioOn } from "../assistant/prefs";
 import type { FunctionComponent } from "preact";
 import { NAME } from "../assistant/name";
@@ -91,6 +92,8 @@ export function App() {
     addEventListener("keydown", esc);
     return () => removeEventListener("keydown", esc);
   }, [menu]);
+
+  useLayer(menu && narrow, () => setMenu(false)); // Indietro chiude il menu, non la pagina
 
   const page = route.path[0] ?? "";
   const countries = useMemo(() => {

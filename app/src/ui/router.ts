@@ -14,7 +14,7 @@ export function parseHash(hash = location.hash): Route {
 export function useRoute(): Route {
   const [r, setR] = useState(parseHash());
   useEffect(() => {
-    const on = () => { setR(parseHash()); window.scrollTo(0, 0); };
+    const on = () => setR(parseHash()); // la posizione nella pagina la gestisce ui/history.ts
     addEventListener("hashchange", on);
     return () => removeEventListener("hashchange", on);
   }, []);

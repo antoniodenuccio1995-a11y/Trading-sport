@@ -506,6 +506,15 @@ Revisione completa (calcoli, modello, registro, dati, sicurezza, privacy, grafic
 - **Dati**: le prove stanno in `ta_user_data` (`settings/trials`), nessun cambio al database. CSV con tre colonne in fondo: prova, stima, minuto di ingresso.
 - Verifica: `tests/prova.test.ts` (conti a mano e simulazione), `tools/e2e/prova.js` (numeri ricalcolati, telefono e computer).
 
+### v1.46 · Muoversi nell'app dal telefono
+- **Tasto Indietro** (`ui/history.ts`, avviato in `main.tsx` prima dell'app): la posizione di ogni pagina sta nella sua voce della cronologia (`history.state.y`), e tornando si riprende da lì anche se la pagina si riempie in più passaggi (al massimo un secondo e mezzo; appena chi usa l'app scorre, comanda lui). Il ritorno in cima a ogni cambio di pagina non sta più in `router.ts`.
+- **Schede**: `Tabs` e `SubTabs` sostituiscono l'indirizzo (`replaceLink`) invece di aggiungerne uno, quindi da qualsiasi scheda basta un Indietro. Ogni scheda ha sempre il suo indirizzo.
+- **Menu e moduli** (`useLayer(aperto, chiudi)`): sono una voce in più con lo stesso indirizzo, e Indietro li chiude. Lo usano il menu sul telefono e i moduli di trade, saldo, obiettivi, prova, strategie e avvisi. Un modulo nuovo deve chiamarlo. Se ci si arriva da un'altra pagina con il modulo già aperto («Copia e modifica», «Crea un avviso»), Indietro riporta a quella pagina.
+- **Bozza del trade** (`readDraft` e `writeDraft` in `data/personal.ts`, chiave `ta.trades.draft`): solo per i trade nuovi scritti in Trade, vale per la giornata, si cancella salvando o con «Annulla» e con l'uscita dall'account che pulisce il dispositivo. I moduli aperti dalla pagina di una partita non tengono la bozza.
+- **Rigio**: la proposta del giro e il parere parlano della pagina aperta (`here` nel messaggio) e spariscono quando si cambia pagina.
+- **Scritte tagliate** a 360 px: intestazioni di "Back e lay nelle partite simili", barra 1 X 2 della Sintesi (nei pezzi stretti solo il numero, sotto il 5% niente) e quote delle prossime partite.
+- **Verifica**: `tools/e2e/indietro.js`. Provato su un telefono simulato, non ancora su uno vero.
+
 ### v1.47 · Momentum al minuto, con attacchi pericolosi e possesso
 - **Grafico** (`sections/Momentum.tsx`, conto in `stats/momentum.ts`): una barra al minuto invece che ogni 5. Ogni barra conta il suo minuto più una parte dei 3 prima (1, 0,75, 0,5, 0,25) e riparte da zero dopo l'intervallo. L'asse si allunga con il recupero.
 - **Pesi**: tiro 1, tiro in porta 2, angolo 1, attacco pericoloso 1, possesso fino a 1 punto al minuto a chi ha più palla (50% = 0, 75% = 0,5). Resta un grafico: non entra nella stima.

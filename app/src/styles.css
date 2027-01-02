@@ -1277,6 +1277,7 @@ a.mrow:hover { color: inherit; }
   .mint td.l { white-space: normal; line-height: 1.25; }
   .mint .mbars { width: 62px; height: 24px; }
   .t.res-t td.c b { font-size: 14px; }
+  .t.res-t td.c .r-odds { font-size: 13px; gap: 6px; }
 
   /* confronto con il mercato: ogni esito è una scheda, i campi delle quote sempre in vista */
   .mkt .t, .mkt .t tbody { display: block; }
@@ -1529,6 +1530,14 @@ a.mrow:hover { color: inherit; }
 .sim-t th, .sim-t td { white-space: normal; overflow-wrap: anywhere; padding-left: 4px; padding-right: 4px; }
 .sim-t th:first-child, .sim-t td:first-child { width: 34%; padding-left: 10px; }
 @media (max-width: 520px) { .sim-t th, .sim-t td { font-size: 12.5px; } }
+@media (max-width: 520px) {
+  /* sei colonne: le intestazioni non si spezzano a metà parola */
+  .sim-bl th { overflow-wrap: normal; font-size: 11px; letter-spacing: 0; padding-left: 2px; padding-right: 2px; }
+  .sim-bl th:first-child, .sim-bl td:first-child { width: 24%; padding-left: 6px; }
+  .sim-bl th:last-child { width: 18%; }
+}
+/* quote 1 X 2 nell'elenco delle prossime partite: tre numeri staccati */
+.r-odds { display: inline-flex; gap: 8px; }
 /* Avvisi (1.26) */
 .al-hits { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .al-hits a { display: flex; flex-direction: column; gap: 2px; padding: 9px 12px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--surface); color: var(--text); text-decoration: none; box-shadow: inset 4px 0 0 var(--accent); }

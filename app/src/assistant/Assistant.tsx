@@ -18,7 +18,8 @@ import { NAME } from "./name";
 import { useLegs } from "../data/schedina";
 import { IcoChat, IcoCompass, IcoFlag, IcoMute, IcoPause, IcoRestart, IcoVoice } from "../ui/components/icons";
 
-interface Msg { level: Level; title: string; tag?: string; notes?: Note[]; text?: string; actions?: StripAction[]; ttl?: number; outfit?: Outfit; action?: Action; at?: "top" | "bottom" }
+/** here: parla della pagina aperta, quindi sparisce quando si cambia pagina */
+interface Msg { here?: boolean; level: Level; title: string; tag?: string; notes?: Note[]; text?: string; actions?: StripAction[]; ttl?: number; outfit?: Outfit; action?: Action; at?: "top" | "bottom" }
 interface Pos { x: number; y: number }
 
 const LEAVE_MS = 200, ARRIVE_MS = 900, ENTER_MS = 3000, AUTO_MS = 1900, SPOKEN = "ta.assistente.detto";
@@ -142,7 +143,8 @@ export function Assistant() {
   const markSpoken = (k: string) => { spoken.current.add(k); try { sessionStorage.setItem(SPOKEN, JSON.stringify([...spoken.current].slice(-200))); } catch { /* niente memoria */ } };
   const say = (m: Msg) => { setPanel(false); setMsg(m); setAct(m.action ?? "talk"); markSpoken(view.key); };
   const closeMsg = () => { setMsg(null); setAct("idle"); };
-  const showParere = () => say({ level: "parere", title: "Ascolta il capitano", notes, ttl: 15000, outfit: view.talkOutfit, action: "talk",
+  useEffect(() => { if (msgRef.current?.here) closeMsg(); }, [view.key]);
+  const showParere = () => say({ here: true, level: "parere", title: "Ascolta il capitano", notes, ttl: 15000, outfit: view.talkOutfit, action: "talk",
     text: notes.length ? undefined : "Qui niente di speciale da segnalare." });
   const stepsOf = (id: string) => (TOURS[id]?.steps ?? []).filter((x) => !x.target || findVisible(x.target)).length;
 
@@ -198,7 +200,7 @@ export function Assistant() {
       const n = stepsOf(id);
       if (!n) return;
       markOffered(id);
-      say({ level: "tutorial", tag: "Prima volta qui?", title: TOURS[id].title, text: `Ti faccio fare il giro: ${n === 1 ? "un passaggio" : `${n} passaggi`}.`, ttl: 15000, action: "wave", outfit: "kit",
+      say({ here: true, level: "tutorial", tag: "Prima volta qui?", title: TOURS[id].title, text: `Ti faccio fare il giro: ${n === 1 ? "un passaggio" : `${n} passaggi`}.`, ttl: 15000, action: "wave", outfit: "kit",
         actions: [{ label: "Andiamo", primary: true, run: () => startTour(id) }, { label: "Dopo", run: closeMsg }] });
     }, 1400);
     return () => clearTimeout(t);
@@ -215,7 +217,7 @@ export function Assistant() {
       if (view.tour && !p.seen.includes(view.tour) && !p.offered.includes(view.tour) && stepsOf(view.tour)) return;
       if (busy() || spoken.current.has(view.key)) return;
       const few = notes.slice(0, 2);
-      say({ level: "parere", title: "Ascolta il capitano", notes: few, ttl: 12000, outfit: view.talkOutfit, action: "talk",
+      say({ here: true, level: "parere", title: "Ascolta il capitano", notes: few, ttl: 12000, outfit: view.talkOutfit, action: "talk",
         actions: notes.length > few.length ? [{ label: `Tutto il parere (${notes.length})`, run: showParere }] : undefined });
     }, AUTO_MS);
     return () => clearTimeout(t);

@@ -1,5 +1,5 @@
 // Le tue strategie per gli avvisi (1.26, spostate in Impostazioni nella 1.33): notifiche, elenco, modelli e modulo.
-import { useEffect, useState } from "preact/hooks";
+import { useEffect, useRef, useState } from "preact/hooks";
 import { deleteRule, disablePush, EMPTY_RULE, enablePush, getPreRules, histChoices, HIST_MIN_N, pushState, saveRule, TEMPLATES, testPush, toggleRule, usePreRules, useRules, type AlertRule, type PushState } from "../../data/alerts";
 import { NO_LIVE } from "../../data/live";
 import { leagueName } from "../../data/store";
@@ -7,6 +7,7 @@ import { cleanRule, HIST_GROUP, PROB_LABEL, SCORE_LABEL, type HistFilter, type H
 import { Card, DecimalInput, fmtOdd, useStore } from "../components/common";
 import { useSession } from "../components/session";
 import { parseHash } from "../router";
+import { useLayer } from "../history";
 import { Fold } from "./stratParts";
 
 type Draft = Omit<AlertRule, "id"> & { id?: string };
@@ -59,10 +60,14 @@ export function MyStrategies() {
   const rules = useRules();
   const session = useSession();
   const [edit, setEdit] = useState<Draft | null>(() => fromLink(parseHash().q));
+  // arrivati da un'altra pagina con il modulo già aperto: Indietro riporta lì
+  const linked = useRef(!!edit);
+  useEffect(() => { if (!edit) linked.current = false; }, [edit]);
+  useLayer(!!edit && !linked.current, () => setEdit(null));
   useEffect(() => {
     const show = () => requestAnimationFrame(() => document.getElementById("strategie-avvisi")?.scrollIntoView({ block: "start" }));
     if (fromLink(parseHash().q)) show();
-    const on = () => { const r = fromLink(parseHash().q); if (r) { setEdit(r); show(); } };
+    const on = () => { const r = fromLink(parseHash().q); if (r) { linked.current = true; setEdit(r); show(); } };
     addEventListener("hashchange", on);
     return () => removeEventListener("hashchange", on);
   }, []);

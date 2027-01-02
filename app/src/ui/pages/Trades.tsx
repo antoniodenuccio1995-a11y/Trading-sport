@@ -1,7 +1,7 @@
 // Trade: Operazioni (registro), Andamento (totali, calendario, disciplina, obiettivi) e Prova del metodo. Riservato a chi ha fatto l'accesso.
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
 import { dateShort, dayToIso, todayDay } from "../../data/dates";
-import { tradePL } from "../../data/personal";
+import { readDraft, tradePL, writeDraft } from "../../data/personal";
 import { getStore, leagueName, teamName } from "../../data/store";
 import {
   DEFAULT_SETTINGS, MARKET_GROUPS, NO_FILTER, NO_STRATEGY, PERIODS, activeFilters, archiveClosing, closingOf, clv, deleteTrade, enrich, filterTrades, isLiveTrade, loadTrades,
@@ -22,6 +22,7 @@ import { ControlRoom } from "../sections/ControlRoom";
 import { TrialFields, TrialLine, TrialRoom } from "../sections/TrialRoom";
 import { Login, useOnReturn, useSession } from "../components/session";
 import { go, href, useRoute } from "../router";
+import { useLayer } from "../history";
 import { getTrades, publishTrades } from "../../assistant/prefs";
 
 /** Percentuale con la virgola (0.123 → "12,3%"). */
@@ -56,6 +57,7 @@ function Register({ trend, trial }: { trend: boolean; trial: boolean }) {
   const [edit, setEditTrade] = useState<Trade | null>(null);
   const [opened, setOpened] = useState(0); // ogni apertura è un modulo nuovo: non deve restare il trade di prima
   const setEdit = (t: Trade | null) => { setEditTrade(t); setOpened((n) => n + 1); };
+  const [resumed, setResumed] = useState(false);
   const [showSet, setShowSet] = useState(false);
   // filtri ricordati su questo dispositivo (anche dopo la chiusura dell'app)
   const [saved, setSaved] = usePref<Partial<TradeFilter>>("trades.filters", {});
@@ -100,6 +102,7 @@ function Register({ trend, trial }: { trend: boolean; trial: boolean }) {
   const today = dayToIso(todayDay());
   const base = filterTrades(all, f, today, false); // tutti i filtri tranne aperti/chiusi
   const shown = filterTrades(base, f, today);
+  const isNew = !!edit && !all.some((t) => t.id === edit.id);
   const counts = { all: base.length, open: base.filter((t) => tradePL(t) === null).length, closed: base.filter((t) => tradePL(t) !== null).length };
   // totali: i simulati restano a parte, salvo quando si guardano solo quelli
   const tot = f.tipo === "sim" ? base : base.filter((t) => !t.sim);
@@ -172,7 +175,7 @@ function Register({ trend, trial }: { trend: boolean; trial: boolean }) {
     <>
       {err && <div class="banner err">{err}</div>}
       <TrialRoom list={all} trials={trials} set={set} today={today} onChange={async (f) => setTrials(await saveTrials(f))}
-        onTrade={(x) => { setEdit(newTrade(set, { tr: x.id, side: x.rule.side, mkey: x.rule.mkey, mk: x.rule.mkey ? marketLabel(x.rule.mkey) : "", s: trialStake(x.risk, x.rule.side, 0) ?? 0 })); go(["registro"]); }} />
+        onTrade={(x) => { setResumed(false); setEdit(newTrade(set, { tr: x.id, side: x.rule.side, mkey: x.rule.mkey, mk: x.rule.mkey ? marketLabel(x.rule.mkey) : "", s: trialStake(x.risk, x.rule.side, 0) ?? 0 })); go(["registro"]); }} />
     </>
   );
   if (trend) return (
@@ -205,7 +208,7 @@ function Register({ trend, trial }: { trend: boolean; trial: boolean }) {
     <>
       {err && <div class="banner err">{err}</div>}
       <div class="reg-actions">
-        <button class="btn primary" type="button" onClick={() => setEdit(newTrade(set, {}, capNow))}>＋ Nuovo trade</button>
+        <button class="btn primary" type="button" onClick={() => { const d = readDraft(today); setResumed(!!d); setEdit(d ? { ...d, id: Date.now() } : newTrade(set, {}, capNow)); }}>＋ Nuovo trade</button>
         <button class="btn" type="button" aria-expanded={showSet} onClick={() => setShowSet(!showSet)}>Saldo e limiti</button>
       </div>
       <div class={`today-strip ${td.light}`} role="status">
@@ -220,7 +223,10 @@ function Register({ trend, trial }: { trend: boolean; trial: boolean }) {
       {td.lastLoss && td.light !== "stop" && <p class="pause"><b>Ultimo trade di oggi in perdita.</b> Pausa di 30 minuti. Poi: partendo da zero, faresti questo trade con questo stake?</p>}
       {td.afterLossToday > 0 && <p class="muted">Oggi {td.afterLossToday === 1 ? "un trade è stato aperto" : `${td.afterLossToday} trade sono stati aperti`} subito dopo una perdita.</p>}
       {showSet && <BalanceForm value={set} onCancel={() => setShowSet(false)} onSave={async (v) => { await saveSettings(v); setSet(v); setShowSet(false); }} />}
-      {edit && <TradeForm key={opened} value={edit} strategies={opts.st.filter((x) => x !== NO_STRATEGY)} onCancel={() => setEdit(null)} onSave={async (t) => { await store1(t); setEdit(null); }} />}
+      {edit && <TradeForm key={opened} value={edit} isNew={isNew} resumed={isNew && resumed} strategies={opts.st.filter((x) => x !== NO_STRATEGY)}
+        onDraft={isNew ? (t) => writeDraft(today, t) : undefined} onBack={() => setEdit(null)}
+        onCancel={() => { if (isNew) writeDraft(today, null); setEdit(null); }}
+        onSave={async (t) => { await store1(t); if (isNew) writeDraft(today, null); setEdit(null); }} />}
 
       {toClose.length > 0 && (
         <Card title={`Da chiudere: ${toClose.length} partite finite`}>
@@ -310,10 +316,12 @@ export function newTrade(set: TradeSettings, base: Partial<Trade> = {}, balance 
 
 /** Modulo nuovo trade / modifica. Si può collegare una partita dell'archivio. */
 /** prices: quote back e lay scritte nel confronto con il mercato (se il trade nasce da lì): cambiando lato si usa quella giusta. */
+/** onBack: il tasto Indietro chiude il modulo; onDraft: quello che si scrive, per ritrovarlo se il modulo si chiude prima di salvare. */
 /** quick: dalla diretta mercato e partita si sanno già, in vista restano quota, stake, piano e prova. */
-export function TradeForm({ value, onSave, onCancel, isNew, strategies = [], prices, quick }: {
+export function TradeForm({ value, onSave, onCancel, isNew, strategies = [], prices, quick, resumed, onDraft, onBack }: {
   value: Trade; onSave: (t: Trade) => void | Promise<void>; onCancel: () => void; isNew?: boolean; strategies?: string[];
   prices?: { back?: number | null; lay?: number | null }; quick?: boolean;
+  resumed?: boolean; onDraft?: (t: Trade) => void; onBack?: () => void;
 }) {
   const [t, setT] = useState<Trade>(() => (isLiveTrade(value) ? value : { ...value, cl: closingOf(value) }));
   const [search, setSearch] = useState("");
@@ -328,7 +336,8 @@ export function TradeForm({ value, onSave, onCancel, isNew, strategies = [], pri
   const trialBox = room && !t.sim && <TrialFields room={room} t={t} on={joins} locked={locked} list={snap!.list} upd={(p) => upd(p)} onPick={setPick} />;
   const store = getStore();
   const m = t.mid ? store.byId.get(t.mid) : undefined;
-  const upd = (p: Partial<Trade>) => setT({ ...t, ...p });
+  const upd = (p: Partial<Trade>) => { const n = { ...t, ...p }; setT(n); onDraft?.(n); };
+  useLayer(true, onBack ?? onCancel);
   const hits = useMemo(() => {
     const n = search.trim().toLowerCase();
     if (n.length < 3) return [];
@@ -382,6 +391,7 @@ export function TradeForm({ value, onSave, onCancel, isNew, strategies = [], pri
   return (
     <div ref={box} class="form-anchor">
     <Card title={fresh ? "Nuovo trade" : value.res === "exit" && tradePL(value) === null ? `Chiusura parziale · ${value.m}` : "Modifica trade"}>
+      {resumed && <p class="muted">Riprendi da dove avevi lasciato. «Annulla» cancella tutto.</p>}
       {quick
         ? <>
             <p class="tf-what"><b>{t.side === "lay" ? "Lay" : "Back"} {marketLabel(t.mkey, t.mk)}</b> <span class="muted">{t.m}</span></p>
