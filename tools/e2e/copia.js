@@ -1,4 +1,4 @@
-// 1.44 · Copia dei tuoi dati (Impostazioni → Account): scarico, account svuotato e ripristino, sostituzione su richiesta, file rovinato, backup v0.3, rete assente; telefono e computer.
+// 1.44 · Copia dei tuoi dati (Impostazioni → Account): scarico, account svuotato e ripristino, sostituzione su richiesta, file rovinato, backup v0.3, rete assente; copie automatiche della notte; telefono e computer.
 const { chromium, devices } = require('playwright');
 const path = require('path'), fs = require('fs');
 const DATA = path.resolve('e2e/data'), FILE = 'http://ta.test/TradingAnalytics.html', HTML = fs.readFileSync(path.resolve('e2e/TradingAnalytics.html'));
@@ -12,7 +12,7 @@ const k = (r) => `${r.kind}|${r.key}`;
   for (const [tag, opts] of [['mob', { ...devices['Pixel 7'], viewport: { width: 360, height: 800 } }], ['desk', { viewport: { width: 1360, height: 900 } }]]) {
     const ctx = await b.newContext({ ...opts, acceptDownloads: true }), page = await ctx.newPage(), o = out[tag] = {};
     const ok = (name, v) => { o[name] = v; if (!v) fails.push(`${tag}: ${name}`); };
-    let offline = false;
+    let offline = false, nights = null; // null = copia automatica spenta (la tabella non c'è)
     // più di 1000 elementi: la copia deve leggere tutte le pagine
     const db = new Map([...TRADES.map((t) => ({ kind: 'trade', key: String(t.id), value: t })),
       ...Array.from({ length: 1100 }, (_, i) => ({ kind: 'quote', key: `match:${i + 1}`, value: { snaps: [{ t: i + 1, src: 'mia' }] } }))].map((r) => [k(r), r]));
@@ -29,6 +29,12 @@ const k = (r) => `${r.kind}|${r.key}`;
       if (m && fs.existsSync(path.join(DATA, m[1]))) return route.fulfill({ status: 200, contentType: 'application/json', body: fs.readFileSync(path.join(DATA, m[1])), headers: H });
       if (u.pathname.startsWith('/auth/v1/token')) return json(session);
       if (u.pathname.startsWith('/auth/v1/')) return json(session.user);
+      if (u.pathname === '/rest/v1/ta_user_backup') {
+        if (req.method() !== 'GET') { fails.push(`${tag}: scrittura nelle copie`); return json({ message: 'vietato' }, 403); }
+        if (!nights) return json({ code: 'PGRST205', message: 'Could not find the table' }, 404);
+        const d = (u.searchParams.get('day') || '').replace(/^eq\./, '');
+        return json(d ? { data: nights.find((n) => n.day === d).data } : nights.map(({ day, data }) => ({ day, items: data.length })));
+      }
       if (u.pathname === '/rest/v1/ta_user_data') {
         if (offline) return route.abort();
         if (req.method() === 'GET') {
@@ -53,6 +59,7 @@ const k = (r) => `${r.kind}|${r.key}`;
     const wide = () => page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1);
     await card.getByText('mai', { exact: true }).waitFor();
     await page.evaluate(() => localStorage.setItem('ta.comm', '4.5'));
+    ok('copia automatica spenta: non se ne parla', await card.getByText('Copie automatiche').count() === 0);
     ok('mai fatta: in evidenza', await card.locator('.copy-last.old').count() === 1);
     await card.screenshot({ path: `e2e/shots/copia-1-${tag}.png` });
     // scarico
@@ -96,6 +103,18 @@ const k = (r) => `${r.kind}|${r.key}`;
     offline = true; await card.getByRole('button', { name: 'Scarica copia completa' }).click(); await card.getByRole('alert').waitFor({ timeout: 60000 });
     ok('senza rete lo dice', /rete assente/.test(await card.getByRole('alert').innerText())); offline = false;
     ok('larghezza alla fine', await wide());
+    // copie della notte: un trade cancellato torna, quella di due giorni prima ha un trade diverso
+    const all = [...db.values()].filter((r) => r.key !== 'copia'), t2 = `trade|${TRADES[1].id}`;
+    nights = [{ day: '2027-01-05', data: all }, { day: '2027-01-03', data: all.map((r) => (k(r) === t1 ? { ...r, value: { ...r.value, s: 1 } } : r)) }];
+    db.delete(t2); await page.reload(); await card.getByText('Copie automatiche').waitFor();
+    ok('due copie, la più recente per prima', (await card.locator('.copy-auto option').allInnerTexts()).join() === `5 gennaio 2027 · ${all.length} elementi,3 gennaio 2027 · ${all.length} elementi`);
+    await card.getByRole('button', { name: 'Confronta con adesso' }).click(); await card.locator('.copy-plan').waitFor();
+    ok('dalla copia torna il trade cancellato', (await card.locator('.copy-plan li').first().innerText()).includes('1 (1 trade)') && !db.has(t2));
+    await card.scrollIntoViewIfNeeded(); await card.screenshot({ path: `e2e/shots/copia-5-${tag}.png` }); ok('larghezza con le copie automatiche', await wide());
+    await card.getByRole('button', { name: 'Aggiungi quelli che mancano' }).click(); await card.getByText('Ripristino completato').waitFor();
+    ok('tornato identico', JSON.stringify(db.get(t2).value) === JSON.stringify(TRADES[1]));
+    await card.getByLabel('Copia automatica', { exact: true }).selectOption('2027-01-03'); await card.getByRole('button', { name: 'Confronta con adesso' }).click(); await card.locator('.copy-plan').waitFor();
+    ok('quella di due giorni prima mostra il trade diverso', (await card.locator('.copy-plan li').nth(1).innerText()).includes('1 (1 trade)'));
     await ctx.close();
   }
   await b.close();

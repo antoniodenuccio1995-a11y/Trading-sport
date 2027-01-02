@@ -4,6 +4,7 @@ import type { UserRow } from "../src/data/personal";
 
 const db = new Map<string, UserRow>();
 let dropWrites = false;
+let nights: { day: string; items: number; data: unknown }[] | null = null; // null = tabella che non c'è
 const k = (r: UserRow) => `${r.kind}|${r.key}`;
 vi.mock("../src/data/personal", async (orig) => ({
   ...(await orig<typeof import("../src/data/personal")>()),
@@ -12,8 +13,11 @@ vi.mock("../src/data/personal", async (orig) => ({
     if (!dropWrites) for (const r of rows) if (!keep || !db.has(k(r))) db.set(k(r), structuredClone(r));
     on?.(rows.length);
   },
+  supa: async () => ({ from: () => ({ select: (cols: string) => cols === "data"
+    ? { eq: (_c: string, d: string) => ({ single: async () => { const r = nights?.find((x) => x.day === d); return r ? { data: { data: structuredClone(r.data) }, error: null } : { data: null, error: { message: "no rows" } }; } }) }
+    : { order: async () => (nights ? { data: nights.map(({ day, items }) => ({ day, items })), error: null } : { data: null, error: { code: "PGRST205", message: "no table" } }) } }) }),
 }));
-const { buildCopy, comparePlan, makeCopy, mergeLocal, parseCopy, restoreCopy } = await import("../src/data/backup");
+const { autoCopies, buildCopy, comparePlan, makeCopy, mergeLocal, parseCopy, readAutoCopy, restoreCopy } = await import("../src/data/backup");
 
 const mem = new Map<string, string>();
 const mine = (id: string, name = "Mia") => ({ id, name, when: "pre", minute: 46, score: "any", favSide: "any", favMin: null, favMax: null, league: "all", side: "back", market: "over", line: 2.5 });
@@ -21,7 +25,7 @@ const put = (...rows: UserRow[]) => rows.forEach((r) => db.set(k(r), r));
 const trade = (id: number, s = 10): UserRow => ({ kind: "trade", key: String(id), value: { id, s, q: 2.5, m: "A – B" } });
 
 beforeEach(() => {
-  db.clear(); mem.clear(); dropWrites = false;
+  db.clear(); mem.clear(); dropWrites = false; nights = null;
   vi.stubGlobal("window", { dispatchEvent: () => true }); vi.stubGlobal("StorageEvent", class {});
   vi.stubGlobal("localStorage", new Proxy({
     getItem: (x: string) => mem.get(x) ?? null, setItem: (x: string, v: string) => { mem.set(x, v); }, removeItem: (x: string) => { mem.delete(x); },
@@ -99,4 +103,21 @@ describe("file non valido: nessuna scrittura", () => {
 it("scelte del browser: le tue restano, le strategie si uniscono", () => {
   expect(mergeLocal({ "ta.comm": 2, "ta.favLeagues": ["I1"], "ta.strat.mine": [{ id: "a", n: 1 }, { id: "b" }] }, { "ta.comm": 5, "ta.strat.mine": [{ id: "a", n: 2 }] }))
     .toEqual({ "ta.favLeagues": ["I1"], "ta.strat.mine": [{ id: "a", n: 2 }, { id: "b" }] });
+});
+
+describe("copie automatiche", () => {
+  it("spente: nessuna copia e nessun errore", async () => { expect(await autoCopies()).toEqual([]); });
+
+  it("un trade cancellato torna dalla copia della notte; il resto non si tocca", async () => {
+    nights = [{ day: "2027-01-05", items: 2, data: [trade(1, 10), trade(2, 10)] }, { day: "2027-01-04", items: 1, data: [trade(1, 5)] }];
+    put(trade(2, 77), trade(3));
+    expect((await autoCopies()).map((a) => a.day)).toEqual(["2027-01-05", "2027-01-04"]);
+    const c = await readAutoCopy("2027-01-05");
+    expect(c.at).toBe("2027-01-05");
+    expect(await restoreCopy(c, false)).toEqual({ added: 1, replaced: 0 });
+    expect([...db.keys()].sort()).toEqual(["trade|1", "trade|2", "trade|3"]);
+    expect((db.get("trade|2")!.value as { s: number }).s).toBe(77);
+  });
+
+  it("copia non più disponibile: lo dice", async () => { nights = []; await expect(readAutoCopy("2020-01-01")).rejects.toThrow(); });
 });

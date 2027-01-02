@@ -1,6 +1,6 @@
 # Roadmap · Trading Analytics
 
-Aggiornata al 2 gennaio 2027 (versione 1.47). Ordine = priorità proposta; si cambia in qualsiasi momento.
+Aggiornata al 2 gennaio 2027 (versione 1.49). Ordine = priorità proposta; si cambia in qualsiasi momento.
 
 ## Fatto
 
@@ -65,6 +65,7 @@ Aggiornata al 2 gennaio 2027 (versione 1.47). Ordine = priorità proposta; si ca
 | 1.45 | Prova del metodo (Trade → Prova): un metodo con regole scritte prima, rischio fisso, numero di trade e perdita massima; margine d'errore, stima contro realtà, disciplina; il giudizio arriva solo alla fine |
 | 1.46 | Dal telefono: Indietro riporta alla lista nello stesso punto e chiude menu e moduli invece di cambiare pagina; il trade che stai scrivendo resta per la giornata finché non lo salvi o lo annulli; Rigio non propone più il giro di una pagina che hai già lasciato; niente più scritte spezzate o tagliate sui telefoni stretti |
 | 1.47 | Momentum al minuto: una barra al minuto, con gli attacchi pericolosi (9 campionati) e il possesso palla oltre a tiri, tiri in porta e angoli; pesi scelti con una prova su 508 partite. Resta un grafico: non entra nella stima |
+| 1.49 | Copia automatica dei dati personali ogni notte, dentro il database: si tengono le ultime 7 e una a settimana per cinque settimane, si ripristina dall'app con la stessa anteprima del file, e se si ferma arriva un avviso. La copia scaricata su Drive resta necessaria |
 
 ## Prossimi passi
 
