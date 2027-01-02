@@ -1,9 +1,11 @@
 import { render } from "preact";
 import { startStore, watchFreshness } from "./data/store";
 import { App } from "./ui/App";
+import { setupHistory } from "./ui/history";
 import "./fonts.css";
 import "./styles.css";
 
+setupHistory();
 render(<App />, document.getElementById("app")!);
 startStore();
 watchFreshness();

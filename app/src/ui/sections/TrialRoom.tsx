@@ -6,6 +6,7 @@ import { MARKET_GROUPS, currentBalance, marketLabel, risk, type Trade, type Trad
 import { MIN_MARGIN, TARGETS, activeTrial, canJoin, fitsRule, planCheck, ruleBreaks, trialStake, trialStats, type Trial, type TrialStats } from "../../data/trial";
 import { useChartWidth } from "../components/charts";
 import { Card, DecimalInput, Seg } from "../components/common";
+import { useLayer } from "../history";
 import { href } from "../router";
 
 const n2 = (v: number) => Math.abs(v).toFixed(2).replace(".", ",");
@@ -135,6 +136,7 @@ function TrialChart({ t, s }: { t: Trial; s: TrialStats }) {
 const lossFor = (r: number, balance: number) => Math.max(1, Math.round(Math.min(25 * r, Math.max(0, balance) * 0.3)));
 
 function TrialForm({ value, balance, onSave, onCancel }: { value: Trial; balance: number; onSave: (t: Trial) => Promise<void>; onCancel: () => void }) {
+  useLayer(true, onCancel);
   const [t, setT] = useState<Trial>(value), [own, setOwn] = useState(!!value.name), [busy, setBusy] = useState(false), [err, setErr] = useState("");
   const upd = (p: Partial<Trial>) => setT({ ...t, ...p }), r = t.rule, rule = (p: Partial<Trial["rule"]>) => upd({ rule: { ...r, ...p } });
   const pair = (now: [number | null, number | null] | undefined, i: 0 | 1, v: number | null): [number | null, number | null] | undefined => { const x: [number | null, number | null] = [now?.[0] ?? null, now?.[1] ?? null]; x[i] = v; return x[0] === null && x[1] === null ? undefined : x; };
