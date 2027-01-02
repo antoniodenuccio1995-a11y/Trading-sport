@@ -28,6 +28,7 @@ create table cron.job(jobid bigint default 1, jobname text, schedule text, comma
 create function cron.schedule(text, text, text) returns bigint language sql as 'insert into cron.job(jobname, schedule, command) values ($1, $2, $3) returning jobid';
 create function net.http_post(url text, body jsonb default null, params jsonb default null, headers jsonb default null, timeout_milliseconds int default 1)
   returns bigint language sql as 'select 1::bigint';
+create table net._http_response(id bigint, status_code int, content text);
 SQL
 for f in $(ls supabase/migrations/*_ta_*.sql | sort); do
   # queste tre vogliono pg_net o le squadre vere

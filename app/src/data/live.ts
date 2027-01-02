@@ -87,21 +87,17 @@ export function useLiveFile(active: boolean): { file: LiveFile | null; err: bool
   return active ? { file, err: failed } : { file: null, err: false };
 }
 
-/**
- * Tiri e angoli ogni 5 minuti già salvati dal server (1.42). Si richiede a ogni minuto nuovo solo finché manca la riga
- * da cui parte la fascia in corso (`has`): di solito una lettura ogni 5 minuti.
- */
-export function useLiveLog(id: number, live: LiveRow, has: (log: LogRow[], live: LiveRow) => boolean): LogRow[] {
+/** Lo storico della partita già salvato dal server, riletto a ogni minuto nuovo (1.47: una riga al minuto). A partita finita basta una lettura. */
+export function useLiveLog(id: number, live: LiveRow): LogRow[] {
   const [s, set] = useState<{ id: number; log: LogRow[] }>({ id, log: [] });
-  const log = s.id === id ? s.log : [], first = s.id !== id || !log.length;
   useEffect(() => {
-    if (live.st === "pre" || (!first && has(log, live))) return;
+    if (live.st === "pre") return;
     let on = true;
     fetch(`${SUPABASE_URL}/rest/v1/rpc/ta_live_series?p_match=${id}`, { headers: { apikey: SUPABASE_KEY }, cache: "no-store" })
       .then((r) => (r.ok ? r.json() : null)).then((x) => { if (on && Array.isArray(x) && x.length) set({ id, log: x }); }, () => { /* senza storico il grafico non c'è */ });
     return () => { on = false; };
   }, [id, live.st, live.period, live.ht, live.clock]);
-  return log;
+  return s.id === id ? s.log : [];
 }
 
 // --- diretta scritta a mano (1.28): per i campionati senza ESPN o per correggere ESPN. Solo su questo dispositivo. ---
