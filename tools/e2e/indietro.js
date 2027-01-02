@@ -67,6 +67,20 @@ const session = { access_token: jwt, token_type: 'bearer', expires_in: 3600, exp
     const mod = page.locator('button[aria-label^="Modifica"], button[title^="Modifica"]'); out.matite = await mod.count();
     if (out.matite > 1) { await mod.nth(0).click(); await page.waitForTimeout(200); await mod.nth(1).click(); await page.waitForTimeout(300); ok('secondo modulo aperto', (await page.locator('.form-anchor').count()) === 1); await back(); ok('chiuso con un Indietro', (await page.locator('.form-anchor').count()) === 0 && (await at()) === '#/registro'); }
     await back(); ok('poi Indietro cambia pagina', (await at()) === h);
+    // gli altri moduli: Indietro li chiude e lascia la pagina dov'è
+    const modulo = async (nome, hash, apri, dentro) => {
+      await page.evaluate((x) => { location.hash = x; }, hash); await page.locator(apri).first().click(); await page.waitForSelector(dentro); await page.waitForTimeout(150);
+      const qui = await at(); await back(); ok(`Indietro chiude: ${nome}`, (await page.locator(dentro).count()) === 0 && (await at()) === qui && (await page.locator(apri).count()) > 0);
+    };
+    await modulo('saldo e limiti', '#/registro', '.reg-actions button:has-text("Saldo e limiti")', '.card:has-text("Saldo di partenza (€)")');
+    await modulo('obiettivi', '#/registro?tab=andamento', '#cr-goals button:has-text("Parti da una proposta")', '#cr-goals button:has-text("Salva obiettivi")');
+    await modulo('prova', '#/registro?tab=prova', 'button:has-text("Prepara la prova")', '.tr-form');
+    await modulo('strategia sul passato', '#/impostazioni?tab=strategie&tipo=passato', 'button:has-text("Nuova strategia")', '.strat-form');
+    await modulo('prima del via', '#/impostazioni?tab=strategie&tipo=prima', 'button:has-text("Parti da zero")', '#prima-del-via button:has-text("Salva")');
+    await modulo('avviso in diretta', '#/impostazioni?tab=strategie&tipo=diretta', 'button:has-text("Parti da zero")', '#strategie-avvisi button:has-text("Salva")');
+    // modulo aperto da un'altra pagina: Indietro riporta lì
+    await page.evaluate(() => { location.hash = '#/strategie'; }); await page.locator('button:has-text("Copia e modifica")').first().click(); await page.waitForSelector('.strat-form'); await back();
+    ok('da «Copia e modifica» si torna a Strategie', (await at()) === '#/strategie');
     await page.close();
   };
   const rigio = async () => {

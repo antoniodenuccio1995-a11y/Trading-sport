@@ -175,7 +175,7 @@ function Register({ trend, trial }: { trend: boolean; trial: boolean }) {
     <>
       {err && <div class="banner err">{err}</div>}
       <TrialRoom list={all} trials={trials} set={set} today={today} onChange={async (f) => setTrials(await saveTrials(f))}
-        onTrade={(x) => { setEdit(newTrade(set, { tr: x.id, side: x.rule.side, mkey: x.rule.mkey, mk: x.rule.mkey ? marketLabel(x.rule.mkey) : "", s: trialStake(x.risk, x.rule.side, 0) ?? 0 })); go(["registro"]); }} />
+        onTrade={(x) => { setResumed(false); setEdit(newTrade(set, { tr: x.id, side: x.rule.side, mkey: x.rule.mkey, mk: x.rule.mkey ? marketLabel(x.rule.mkey) : "", s: trialStake(x.risk, x.rule.side, 0) ?? 0 })); go(["registro"]); }} />
     </>
   );
   if (trend) return (

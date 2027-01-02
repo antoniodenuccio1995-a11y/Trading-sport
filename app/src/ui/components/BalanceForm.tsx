@@ -2,9 +2,11 @@
 import { useState } from "preact/hooks";
 import type { TradeSettings } from "../../data/trades";
 import { Card, DecimalInput } from "./common";
+import { useLayer } from "../history";
 
 export function BalanceForm({ value, onSave, onCancel }: { value: TradeSettings; onSave: (v: TradeSettings) => void | Promise<void>; onCancel?: () => void }) {
   const [v, setV] = useState<TradeSettings>({ ...value, from: value.from ?? "" });
+  useLayer(!!onCancel, () => onCancel?.());
   const [busy, setBusy] = useState(false), [err, setErr] = useState("");
   return (
     <Card title="Saldo e limiti">
