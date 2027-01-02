@@ -1,6 +1,6 @@
 # Roadmap · Trading Analytics
 
-Aggiornata al 2 gennaio 2027 (versione 1.49). Ordine = priorità proposta; si cambia in qualsiasi momento.
+Aggiornata al 2 gennaio 2027 (versione 1.50). Ordine = priorità proposta; si cambia in qualsiasi momento.
 
 ## Fatto
 
@@ -67,6 +67,7 @@ Aggiornata al 2 gennaio 2027 (versione 1.49). Ordine = priorità proposta; si ca
 | 1.47 | Momentum al minuto: una barra al minuto, con gli attacchi pericolosi (9 campionati) e il possesso palla oltre a tiri, tiri in porta e angoli; pesi scelti con una prova su 508 partite. Resta un grafico: non entra nella stima |
 | 1.48 | Le strategie scritte da te si salvano nel tuo account: le ritrovi su ogni telefono e computer dove accedi, anche dopo averle scritte senza rete |
 | 1.49 | I risultati non spariscono più qualche ora dopo la partita: restano finché non arriva quello ufficiale. Un campionato con tutte le partite in corso non sparisce più dalla lista |
+| 1.50 | "In diretta ora": le partite sono divise per campionato, con bandiera e nome |
 
 ## Prossimi passi
 
