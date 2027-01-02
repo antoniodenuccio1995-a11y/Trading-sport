@@ -1,6 +1,6 @@
 # Passaggio di consegne · Trading Analytics
 
-Aggiornato al 2 gennaio 2027, versione **1.50**. Da leggere all'inizio di una nuova sessione, insieme a [`CLAUDE.md`](../CLAUDE.md).
+Aggiornato al 2 gennaio 2027, versione **1.51**. Da leggere all'inizio di una nuova sessione, insieme a [`CLAUDE.md`](../CLAUDE.md).
 
 ## Come ripartire (messaggio da incollare in una nuova sessione)
 
@@ -74,6 +74,7 @@ Aggiornato al 2 gennaio 2027, versione **1.50**. Da leggere all'inizio di una nu
 | 1.48 | Strategie "Sul passato" nell'account (`data/myRules.ts`, kind `studyRule`), unite tra i dispositivi una per una; nessuna migrazione |
 | 1.49 | Il risultato finale visto in diretta resta (`f` in `v1/live.json`, scritto da `ta-sync`) finché non arriva quello ufficiale: prima spariva 4 ore dopo il via. Le partite in corso restano anche nel loro campionato. Nessuna migrazione |
 | 1.50 | "In diretta ora" divisa per campionato, con bandiera e nome (`LiveGroup`). Solo app, nessuna migrazione |
+| 1.51 | Momentum: si disegna la differenza tra le due squadre, una barra sola al minuto (`sections/Momentum.tsx`). Conto e pesi di `stats/momentum.ts` invariati. Solo app, nessuna migrazione |
 | 1.23 | Stadio 3D nella scheda Minuto per minuto al posto dell'onda: le torri sul campo sono le probabilità (esito, prossimo gol, risultati), con squadre che giocano, pubblico e tabellone; tabella "entro quando arriva il gol" provata su circa 11.800 partite. Piano di uscita dal trade: obiettivo, stop e minuto massimo con gli euro accanto, domanda "Hai seguito il piano?" a trade chiuso e confronto dei rendimenti nella control room. Etichette più leggibili nei temi chiari |
 
 ## Decisioni già prese dal proprietario

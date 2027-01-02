@@ -117,8 +117,9 @@ const seed = () => new Map(JSON.parse(fs.readFileSync('e2e/trades-big.json', 'ut
   const palla = (m) => Math.min(100, Math.max(0, poss(m) * m - (m > 1 ? poss(m - 1) * (m - 1) : 0))); // possesso della casa in quel minuto solo
   const raw = (s, m) => ['sh', 'sot', 'co'].reduce((t, k) => t + at(k, s, m) - at(k, s, m - 1), 0) + da(s, m) - da(s, m - 1) + Math.max(0, (s ? 50 - palla(m) : palla(m) - 50) / 50);
   const pts = (s) => [...Array(67)].map((_, i) => [1, 0.75, 0.5, 0.25].reduce((t, w, j) => { const m = i + 1 - j; return t + (m > 0 && (m > 45) === (i + 1 > 45) ? w * raw(s, m) : 0); }, 0));
-  const top = Math.max(4, ...pts(0), ...pts(1)); o.momentum = { casa: pts(0), altezze: gm.map((r) => +r[0].toFixed(1)) };
-  ok('momentum: una barra al minuto, altezze giuste', gm.length === 67 && gm.every((r, i) => [0, 1].every((s) => Math.abs(r[s] - (pts(s)[i] / top) * 50) < 0.2)));
+  // 1.51: si disegna solo la differenza, dalla parte di chi spinge di più
+  const net = pts(0).map((h, i) => h - pts(1)[i]), top = Math.max(3, ...net.map(Math.abs)); o.momentum = { differenza: net, altezze: gm.map((r) => +(r[0] - r[1]).toFixed(1)) };
+  ok('momentum: una barra sola al minuto, altezza e lato giusti', gm.length === 67 && gm.every((r, i) => !(r[0] && r[1]) && Math.abs(r[0] - r[1] - (net[i] / top) * 50) < 0.35) && net.some((v) => v > 0.5) && net.some((v) => v < -0.5));
   ok('momentum: gol e rosso', await mom.locator('.mom-goal').count() === 2 && await mom.locator('.mom-red').count() === 1);
   await mom.evaluate((e) => e.scrollIntoView({ block: 'center' })); await page.waitForTimeout(150); await mom.locator('.mom-hit').nth(64).click(); await page.waitForTimeout(150);
   ok('momentum: valori al tocco', (await page.locator('.chart-tip').innerText()).replace(/\s+/g, ' ') === `Minuto 65'. Napoli: 2 tiri, 1 in porta, 1 angolo, palla ${Math.round(palla(65))}%. Lazio: ${DA ? '1 attacco pericoloso' : 'nessun tiro'}, palla ${Math.round(100 - palla(65))}%.`);

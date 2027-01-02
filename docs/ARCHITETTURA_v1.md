@@ -558,6 +558,25 @@ Revisione completa (calcoli, modello, registro, dati, sicurezza, privacy, grafic
 - **Velocità:** pagina Partite con partite in corso, telefono con processore rallentato 4 volte, 30 prove alternate: riquadro pronto in 871 ms prima, 889 dopo (le prove oscillano di oltre 40 ms; primo quarto 853 e 853).
 - Verifica: `tools/e2e/risultati.js` ("in corso: si legge di che campionato sono"), due campionati insieme, telefono e computer.
 
+### v1.51 · Momentum: una barra sola al minuto
+- **Cosa non andava:** il proprietario ha confrontato Roma–Frosinone con i grafici di altri due siti. I numeri erano giusti, il disegno no: la 1.47 metteva ogni minuto la barra della casa e quella degli ospiti, e con il possesso e i 3 minuti prima ce n'erano quasi sempre due (38 minuti su 47). Chi spingeva non si leggeva.
+- **Adesso** (`sections/Momentum.tsx`): si disegna la differenza (casa meno ospiti), sopra la linea se prevale la casa, sotto se prevalgono gli ospiti. Al tocco restano i numeri di tutte e due. `stats/momentum.ts` non cambia.
+- **Confronto sulla stessa partita** (47 minuti letti dalla foto di un altro sito): correlazione 0,85, stesso lato in 40 minuti su 47; i 7 diversi sono quasi tutti barre piccole.
+- **Prova su 426 partite** di questa stagione (campionati con tutte le azioni, circa 41.600 minuti, stessa domanda della 1.47). Due barre insieme nel 78% dei minuti, quindi non era un caso di quella partita. La squadra in spinta è la stessa di prima, quindi la prova della 1.47 vale ancora. Cambi provati e non fatti:
+
+| Cambio | Prossimo gol (oggi 56,2%) | Prossimo tiro (oggi 56,6%) |
+|---|---|---|
+| tiri e angoli nel minuto esatto invece di uno dopo | +0,2 (±0,2) | −0,2 (±0,1) |
+| senza possesso | −1,0 (±0,4) | −1,1 (±0,2) |
+| possesso doppio | +0,5 (±0,3) | −0,2 (±0,2) |
+| tiri pesati per zona | +0,3 (±0,3) | −0,2 (±0,2) |
+| memoria di 2 minuti invece di 4 | −0,9 (±0,4) | −1,2 (±0,2) |
+| memoria di 6 minuti | +0,8 (±0,3) | +0,3 (±0,1) |
+
+  I pesi restano. La memoria di 6 minuti indovina un po' di più perché somiglia a "chi è più forte", ma il grafico reagirebbe più tardi.
+- **Velocità:** scheda "In diretta" su un telefono con processore rallentato 4 volte, 15 prove alternate: grafico pronto in 1.756 ms prima, 1.798 dopo (le prove vanno da 1.400 a 2.100). Barre disegnate da 123 a 65. File dell'app: 53 byte in più.
+- Verifica: `tools/e2e/diretta.js` (una barra sola, altezza e lato rifatti a mano, con e senza attacchi).
+
 ### Spazio del database (server, 2 gennaio 2027)
 - **Limite gratuito:** 500 MB di database, in media giornaliera sul mese e sommando tutti i progetti dell'organizzazione (oltre, il servizio risponde 402). Il blocco in sola lettura è un'altra cosa: scatta quando il disco da 2 GB, registro interno compreso, è pieno al 95%.
 - **Misura:** circa 58 MB in questo progetto (più 15 dei database di sistema), senza le risposte scaricate per le prove (`net._http_response`, scadono dopo 6 ore). La voce che cresce di più era `cron.job_run_details`: 2.900 righe al giorno, circa 190 MB l'anno, mai svuotata. La diretta al minuto occupa circa 100 MB l'anno (serve intera per un anno, per studiare quando conviene entrare); partite, quote e storico dei giri circa 1,3 MB al mese.
