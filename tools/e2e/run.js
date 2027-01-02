@@ -19,7 +19,7 @@ const srv = http.createServer((req, res) => {
     const u = new URL(route.request().url());
     const m = u.pathname.match(/ta-data\/(.*)$/);
     if (m && fs.existsSync(path.join(DATA, m[1]))) return route.fulfill({ status: 200, contentType: 'application/json', body: fs.readFileSync(path.join(DATA, m[1])), headers: { 'access-control-allow-origin': '*' } });
-    if (u.pathname.includes('/rest/v1/ta_sync_runs')) return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
+    if (/\/rest\/v1\/(ta_sync_runs|ta_odds_hist)/.test(u.pathname)) return route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
     return route.fulfill({ status: 503, body: 'offline test' });
   });
   const cdp = await ctx.newCDPSession(page);
