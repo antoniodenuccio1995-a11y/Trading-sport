@@ -77,9 +77,10 @@ export function MatchSummary({ m, fc, g, q, live }: { m: Match; fc: Forecast | n
 }
 
 function Bar1X2({ h, d, a }: { h: number; d: number; a: number }) {
+  const t = (k: string, p: number) => (p < 0.05 ? "" : p < 0.18 ? P(p) : `${k} · ${P(p)}`); // pezzo stretto: solo il numero, mai tagliato
   return (
     <span class="bar3" role="img" aria-label={`1 ${P(h)}, X ${P(d)}, 2 ${P(a)}`}>
-      <span class="b1" style={`width:${h * 100}%`}>1 · {P(h)}</span><span class="bx" style={`width:${d * 100}%`}>X · {P(d)}</span><span class="b2" style={`width:${a * 100}%`}>2 · {P(a)}</span>
+      <span class="b1" style={`width:${h * 100}%`}>{t("1", h)}</span><span class="bx" style={`width:${d * 100}%`}>{t("X", d)}</span><span class="b2" style={`width:${a * 100}%`}>{t("2", a)}</span>
     </span>
   );
 }

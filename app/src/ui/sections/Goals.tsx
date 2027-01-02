@@ -4,6 +4,7 @@ import { evaluateGoals, type GoalGroup, type GoalRow, type GoalState } from "../
 import type { TimeOf } from "../../data/control";
 import type { GoalAmt, Goals, Trade, TradeSettings } from "../../data/trades";
 import { Card, DecimalInput, Seg } from "../components/common";
+import { useLayer } from "../history";
 
 const GROUPS: GoalGroup[] = ["Risultato", "Protezione", "Qualità del mese", "Disciplina del mese"];
 const STATE: Record<GoalState, string> = { done: "Raggiunto", ok: "In corso", warn: "Attenzione", bad: "Fuori obiettivo", few: "Pochi dati" };
@@ -73,6 +74,7 @@ function Amount({ label, value, onChange }: { label: string; value?: GoalAmt; on
 
 function GoalsForm({ value, onSave, onCancel }: { value: Goals; onSave: (g: Goals) => Promise<void>; onCancel: () => void }) {
   const [g, setG] = useState<Goals>(value);
+  useLayer(true, onCancel);
   const [busy, setBusy] = useState(false), [err, setErr] = useState("");
   const set = (p: Partial<Goals>) => setG({ ...g, ...p });
   const num = (k: "balance" | "maxDD" | "winRate" | "roi" | "clv" | "maxTradesDay", label: string, ph = "—", allowZero = false) => (

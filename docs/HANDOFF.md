@@ -69,6 +69,7 @@ Aggiornato al 2 gennaio 2027, versione **1.48**. Da leggere all'inizio di una nu
 | 1.44 | Copia dei tuoi dati in Impostazioni → Account (`data/backup.ts`, `ui/sections/DataCopy.tsx`), permessi e limiti per account nel database (migrazione `ta_protezioni`), prove del database in `tools/sql/` |
 | 1.45 | CLV solo per i trade di prima del via e senza margine (`closingOf` in `data/trades.ts`), ora delle quote scaricate da `ta_odds_hist` (`seenFromHistory` in `data/currentOdds.ts`) |
 | 1.45 | Prova del metodo (`data/trial.ts`, `sections/TrialRoom.tsx`, salvata in `settings/trials`): trade veri collegati con `Trade.tr`, stima all'ingresso in `Trade.p` |
+| 1.46 | Tasto Indietro (`ui/history.ts`): posizione della lista, schede senza passi in più, menu e moduli chiusi con Indietro; bozza del trade nuovo (`ta.trades.draft`); Rigio tace quando si cambia pagina; scritte tagliate a 360 px |
 | 1.48 | Strategie "Sul passato" nell'account (`data/myRules.ts`, kind `studyRule`), unite tra i dispositivi una per una; nessuna migrazione |
 | 1.23 | Stadio 3D nella scheda Minuto per minuto al posto dell'onda: le torri sul campo sono le probabilità (esito, prossimo gol, risultati), con squadre che giocano, pubblico e tabellone; tabella "entro quando arriva il gol" provata su circa 11.800 partite. Piano di uscita dal trade: obiettivo, stop e minuto massimo con gli euro accanto, domanda "Hai seguito il piano?" a trade chiuso e confronto dei rendimenti nella control room. Etichette più leggibili nei temi chiari |
 

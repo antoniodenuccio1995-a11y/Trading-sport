@@ -8,6 +8,7 @@ import { breakEven, marketLabel, ruleDef, runStrategy, SCORE_LABEL, type Filters
 import { Card, DecimalInput, Seg, fmtOdd, useComm, usePref, useStore } from "../components/common";
 import { useMyRules } from "../components/useMyRules";
 import { go } from "../router";
+import { useLayer } from "../history";
 import { DEFAULT, Fold, LiveNumbers, PreNumbers, TrustChip, n1, pct, sgn } from "./stratParts";
 
 /** Bozza passata dalla pagina Strategie ("Copia e modifica"): si apre nell'editor all'arrivo in Impostazioni. */
@@ -21,6 +22,10 @@ export function MyStudyStrategies() {
   const f: Filters = { ...DEFAULT, ...saved, commission };
   const mine = useMyRules();
   const [edit, setEdit] = useState<Rule | null>(() => { const d = draft; draft = null; return d; });
+  // arrivati da "Copia e modifica" con il modulo già aperto: Indietro riporta alla pagina Strategie
+  const linked = useRef(!!edit);
+  useEffect(() => { if (!edit) linked.current = false; }, [edit]);
+  useLayer(!!edit && !linked.current, () => setEdit(null));
   const [openId, setOpenId] = useState("");
   const save = (r: Rule) => { void saveMyRule(r); setEdit(null); setOpenId(r.id); };
   const leagues = s.leagues.filter((l) => s.matches.some((m) => m.lg === l.code));
