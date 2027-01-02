@@ -477,6 +477,12 @@ Revisione completa (calcoli, modello, registro, dati, sicurezza, privacy, grafic
 - **Service worker:** quando esce una versione nuova toglie dal dispositivo i file `.js` e `.css` delle vecchie, che prima restavano per sempre; salva la pagina nuova solo quando i suoi file ci sono tutti. Deposito `ta-shell-v3`.
 - **Verifiche:** `tools/sql/run.sh` (nuovo: prove delle funzioni del database su un PostgreSQL temporaneo), `tools/e2e/versione.js`.
 
+### Avvisi sui guasti dei dati (2 gennaio 2027, l'app resta alla 1.43)
+- `ta_guasti()` elenca i guasti aperti: nomi cambiati da una fonte, fonte con due errori di fila o ferma da 30 ore (solo campionati con partite nei dieci giorni intorno), ESPN, risultati che non arrivano, una squadra due volte lo stesso giorno, quote, pubblicazione, diretta, spazio oltre 400 MB su 500.
+- `ta_guasti_tick()` (cron `ta-guasti`, 7:05 e 18:05 UTC): scrive la storia in `ta_guasti_log` e manda una notifica sola per i guasti nuovi, con `ta-alerts` (`mode: guasti`), solo ai dispositivi di chi è in `ta_admins`. Un guasto finito si chiude da solo; se torna, avvisa di nuovo.
+- Se si fermano i lavori programmati tace anche l'avviso: per questo il workflow `Supabase attivo` fallisce (email di GitHub) quando l'ultimo giro è più vecchio di 36 ore.
+- **Verifiche:** `tools/sql/ta_guasti.sql` (ogni guasto provato uno per volta), e gli stessi controlli rifatti sui giri veri dal 10 novembre 2026: 107 controlli. Nessun falso allarme, a parte quello sulla diretta fino al 30 dicembre, perché lo storico `ta_live_log` esiste dal 29. Nella copia di prima delle partite doppie (`ta_backup_nomi`) il controllo segnala tutti e tre i campionati (Danimarca, Austria, Champions).
+
 ## Cosa manca (prossime fasi)
 
 - Scanner dei mercati, strategie e backtest, validazione cronologica.
