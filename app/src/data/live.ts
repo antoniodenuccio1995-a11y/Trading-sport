@@ -2,7 +2,7 @@
 import { useEffect, useState } from "preact/hooks";
 import { DATA_BASE, SUPABASE_KEY, SUPABASE_URL } from "../config";
 import type { LogRow } from "../stats/momentum";
-import type { Match } from "./types";
+import { played, type Match } from "./types";
 
 export interface LiveEvent { k: "g" | "r"; min: string; side: "h" | "a" | null; by: string; og?: 1; pen?: 1 }
 export interface LiveStats { sh: number | null; sot: number | null; co: number | null; poss: number | null; fo: number | null }
@@ -13,7 +13,8 @@ export interface LiveRow {
   h: number; a: number; rh: number; ra: number;
   sh: LiveStats; sa: LiveStats; ev: LiveEvent[];
 }
-export interface LiveFile { v: 1; at: string; m: Record<string, LiveRow> }
+/** `f` (1.49): risultati finali (casa, ospiti) delle partite uscite dalla diretta e non ancora nell'archivio. */
+export interface LiveFile { v: 1; at: string; m: Record<string, LiveRow>; f?: Record<string, [number, number]> }
 
 /** "67'" → 67, "45'+2'" → 45 (+2), "90'+4'" → 90 (+4); null se illeggibile. */
 export function clockParts(s: string): { base: number; plus: number } | null {
@@ -48,6 +49,12 @@ export const eventMinute = (e: LiveEvent) => clockParts(e.min)?.base ?? null;
 
 /** La partita è nella finestra in cui il server segue la diretta (da 15 minuti prima a 4 ore dopo il via). */
 export const inLiveWindow = (ko: number | null, nowMin = Date.now() / 60000) => ko !== null && nowMin >= ko - 15 && nowMin <= ko + 240;
+
+/** Partita iniziata (o quasi) senza risultato ufficiale: il file della diretta può averlo, anche a diretta chiusa (1.49). */
+export const awaitsResult = (m: Match, nowMin = Date.now() / 60000) => !played(m) && m.ko !== null && nowMin >= m.ko - 15 && nowMin <= m.ko + 14 * 1440;
+
+/** Risultato finale visto in diretta, in attesa di quello ufficiale. */
+export const finalScore = (file: LiveFile | null, id: number) => file?.f?.[String(id)] ?? null;
 
 /** I dati sono vecchi: il server non ha scritto nulla negli ultimi 5 minuti. */
 export const isStale = (at: string, now = Date.now()) => !(now - Date.parse(at) < 5 * 60000);
@@ -186,11 +193,11 @@ export function useManual(id: number): Manual | null {
 }
 
 /** Diretta della partita: quella scritta a mano se c'è, altrimenti ESPN (ogni minuto, con la partita nella finestra). */
-export function useLive(m: Match): { row: LiveRow | null; at: string | null; err: boolean; espn: LiveRow | null; man: Manual | null } {
-  const { file: f, err } = useLiveFile(inLiveWindow(m.ko));
+export function useLive(m: Match): { row: LiveRow | null; at: string | null; err: boolean; espn: LiveRow | null; man: Manual | null; fin: [number, number] | null } {
+  const { file: f, err } = useLiveFile(awaitsResult(m));
   const man = useManual(m.id);
-  const espn = f?.m[String(m.id)] ?? null;
-  return man ? { row: manualRow(man), at: null, err: false, espn, man } : { row: espn, at: f?.at ?? null, err, espn, man: null };
+  const espn = (inLiveWindow(m.ko) && f?.m[String(m.id)]) || null, fin = finalScore(f, m.id);
+  return man ? { row: manualRow(man), at: null, err: false, espn, man, fin } : { row: espn, at: f?.at ?? null, err, espn, man: null, fin };
 }
 
 /** Campionati che ESPN non copre: niente diretta. */

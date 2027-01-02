@@ -55,4 +55,5 @@ run e2e/copia.js                     # 1.44 copia dei tuoi dati: scarico, ripris
 run e2e/quote.js                    # 1.45 ora vera delle quote scaricate in Mercati, CLV senza margine e senza diretta nel registro (telefono e computer)
 run e2e/prova.js                    # 1.45 prova del metodo: preparazione, collegamento dei trade, numeri ricalcolati, perdita massima, giudizio (telefono e computer)
 run e2e/strategie-account.js         # 1.48 le tue strategie nell'account: due dispositivi, rete assente, uscita, copia e ripristino
+run e2e/risultati.js                 # 1.49 il risultato visto in diretta resta finché non arriva quello ufficiale (telefono e computer)
 echo; [ $fail = 0 ] && echo "Tutte le verifiche sono terminate (controlla le righe \"errors\" qui sopra e le schermate in $W/e2e/shots)." || { echo "Almeno una verifica è fallita."; exit 1; }

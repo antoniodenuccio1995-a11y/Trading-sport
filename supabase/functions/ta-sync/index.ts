@@ -9,7 +9,7 @@
 //   {mode:'live'}                                         diretta da ESPN delle partite iniziate da poco o in partenza → v1/live.json
 //   {mode:'attacks'}                                      attacchi pericolosi delle partite in corso (azioni ESPN) → ta_live_da
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
-import { type DaMin, dangerous, type DbFixture, type DbGame, type EspnGame, type EspnLive, espnGames, espnLive, espnPlays, liveDays, matchGames, matchLive, mergeDa, type Play, PLAYS, seasonMonths } from "./espn.ts";
+import { type DaMin, dangerous, type DbFixture, type DbGame, type EspnGame, type EspnLive, espnGames, espnLive, espnPlays, finals, liveDays, matchGames, matchLive, mergeDa, type Play, PLAYS, seasonMonths } from "./espn.ts";
 import { decode, fdExtraSeason, fdRow, goalsByMatch, MatchRow, omRow, parseCsv, seasonCode, seasonOf, withGoalSides } from "./parse.ts";
 
 const FD = "https://www.football-data.co.uk";
@@ -205,7 +205,7 @@ async function syncLive(leagues: League[]) {
   for (const r of rows ?? []) {
     (byLeague.get(r.league) ?? byLeague.set(r.league, []).get(r.league)!).push({ id: r.id, ko: r.kickoff, home: names.get(r.home_id) ?? [], away: names.get(r.away_id) ?? [] });
   }
-  const m: Record<string, unknown> = {}, errors: string[] = [];
+  const m: Record<string, EspnLive> = {}, errors: string[] = [];
   let calls = 0;
   for (const [lg, fx] of byLeague) {
     for (const day of liveDays(fx.map((f) => f.ko))) {
@@ -215,14 +215,36 @@ async function syncLive(leagues: League[]) {
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
         for (const { id, g } of matchLive(espnLive(await res.json()), fx)) {
           const { home: _h, away: _a, ...rest } = g;
-          m[id] = rest;
+          m[id] = rest as EspnLive;
         }
       } catch (e) { errors.push(`${lg} ${day}: ${(e as Error).message}`); }
     }
   }
-  await upload("v1/live.json", JSON.stringify({ v: 1, at: new Date().toISOString(), m }), "20");
+  const f = await liveFinals(m);
+  await upload("v1/live.json", JSON.stringify({ v: 1, at: new Date().toISOString(), m, f }), "20");
   if (errors.length) await logError(null, null, "espn", "live", errors.join("; "));
   return { fixtures: rows?.length ?? 0, matched: Object.keys(m).length, calls, errors };
+}
+
+/**
+ * I risultati finali da tenere nel file (1.49): quelli che l'archivio non ha ancora, o ha da meno di 45 minuti
+ * (il tempo di pubblicarli), al massimo per 14 giorni. Se una lettura non riesce si ferma il giro: il file di prima resta com'è.
+ */
+async function liveFinals(m: Record<string, EspnLive>) {
+  const { data, error } = await db.storage.from(BUCKET).download("v1/live.json");
+  // il file che non esiste ancora (primo avvio) arriva come errore 400 o 404: solo quello non ferma il giro
+  const code = (error as { originalError?: { status?: number } } | null)?.originalError?.status;
+  if (error && code !== 400 && code !== 404) throw new Error(`live.json: lettura non riuscita (${code ?? error.message})`);
+  let prev = null;
+  try { prev = data && JSON.parse(await data.text()); } catch { /* file rovinato: si riparte dalle partite di adesso */ }
+  const all = finals(prev, m), ids = Object.keys(all).map(Number);
+  if (!ids.length) return {};
+  const now = Date.now();
+  const { data: keep, error: e } = await db.from("ta_matches").select("id").in("id", ids)
+    .gte("kickoff", new Date(now - 14 * 86400000).toISOString())
+    .or(`status.neq.finished,updated_at.gte.${new Date(now - 45 * 60000).toISOString()}`);
+  if (e) throw new Error(e.message);
+  return Object.fromEntries(keep.map((r) => [r.id, all[r.id]]));
 }
 
 /** Azioni per pagina (circa 18 minuti di gioco) e azioni già lette da rileggere: ESPN corregge le ultime. */

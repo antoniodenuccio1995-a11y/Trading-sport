@@ -177,7 +177,8 @@ export function espnLive(json: unknown): EspnLive[] {
     const H = teams.find((t) => t.homeAway === "home"), A = teams.find((t) => t.homeAway === "away");
     if (!H || !A) continue;
     const state = String(type.state ?? "");
-    const st = state === "in" ? "in" : state === "post" ? "post" : "pre";
+    // per ESPN è "post" anche una partita rinviata, con 0–0: finita è solo quella giocata (1.49)
+    const st = state === "in" ? "in" : state === "post" && type.completed !== false ? "post" : "pre";
     const hid = String(obj(H.team).id ?? H.id), aid = String(obj(A.team).id ?? A.id);
     const ev: LiveEvent[] = [];
     for (const d of arr(c.details)) {
@@ -204,6 +205,16 @@ export function espnLive(json: unknown): EspnLive[] {
     });
   }
   return out;
+}
+
+/**
+ * Risultati finali visti in diretta (id → gol casa e ospiti): quelli già nel file di prima più le partite appena finite.
+ * Senza, dopo 4 ore la partita usciva dalla diretta e restava senza risultato fino a quello ufficiale, di solito il giorno dopo (1.49).
+ */
+export function finals(prev: { m?: Record<string, EspnLive>; f?: Record<string, [number, number]> } | null, now: Record<string, EspnLive>): Record<string, [number, number]> {
+  const f = { ...prev?.f };
+  for (const [id, g] of [...Object.entries(prev?.m ?? {}), ...Object.entries(now)]) if (g.st === "post") f[id] = [g.h, g.a];
+  return f;
 }
 
 export interface DbFixture { id: number; ko: string; home: string[]; away: string[] }
