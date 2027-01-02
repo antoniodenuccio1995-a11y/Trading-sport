@@ -1,0 +1,22 @@
+/* Prova del metodo (Trade → Prova) */
+.tr-rule { margin: 0 0 12px; color: var(--muted); }
+.tr-count { margin-bottom: 6px; } .tr-count b { font: 700 28px/1 var(--font-display); font-variant-numeric: tabular-nums; }
+.tr-act { margin-top: 12px; gap: 14px; } .tr-act .btn, .tr-act .link-btn { min-height: 44px; }
+.brake.tr-end.up { border-left-color: var(--pos); } .brake.tr-end.down { border-left-color: var(--neg); }
+.tr-rows { margin: 0; } .tr-rows > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 4px 14px; padding: 9px 0; border-top: 1px solid var(--line-2); } .tr-rows > div:first-child { border-top: 0; }
+.tr-rows dt { color: var(--muted); } .tr-rows dd { margin: 0; } .tr-rows dd b { font-variant-numeric: tabular-nums; } .tr-rows small { display: block; color: var(--muted); font-size: 13px; }
+.tr-plan { margin-top: 14px; padding: 2px 12px; border-radius: var(--r-sm); background: var(--surface-2); }
+.tr-off { margin-top: 6px; border-top: 1px solid var(--line-2); } .tr-off summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; } .tr-off summary::before { content: "▸"; margin-right: 8px; color: var(--muted); } .tr-off[open] summary::before { content: "▾"; }
+.tr-off summary::-webkit-details-marker { display: none; }
+.tr-off ul { margin: 0; padding: 0; list-style: none; } .tr-off li { padding: 6px 0; } .tr-off small { display: block; color: var(--muted); }
+.tr-how { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.tr-old { display: grid; gap: 2px; padding: 9px 0; border-top: 1px solid var(--line-2); } .tr-old:first-of-type { border-top: 0; }
+.chart .tr-band { fill: var(--muted); opacity: .16; }
+.chart .tr-stop { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 6 4; }
+.chart .tr-soft { fill: var(--muted); }
+.tr-form textarea.input { min-height: 76px; resize: vertical; font: inherit; font-weight: 400; }
+.tr-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; align-content: start; } .tr-pair > span { grid-column: 1 / -1; color: var(--muted); font-size: 12.5px; font-weight: 600; } .tr-pair .input { width: 100%; min-width: 0; }
+.form-grid > .tr-join { grid-column: 1 / -1; } .tr-join.partial .check { min-height: 32px; font-size: 14px; color: var(--text); } .tr-join .tr-min .input { max-width: 120px; } p.tr-join { margin: 0; }
+.tr-line { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; min-height: 44px; margin: -4px 0 14px; padding: 6px 14px; border-radius: var(--r-sm); background: var(--surface); border: 1px solid var(--line); color: var(--text); text-decoration: none; }
+.tr-line span { color: var(--muted); } .tr-line i { margin-left: auto; color: var(--accent); font-style: normal; }
+@media (max-width: 600px) { .tr-form { grid-template-columns: minmax(0, 1fr); } .tr-form .span2 { grid-column: auto; } .tr-form .input { min-height: 44px; font-size: 16px; } .tr-form .seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; } .tr-form .seg button { min-height: 44px; } }

@@ -1,6 +1,6 @@
 # Roadmap · Trading Analytics
 
-Aggiornata al 2 gennaio 2027 (versione 1.44). Ordine = priorità proposta; si cambia in qualsiasi momento.
+Aggiornata al 2 gennaio 2027 (versione 1.45). Ordine = priorità proposta; si cambia in qualsiasi momento.
 
 ## Fatto
 
@@ -61,6 +61,8 @@ Aggiornata al 2 gennaio 2027 (versione 1.44). Ordine = priorità proposta; si ca
 | 1.43 | Orari giusti nelle partite finite (erano un'ora indietro d'inverno in 11 campionati); i dati si riscaricano solo quando c'è una novità e pesano un quarto in meno; il telefono non conserva più i file delle versioni vecchie |
 | 1.44 | Copia dei tuoi dati: un file con tutto (trade, quote, strategie, impostazioni) e il ripristino, che mostra cosa cambia prima di scrivere e non cancella niente; database: a ogni ruolo solo i permessi che servono, tetto a dispositivi e dati per account |
 | server, 2 gennaio 2027 | Notifica sul telefono del proprietario quando i dati si rompono (fonte ferma, nomi cambiati, partite doppie, risultati, quote, diretta, spazio) |
+| 1.45 | CLV giusto: niente confronto con la quota di prima del via per i trade in diretta, chiusura senza il margine del bookmaker; ora vera delle quote scaricate (una vecchia non sostituisce più quella che hai scritto tu) |
+| 1.45 | Prova del metodo (Trade → Prova): un metodo con regole scritte prima, rischio fisso, numero di trade e perdita massima; margine d'errore, stima contro realtà, disciplina; il giudizio arriva solo alla fine |
 
 ## Prossimi passi
 

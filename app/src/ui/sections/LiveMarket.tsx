@@ -123,7 +123,7 @@ function Panel({ m, g, st, sit, H, A, now, minute, k, side, c, p, was }: { m: Ma
       <OldOdd o={old} onUse={setQ} />
       <Verdict side={side} q={q} p={p} c={c} judge={judge} />
       {judge && q !== null && q > 1 && <Scale side={side} v={v} q={q} />}
-      <OpenHere m={m} k={k} side={side} q={q} c={c} H={H} A={A} minute={minute} note={`Stima ${P(p)} · ${now}`} />
+      <OpenHere m={m} k={k} side={side} q={q} c={c} H={H} A={A} minute={minute} p={p} note={`Stima ${P(p)} · ${now}`} />
     </section>
   );
 }
@@ -166,7 +166,7 @@ function Scale({ side, v, q }: { side: Side; v: ValueLine; q: number }) {
 }
 
 /** Il trade dal mercato scelto: modulo breve già compilato. */
-function OpenHere({ m, k, side, q, c, H, A, minute, note }: { m: Match; k: string; side: Side; q: number | null; c: number; H: string; A: string; minute: number; note: string }) {
+function OpenHere({ m, k, side, q, c, H, A, minute, p, note }: { m: Match; k: string; side: Side; q: number | null; c: number; H: string; A: string; minute: number; p: number; note: string }) {
   const { load, save } = useMyTrades();
   const [form, setForm] = useState<{ t: Trade; strategies: string[] } | null>(null), [msg, setMsg] = useState<"" | "login" | "ok" | "busy">("");
   const start = async () => {
@@ -176,7 +176,7 @@ function OpenHere({ m, k, side, q, c, H, A, minute, note }: { m: Match; k: strin
     setMsg("");
     setForm({
       strategies: [...new Set(list.map(strategyOf))].filter((x) => x !== NO_STRATEGY),
-      t: { ...newTrade(set, { mid: m.id, mkey: k, mk: marketLabel(k), d: dayToIso(m.d), lg: leagueName(m.lg), m: `${H} – ${A}`, side, q: q ?? 0, comm: c, st: "In diretta", n: note }, currentBalance(list, set)), em: minute },
+      t: { ...newTrade(set, { mid: m.id, mkey: k, mk: marketLabel(k), d: dayToIso(m.d), lg: leagueName(m.lg), m: `${H} – ${A}`, side, q: q ?? 0, comm: c, st: "In diretta", n: note }, currentBalance(list, set)), em: minute, p: Math.round(p * 1000) / 1000 },
     });
   };
   return (

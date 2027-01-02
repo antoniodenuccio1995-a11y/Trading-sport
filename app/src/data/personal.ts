@@ -85,6 +85,8 @@ export interface Trade {
   plan?: ExitPlan; kept?: 0 | 1 | null;
   /** minuto di gioco all'ingresso, quando il trade è aperto dalla diretta (1.38); altrimenti si ricava dall'ora */
   em?: number;
+  /** prova del metodo a cui appartiene; late = scritto quando il risultato si sapeva già; p = stima della selezione all'ingresso (0-1) */
+  tr?: number; late?: 1; p?: number;
 }
 /**
  * Profitto netto di un trade chiuso, stessa formula della v0.3:
