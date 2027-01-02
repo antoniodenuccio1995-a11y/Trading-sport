@@ -152,6 +152,7 @@ export interface LiveEvent { k: "g" | "r"; min: string; side: "h" | "a" | null; 
 export interface LiveStats { sh: number | null; sot: number | null; co: number | null; poss: number | null; fo: number | null }
 export interface EspnLive {
   eid: string; ko: string;           // id ESPN e calcio d'inizio (ISO)
+  hid: string; aid: string;          // id ESPN delle due squadre (servono a leggere le azioni)
   home: string; away: string;
   /** pre = non iniziata, in = si gioca (anche intervallo), post = finita; ht = intervallo */
   st: "pre" | "in" | "post"; ht: boolean; status: string;
@@ -194,7 +195,7 @@ export function espnLive(json: unknown): EspnLive[] {
     }
     const reds = (s: "h" | "a") => ev.filter((x) => x.k === "r" && x.side === s).length;
     out.push({
-      eid: String(e.id ?? ""), ko: String(e.date ?? ""),
+      eid: String(e.id ?? ""), ko: String(e.date ?? ""), hid, aid,
       home: String(obj(H.team).displayName ?? ""), away: String(obj(A.team).displayName ?? ""),
       st, ht: type.name === "STATUS_HALFTIME", status: String(type.name ?? ""),
       period: num(status.period) ?? 0, clock: String(status.displayClock ?? ""),
@@ -239,4 +240,55 @@ export function liveDays(kickoffs: string[]): string[] {
     if (d.getUTCHours() < 8) out.add(new Date(t - 86400000).toISOString().slice(0, 10).replace(/-/g, ""));
   }
   return [...out].sort();
+}
+
+// --- attacchi pericolosi (1.47): dalle singole azioni di ESPN, che hanno la posizione in campo ---
+
+/** Campionati (sigla ESPN) con tutte le azioni, tocchi e passaggi compresi. Negli altri ESPN dà solo tiri, angoli e falli. */
+export const PLAYS = new Set(["ita.1", "eng.1", "eng.2", "esp.1", "ger.1", "fra.1", "ned.1", "por.1", "uefa.champions"]);
+/** Azioni con la palla: passaggio, cross, tocco, dribbling, rimessa, punizione, rinvio dal fondo, tiri, gol. */
+const ON_BALL = new Set([118, 65, 178, 124, 96, 110, 117, 135, 106, 136, 114, 70, 137, 138, 173, 98]);
+/** Da qui in avanti (0 = propria porta, 100 = porta avversaria) il possesso diventa un attacco pericoloso. */
+const DANGER = 70;
+
+/** Un'azione con la palla: tempo, minuto con il recupero sommato (45'+2' → 47), squadra (0 casa, 1 ospiti), posizione. */
+export interface Play { p: 1 | 2; m: number; side: 0 | 1; x: number }
+/** Attacchi pericolosi in un minuto: tempo, minuto, casa, ospiti. */
+export type DaMin = [number, number, number, number];
+
+/** Le azioni con la palla dei 90 minuti, nell'ordine di ESPN. */
+export function espnPlays(json: unknown, hid: string, aid: string): Play[] {
+  const out: Play[] = [];
+  for (const e of arr(obj(json).items)) {
+    const p = Number(obj(e.period).number);
+    const clock = /^(\d{1,3})'?(?:\s*\+\s*(\d{1,2}))?/.exec(String(obj(e.clock).displayValue ?? "").trim());
+    const team = /\/teams\/(\d+)/.exec(String(obj(e.team).$ref ?? ""))?.[1];
+    const side = team === hid ? 0 : team === aid ? 1 : null, x = num(e.fieldPositionX);
+    if ((p !== 1 && p !== 2) || !clock || side === null || x === null || !ON_BALL.has(Number(obj(e.type).id))) continue;
+    out.push({ p, m: Number(clock[1]) + Number(clock[2] ?? /\d+/.exec(String(obj(e.addedClock).displayValue ?? ""))?.[0] ?? 0), side, x });
+  }
+  return out;
+}
+
+/** Attacchi pericolosi minuto per minuto: uno per ogni possesso che arriva nell'ultimo 30% del campo, nel minuto in cui ci arriva. */
+export function dangerous(plays: Play[]): DaMin[] {
+  const mins = new Map<number, DaMin>();
+  let was: Play | null = null, done = false;
+  for (const a of plays) {
+    if (!was || was.p !== a.p || was.side !== a.side) done = false; // palla all'altra squadra: possesso nuovo
+    was = a;
+    if (done || a.x < DANGER) continue;
+    done = true;
+    const k = a.p * 1000 + a.m, row = mins.get(k) ?? [a.p, a.m, 0, 0];
+    row[2 + a.side]++;
+    mins.set(k, row);
+  }
+  return [...mins.values()].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+}
+
+/** Unisce i minuti già salvati con quelli riletti: il primo minuto riletto può essere a metà, lì vale il vecchio. `from` null = riletta tutta la partita. */
+export function mergeDa(old: DaMin[], fresh: DaMin[], from: Play | null): DaMin[] {
+  if (!from) return fresh;
+  const after = (r: DaMin) => r[0] > from.p || (r[0] === from.p && r[1] > from.m);
+  return [...old.filter((r) => !after(r)), ...fresh.filter(after)];
 }
