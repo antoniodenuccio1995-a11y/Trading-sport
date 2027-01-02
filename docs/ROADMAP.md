@@ -60,6 +60,7 @@ Aggiornata al 2 gennaio 2027 (versione 1.44). Ordine = priorità proposta; si ca
 | 1.42 | Momentum in diretta: chi sta spingendo, con tiri, tiri in porta e angoli ogni 5 minuti (grafico, fuori dalla stima); in diretta vale l'ultima quota scritta, in entrata e in uscita; le quote scritte dopo il via non toccano più le analisi di prima |
 | 1.43 | Orari giusti nelle partite finite (erano un'ora indietro d'inverno in 11 campionati); i dati si riscaricano solo quando c'è una novità e pesano un quarto in meno; il telefono non conserva più i file delle versioni vecchie |
 | 1.44 | Copia dei tuoi dati: un file con tutto (trade, quote, strategie, impostazioni) e il ripristino, che mostra cosa cambia prima di scrivere e non cancella niente; database: a ogni ruolo solo i permessi che servono, tetto a dispositivi e dati per account |
+| server, 2 gennaio 2027 | Notifica sul telefono del proprietario quando i dati si rompono (fonte ferma, nomi cambiati, partite doppie, risultati, quote, diretta, spazio) |
 
 ## Prossimi passi
 

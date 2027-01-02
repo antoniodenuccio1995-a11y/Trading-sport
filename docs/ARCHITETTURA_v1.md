@@ -484,6 +484,12 @@ Revisione completa (calcoli, modello, registro, dati, sicurezza, privacy, grafic
 - **Limiti per account**: 10 dispositivi per le notifiche (restano i più recenti), solo indirizzi dei servizi di notifica dei browser; 20.000 elementi e 20 MB di dati personali.
 - **Verifiche**: `tests/copia.test.ts`, `tools/e2e/copia.js` (oltre 1.000 elementi, account svuotato e ripristinato identico), `tools/sql/ta_protezioni.sql` (due account, anonimo e server su un Postgres temporaneo: `bash tools/sql/run.sh`).
 
+### Avvisi sui guasti dei dati (server, 2 gennaio 2027)
+- `ta_guasti()` elenca i guasti aperti: nomi cambiati da una fonte, fonte con due errori di fila o ferma da 30 ore (solo campionati con partite nei dieci giorni intorno), ESPN, risultati che non arrivano, una squadra due volte lo stesso giorno, quote, pubblicazione, diretta, spazio oltre 400 MB su 500.
+- `ta_guasti_tick()` (cron `ta-guasti`, 7:05 e 18:05 UTC): scrive la storia in `ta_guasti_log` e manda una notifica sola per i guasti nuovi, con `ta-alerts` (`mode: guasti`), solo ai dispositivi di chi è in `ta_admins`. Un guasto finito si chiude da solo; se torna, avvisa di nuovo.
+- Se si fermano i lavori programmati tace anche l'avviso: per questo il workflow `Supabase attivo` fallisce (email di GitHub) quando l'ultimo giro è più vecchio di 36 ore.
+- **Verifiche:** `tools/sql/ta_guasti.sql` (ogni guasto provato uno per volta), e gli stessi controlli rifatti sui giri veri dal 10 novembre 2026: 107 controlli. Nessun falso allarme, a parte quello sulla diretta fino al 30 dicembre, perché lo storico `ta_live_log` esiste dal 29. Nella copia di prima delle partite doppie (`ta_backup_nomi`) il controllo segnala tutti e tre i campionati (Danimarca, Austria, Champions).
+
 ## Cosa manca (prossime fasi)
 
 - Scanner dei mercati, strategie e backtest, validazione cronologica.

@@ -2,6 +2,7 @@
 // (v1/live.json, scritto da ta-sync ogni minuto) e manda un avviso una sola volta per strategia e partita.
 // Chiamate (POST JSON):
 //   header x-ta-token, {mode:'tick', wait?:secondi}   dal cron ta-live, ogni minuto in cui si gioca
+//   header x-ta-token, {mode:'guasti', text}           da ta_guasti_tick: dati da controllare, solo ai dispositivi del proprietario
 //   header Authorization: Bearer <accesso>, {mode:'test'}   notifica di prova sui dispositivi di chi chiama
 // Chiave privata delle notifiche: segreto VAPID_PRIVATE oppure, se manca, il Vault (ta_vapid_private, solo service_role).
 import { createClient } from "npm:@supabase/supabase-js@2.49.1";
@@ -19,11 +20,11 @@ const vapid: Vapid = {
 
 type SubRow = PushSub & { user_id: string };
 
-async function push(subs: SubRow[], data: unknown) {
+async function push(subs: SubRow[], data: unknown, ttl?: number) {
   let sent = 0;
   for (const s of subs) {
     try {
-      const code = await sendPush(s, data, vapid);
+      const code = await sendPush(s, data, vapid, ttl);
       if (code === 404 || code === 410) await db.from("ta_push_subs").delete().eq("endpoint", s.endpoint);
       else if (code < 300) sent++;
     } catch { /* un dispositivo irraggiungibile non ferma gli altri */ }
@@ -104,6 +105,15 @@ async function tick(wait: number) {
   return { subs: subs.length, live: ids.length, users: rules.size, hits, sent };
 }
 
+/** Guasti nella raccolta dei dati: riguardano solo chi cura l'app, non chi la usa. */
+async function guasti(text: string) {
+  const { data: admins } = await db.from("ta_admins").select("user_id");
+  const { data: subs, error } = await db.from("ta_push_subs").select("user_id,endpoint,p256dh,auth").in("user_id", (admins ?? []).map((a) => a.user_id));
+  if (error) throw new Error(error.message);
+  // un giorno di tempo per la consegna: il telefono può essere spento
+  return { devices: subs?.length ?? 0, sent: await push(subs ?? [], { title: "Dati da controllare", body: text.slice(0, 500), tag: "ta-guasti", url: "#/dati" }, 86400) };
+}
+
 Deno.serve(async (req) => {
   const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
     status, headers: { "content-type": "application/json", "access-control-allow-origin": "*", "access-control-allow-headers": "authorization, content-type, apikey, x-client-info" },
@@ -115,7 +125,7 @@ Deno.serve(async (req) => {
     vapid.privateKey = typeof data === "string" ? data : "";
   }
   if (!vapid.privateKey) return json({ error: "chiavi delle notifiche mancanti" }, 500);
-  let body: { mode?: string; wait?: number } = {};
+  let body: { mode?: string; wait?: number; text?: string } = {};
   try { body = await req.json(); } catch { /* corpo vuoto */ }
   try {
     if (body.mode === "test") {
@@ -128,6 +138,7 @@ Deno.serve(async (req) => {
     }
     const { data: ok } = await db.rpc("ta_check_sync_token", { p_token: req.headers.get("x-ta-token") ?? "" });
     if (!ok) return json({ error: "non autorizzato" }, 401);
+    if (body.mode === "guasti") return body.text ? json(await guasti(body.text)) : json({ error: "testo mancante" }, 400);
     const t0 = Date.now();
     return json({ ...(await tick(Math.min(60, Math.max(0, body.wait ?? 25)))), ms: Date.now() - t0 });
   } catch (e) {
