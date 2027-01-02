@@ -138,7 +138,7 @@ select public.ta_call_sync('{"mode":"publish"}'::jsonb);
 
 ### v1.7.2 · installazione
 - **Installa l'app** (`ui/components/Install.tsx`): pulsante nella barra laterale e avviso nella pagina delle partite ("Non ora" lo nasconde per 30 giorni). Su Chrome, Edge e Samsung Internet apre la finestra di installazione del browser (evento `beforeinstallprompt`); su iPhone/iPad e Safari per Mac mostra i passaggi (Condividi → Aggiungi alla schermata Home; File → Aggiungi al Dock). Nascosto se l'app è già installata, se il browser non può installarla o nel file unico.
-- Manifest con `id`, descrizione e categorie. Service worker: in cache solo la pagina dell'app, non le altre pagine pubblicate sullo stesso sito (cache `ta-shell-v2`).
+- Manifest con `id`, descrizione e categorie. Service worker: in cache solo la pagina dell'app, non le altre pagine pubblicate sullo stesso sito.
 
 ### v1.7.3 · aggiornamenti
 - **Giro notturno**: terzo aggiornamento automatico alle 00:30 UTC (01:30 italiane d'inverno), dopo le partite serali.
@@ -372,6 +372,8 @@ Revisione completa (calcoli, modello, registro, dati, sicurezza, privacy, grafic
 - Verifica: `tests/quote-oggi.test.ts` (mercati contati a mano).
 
 ### v1.34 · Quote Pinnacle come prezzo di riferimento
+> Dalla 1.43 le quote Pinnacle stanno solo nel database: l'app non le scarica più e `stats/pinnacle.ts` non c'è più.
+
 - Pinnacle (bookmaker "sharp") salvata a parte, **solo come riferimento, non per giocarci**: colonne `ps_h/ps_d/ps_a/ps_o25/ps_u25` (quota al momento del file: `PSH`, `PSD`, `PSA`, `P>2.5`, `P<2.5`) e `pc_*` (chiusura: `PSCH`…, `PC>2.5`, `PC<2.5`) in `ta_matches` (migrazione `ta_pinnacle`), lette da `fdRow` e pubblicate da `ta_snapshot` con le chiavi `ph pd pa po pu` e `pch pcd pca pco pcu` (campi facoltativi di `Match`).
 - `pinnacleFair(m, when)` in `app/src/stats/pinnacle.ts`: probabilità senza margine (metodo proporzionale) `{ home, draw, away, over, under }`, chiusura se c'è, altrimenti apertura; `null` se mancano tutte. Il gruppo deve essere completo.
 - **Copertura:** storico dal 2021/22 recuperato il 28/12/2026, 26.571 partite con la chiusura 1X2. football-data **non pubblica più Pinnacle** dopo ottobre 2025 – gennaio 2026 (secondo il campionato), né in `fixtures.csv`: sulle partite di oggi `pinnacleFair` dà `null`. Danimarca, Romania, Austria: solo chiusura 1X2. Per le partite di oggi servirebbe un'altra fonte (es. The Odds API, regione `eu`).
@@ -468,7 +470,14 @@ Revisione completa (calcoli, modello, registro, dati, sicurezza, privacy, grafic
 - **Corretto**: una quota scritta in Mercati dopo il via sostituiva quelle di prima della partita nelle analisi (partite simili, strategie, sintesi). Ora `currentOdds` la esclude; la usa solo la tabella dove è stata scritta, che a partita iniziata rimanda a "In diretta". Alla prima modifica dopo il via le quote scritte prima si mettono da parte (`keepPreMatch`), così la stima non perde la sua base. Un `live.json` rovinato non blocca più la pagina della partita.
 - **Verifiche**: `tests/v142-momentum.test.ts`, `tests/v142-quote.test.ts`, `tools/e2e/diretta.js` (altezze delle barre ricalcolate), `tools/e2e/simili.js` (quota ritoccata a partita iniziata); la migrazione provata su un Postgres locale con la tabella e il salvataggio veri.
 
-### v1.43 · Copia dei tuoi dati, e permessi più stretti nel database
+### v1.43 · Una fonte di riferimento, file più leggeri
+- **Partite finite** (`ta_ingest`, migrazione `20270102100000_ta_fonte_riferimento.sql`, applicata il 2 gennaio 2027 dopo `ta_nomi_cambiati`): vale football-data; Open Matchday riempie solo i campi vuoti e i minuti dei gol. Prima le due fonti si riscrivevano a vicenda circa 1.160 partite a ogni giro e ogni dispositivo riscaricava la stagione (1,4 MB) tre volte al giorno anche senza novità.
+- **Corretto:** dal 25 ottobre 2026 (ora solare) le partite finite di 11 campionati (`I1 SP1 F1 D1 D2 E0 E1 E2 N1 P1 B1`) erano un'ora indietro. Il calendario di Open Matchday usa sempre UTC+1, ma lì i suoi risultati hanno l'ora inglese (confronto tra i file di calendario e di risultati: 898 partite su 901 con esattamente un'ora in meno). Giusti `SP2 I2 F2` e i campionati senza file principale di football-data. Finché football-data non pubblica il risultato, in questi campionati resta l'ora del calendario se la differenza è di un'ora esatta. Le partite già in archivio si correggono da sole al primo giro.
+- **Quote Pinnacle fuori dai file scaricati** (erano il 26% del peso e nessuna pagina le usava): restano nelle colonne `ps_*` e `pc_*`; tolti `stats/pinnacle.ts` e i campi di `Match` della 1.34.
+- **Service worker:** quando esce una versione nuova toglie dal dispositivo i file `.js` e `.css` delle vecchie, che prima restavano per sempre; salva la pagina nuova solo quando i suoi file ci sono tutti. Deposito `ta-shell-v3`.
+- **Verifiche:** `tools/sql/run.sh` (nuovo: prove delle funzioni del database su un PostgreSQL temporaneo), `tools/e2e/versione.js`.
+
+### v1.44 · Copia dei tuoi dati, e permessi più stretti nel database
 - **Copia** (`data/backup.ts`, riquadro `ui/sections/DataCopy.tsx` in Impostazioni → Account): un file JSON con tutte le righe di `ta_user_data` e le scelte che stanno solo nel browser (strategie tue, minuti, schedina, campionati preferiti, commissione, quote scritte). Le voci del browser sono un elenco chiuso, controllate nella forma: l'accesso non entra mai nel file. La data dell'ultima copia sta nell'account (`settings`/`copia`) e si vede in evidenza dopo 30 giorni.
 - **Ripristino**: il file si controlla prima (formato, versione, numero di elementi, misure), poi si confronta con l'account e si mostra cosa manca, cosa è diverso e cosa è uguale. Di base aggiunge solo quello che manca; sostituire i diversi è un pulsante a parte; non cancella niente. Alla fine rilegge dall'account: è riuscito solo se non manca più niente. Legge anche il backup della v0.3 (il vecchio riquadro di importazione non c'è più).
 - **Permessi** (migrazione `20270102130000_ta_protezioni.sql`): archivio in sola lettura, tabelle personali solo per chi ha fatto l'accesso, contatori solo al server. La RLS resta com'era: i permessi sono un secondo controllo.

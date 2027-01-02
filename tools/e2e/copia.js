@@ -1,4 +1,4 @@
-// 1.43 · Copia dei tuoi dati (Impostazioni → Account): scarico, account svuotato e ripristino, sostituzione su richiesta, file rovinato, backup v0.3, rete assente; telefono e computer.
+// 1.44 · Copia dei tuoi dati (Impostazioni → Account): scarico, account svuotato e ripristino, sostituzione su richiesta, file rovinato, backup v0.3, rete assente; telefono e computer.
 const { chromium, devices } = require('playwright');
 const path = require('path'), fs = require('fs');
 const DATA = path.resolve('e2e/data'), FILE = 'http://ta.test/TradingAnalytics.html', HTML = fs.readFileSync(path.resolve('e2e/TradingAnalytics.html'));

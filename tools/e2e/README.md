@@ -26,6 +26,7 @@ Le schermate finiscono in `<cartella>/e2e/shots`: guardale (strumento Read) prim
 | `goals.js` | obiettivi (`DESKTOP=1` per il computer) |
 | `install.js <dist>` | pulsante "Installa l'app" (Chrome, iPhone, browser senza installazione) |
 | `update.js <dist>` | dati nuovi e avviso "Nuova versione" con l'app aperta |
+| `versione.js <dist>` | service worker: con una versione nuova i file `.js` e `.css` della vecchia spariscono, i caratteri restano, l'app si apre senza rete. Stampa `"fails"` (deve essere vuoto) |
 | `fulvio.js` | Assistente: benvenuto, giro con riflettore e camminata, proposta del giro, trascinamento, striscia, pannello, abiti, nascondi/mostra, risultati completi |
 | `parere.js` | Il parere del capitano da solo all'apertura di una scheda: una volta per scheda, "Tutto il parere", interruttore nel pannello |
 | `schedina.js` | Schedina da bookmaker: una riga per partita, due giocate sulla stessa partita = combo con una quota, giocata incompatibile rifiutata, "Tutti i mercati" (doppia chance, multigol, tempi), conto ricalcolato da zero, quote con la virgola, importo, giocata a mano, togli una giocata dalla combo, togli/svuota |
@@ -42,7 +43,7 @@ Le schermate finiscono in `<cartella>/e2e/shots`: guardale (strumento Read) prim
 | `procontro.js` | Pro e contro (1.39): riga nella Sintesi che porta al riquadro con lo stesso conto, dieci strategie, conto in alto uguale alle righe, pro sopra la media e contro sotto, Under specchio dell'Over, scelta ricordata, quota lay scritta in Mercati contro quella in pari, larghezza con tutto aperto; telefono e computer. Stampa `"fails"` (deve essere vuoto) |
 | `semplice.js` | Vista semplice (1.40): un campionato aperto e gli altri ricordati, cinque schede visibili a 360/390/412 px, tre numeri con la quota in pari ricalcolata a parte (bassa rosso, alta mai verde), stessa quota in Mercati, ogni pulsante di "Altri numeri", "Vedi tutti i numeri" e ritorno, indirizzi vecchi, scelte di prima rispettate; telefono e computer insieme. Stampa `"fails"` (deve essere vuoto) |
 | `prima.js` | Prima del via (1.37): regola da un modello, controllo sul passato, senza filtri non si salva, lista di oggi con al massimo 5 partite e le altre contate, Domani, senza massimo entrano tutte, strategia in diretta collegata (avviso solo sulle partite della lista, partite mandate al server), soglia impossibile, eliminazione che scollega; telefono e computer. Stampa `"fails"` (deve essere vuoto) |
-| `copia.js` | Copia dei tuoi dati (1.43): scarico con più di 1.000 elementi e senza dati di accesso, account svuotato e ripristinato identico, trade diversi sostituiti solo a richiesta, niente cancellato, file rovinato o estraneo, backup della v0.3, rete assente; telefono e computer. Stampa `"fails"` (deve essere vuoto) |
+| `copia.js` | Copia dei tuoi dati (1.44): scarico con più di 1.000 elementi e senza dati di accesso, account svuotato e ripristinato identico, trade diversi sostituiti solo a richiesta, niente cancellato, file rovinato o estraneo, backup della v0.3, rete assente; telefono e computer. Stampa `"fails"` (deve essere vuoto) |
 
 Note:
 - gli script vanno lanciati dalla cartella di lavoro (usano percorsi `e2e/...`); `run-all.sh` lo fa da solo e cancella i profili del browser prima di ogni script;
