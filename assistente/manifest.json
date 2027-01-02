@@ -1,0 +1,144 @@
+{
+ "version": 4,
+ "note": "Animazioni dell'assistente (gatto capitano) ricavate da un video gratuito di Canva: sfondo verde tolto, ombra vera conservata, camminata accelerata del 40%. src = WebM con trasparenza (Chrome, Android, computer), alt = WebP animata (iPhone e Safari). Per ora un solo abito: maglia, felpa e tuta usano le stesse clip. Vedi README.md.",
+ "art": {
+  "kit": {
+   "idle": {
+    "src": "assistente/cat-idle.2.webm",
+    "alt": "assistente/cat-idle.2.webp",
+    "kind": "video"
+   },
+   "talk": {
+    "src": "assistente/cat-talk.2.webm",
+    "alt": "assistente/cat-talk.2.webp",
+    "kind": "video"
+   },
+   "walk": {
+    "src": "assistente/cat-walk.2.webm",
+    "alt": "assistente/cat-walk.2.webp",
+    "kind": "video"
+   },
+   "run": {
+    "src": "assistente/cat-walk.2.webm",
+    "alt": "assistente/cat-walk.2.webp",
+    "kind": "video"
+   },
+   "stroll": {
+    "src": "assistente/cat-walk.2.webm",
+    "alt": "assistente/cat-walk.2.webp",
+    "kind": "video"
+   },
+   "stop": {
+    "src": "assistente/cat-stop.2.webm",
+    "alt": "assistente/cat-stop.2.webp",
+    "kind": "video",
+    "ms": 1067,
+    "loop": false
+   },
+   "think": {
+    "src": "assistente/cat-think.2.webm",
+    "alt": "assistente/cat-think.2.webp",
+    "kind": "video"
+   },
+   "enter": {
+    "src": "assistente/cat-enter.2.webm",
+    "alt": "assistente/cat-enter.2.webp",
+    "kind": "video",
+    "ms": 3000,
+    "loop": false
+   }
+  },
+  "hoodie": {
+   "idle": {
+    "src": "assistente/cat-idle.2.webm",
+    "alt": "assistente/cat-idle.2.webp",
+    "kind": "video"
+   },
+   "talk": {
+    "src": "assistente/cat-talk.2.webm",
+    "alt": "assistente/cat-talk.2.webp",
+    "kind": "video"
+   },
+   "walk": {
+    "src": "assistente/cat-walk.2.webm",
+    "alt": "assistente/cat-walk.2.webp",
+    "kind": "video"
+   },
+   "run": {
+    "src": "assistente/cat-walk.2.webm",
+    "alt": "assistente/cat-walk.2.webp",
+    "kind": "video"
+   },
+   "stroll": {
+    "src": "assistente/cat-walk.2.webm",
+    "alt": "assistente/cat-walk.2.webp",
+    "kind": "video"
+   },
+   "stop": {
+    "src": "assistente/cat-stop.2.webm",
+    "alt": "assistente/cat-stop.2.webp",
+    "kind": "video",
+    "ms": 1067,
+    "loop": false
+   },
+   "think": {
+    "src": "assistente/cat-think.2.webm",
+    "alt": "assistente/cat-think.2.webp",
+    "kind": "video"
+   },
+   "enter": {
+    "src": "assistente/cat-enter.2.webm",
+    "alt": "assistente/cat-enter.2.webp",
+    "kind": "video",
+    "ms": 3000,
+    "loop": false
+   }
+  },
+  "coach": {
+   "idle": {
+    "src": "assistente/cat-idle.2.webm",
+    "alt": "assistente/cat-idle.2.webp",
+    "kind": "video"
+   },
+   "talk": {
+    "src": "assistente/cat-talk.2.webm",
+    "alt": "assistente/cat-talk.2.webp",
+    "kind": "video"
+   },
+   "walk": {
+    "src": "assistente/cat-walk.2.webm",
+    "alt": "assistente/cat-walk.2.webp",
+    "kind": "video"
+   },
+   "run": {
+    "src": "assistente/cat-walk.2.webm",
+    "alt": "assistente/cat-walk.2.webp",
+    "kind": "video"
+   },
+   "stroll": {
+    "src": "assistente/cat-walk.2.webm",
+    "alt": "assistente/cat-walk.2.webp",
+    "kind": "video"
+   },
+   "stop": {
+    "src": "assistente/cat-stop.2.webm",
+    "alt": "assistente/cat-stop.2.webp",
+    "kind": "video",
+    "ms": 1067,
+    "loop": false
+   },
+   "think": {
+    "src": "assistente/cat-think.2.webm",
+    "alt": "assistente/cat-think.2.webp",
+    "kind": "video"
+   },
+   "enter": {
+    "src": "assistente/cat-enter.2.webm",
+    "alt": "assistente/cat-enter.2.webp",
+    "kind": "video",
+    "ms": 3000,
+    "loop": false
+   }
+  }
+ }
+}
