@@ -120,6 +120,8 @@ h3 { font-size: 14px; margin: 0 0 8px; color: var(--muted); font-weight: 600; }
 .dot { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--pos); margin-right: 6px; vertical-align: 1px; }
 .dot.sync { background: var(--warn); animation: pulse 1s infinite alternate; }
 @keyframes pulse { to { opacity: .3; } }
+.dot.late { background: var(--warn); }
+.late-link { margin-left: 8px; color: var(--warn); font-weight: 600; text-decoration: underline; }
 
 /* --- controlli --- */
 .search { position: relative; flex: 1; max-width: 380px; }
@@ -851,6 +853,7 @@ tr.over td { background: color-mix(in srgb, var(--neg) 6%, transparent); }
   .btn.refresh { width: 40px; padding: 0; justify-content: center; }
   .btn.refresh .lbl, .status-pill .lbl { display: none; }
   .status-pill { font-size: 11.5px; }
+  .late-link { display: block; margin-left: 13px; padding: 4px 0; }
 }
 
 /* Comandi */

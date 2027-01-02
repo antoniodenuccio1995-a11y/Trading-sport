@@ -2,14 +2,18 @@
 // poi scarica in background solo le stagioni cambiate (indicate dal manifest).
 import { DATA_BASE } from "../config";
 import { idbDel, idbGet, idbSet } from "./idb";
-import type { League, Manifest, Match, RefSnapshot, SeasonSnapshot, Team } from "./types";
+import type { Late, League, Manifest, Match, RefSnapshot, SeasonSnapshot, Team } from "./types";
 
 export interface Store {
   status: "loading" | "ready" | "empty" | "error";
   source: "cache" | "network" | null;
   syncing: boolean;
   error: string | null;
+  /** Ora della pubblicazione: cambia a ogni giro, serve solo a capire se c'è un indice nuovo. */
   generatedAt: string | null;
+  /** Ora in cui hanno risposto le fonti: è la data da mostrare. */
+  dataAt: string | null;
+  late: Late[];
   leagues: League[];
   leagueByCode: Map<string, League>;
   teams: Map<number, Team>;
@@ -27,7 +31,7 @@ const COLS = ["fh", "fa", "hh", "ha", "shh", "sha", "soh", "soa", "coh", "coa", 
 
 function emptyStore(): Store {
   return {
-    status: "loading", source: null, syncing: false, error: null, generatedAt: null,
+    status: "loading", source: null, syncing: false, error: null, generatedAt: null, dataAt: null, late: [],
     leagues: [], leagueByCode: new Map(), teams: new Map(), matches: [],
     byTeam: new Map(), byLeagueSeason: new Map(), byDay: new Map(), byId: new Map(), seasons: [], timings: {},
   };
@@ -77,6 +81,15 @@ async function fetchJson<T>(path: string, noStore = false): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+/** Le date di un manifest; quelli di prima della 1.49 hanno solo l'ora di pubblicazione. */
+export const dataAge = (man: Pick<Manifest, "generatedAt" | "data">): Pick<Store, "generatedAt" | "dataAt" | "late"> =>
+  ({ generatedAt: man.generatedAt, dataAt: man.data?.at ?? man.generatedAt, late: man.data?.late ?? [] });
+/** "2 campionati in ritardo" (una riga per fonte: lo stesso campionato può comparire due volte); vuoto se sono tutti a posto. */
+export function lateText(late: Late[]): string {
+  const n = new Set(late.map((x) => x.lg)).size;
+  return n ? `${n} ${n === 1 ? "campionato" : "campionati"} in ritardo` : "";
+}
+
 async function fromCache(): Promise<boolean> {
   const t0 = performance.now();
   const man = await idbGet<Manifest>("manifest");
@@ -88,7 +101,7 @@ async function fromCache(): Promise<boolean> {
   if (!ref || snaps.some((s) => !s)) return false;
   const t1 = performance.now();
   const built = buildStore(ref, snaps as SeasonSnapshot[]);
-  emit({ ...built, status: built.matches.length ? "ready" : "empty", source: "cache", generatedAt: man.generatedAt,
+  emit({ ...built, status: built.matches.length ? "ready" : "empty", source: "cache", ...dataAge(man),
     timings: { ...store.timings, cacheRead: Math.round(t1 - t0), build: Math.round(performance.now() - t1) } });
   return true;
 }
@@ -107,7 +120,7 @@ async function fromNetwork() {
   // il server ha controllato ma i file sono gli stessi: cambia solo l'ora dell'aggiornamento
   if (old && store.status === "ready" && old.generatedAt === store.generatedAt && [old.ref.path, ...old.seasons.map((s) => s.path)].join() === need.join()) {
     await idbSet("manifest", man);
-    emit({ syncing: false, error: null, source: "network", generatedAt: man.generatedAt });
+    emit({ syncing: false, error: null, source: "network", ...dataAge(man) });
     return;
   }
   const docs = await Promise.all(need.map(async (p) => (await idbGet(p)) ?? fetchJson(p).then(async (doc) => { await idbSet(p, doc); return doc; })));
@@ -120,7 +133,7 @@ async function fromNetwork() {
     await idbDel([old.ref.path, ...old.seasons.map((s) => s.path)].filter((p) => !keep.has(p)));
   }
   emit({ ...built, status: built.matches.length ? "ready" : "empty", source: "network", syncing: false, error: null,
-    generatedAt: man.generatedAt, timings: { ...store.timings, network: Math.round(t1 - t0), build: Math.round(performance.now() - t1) } });
+    ...dataAge(man), timings: { ...store.timings, network: Math.round(t1 - t0), build: Math.round(performance.now() - t1) } });
 }
 
 export async function startStore() {
@@ -183,7 +196,7 @@ export async function requestServerRefresh(onStatus: (msg: string) => void): Pro
     try {
       const man = await fetchJson<Manifest>("v1/manifest.json", true);
       online = true;
-      if (man.generatedAt !== before) { await fromNetwork(); onStatus("Dati aggiornati."); return; }
+      if (man.generatedAt !== before) { await fromNetwork(); onStatus(store.late.length ? `Aggiornato, ma ${lateText(store.late)}: la fonte non risponde.` : "Dati aggiornati."); return; }
     } catch { online = false; emit({ syncing: false }); /* riprova */ }
     if (started) onStatus(`Aggiornamento in corso… (${(i + 1) * 10} s)`);
   }

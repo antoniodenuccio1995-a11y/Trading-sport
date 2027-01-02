@@ -224,15 +224,15 @@ export function Assistant() {
   }, [view.key, notes, prefs.on, prefs.auto, prefs.quiet, tourId, !!msg, panel, ending, entering]);
 
   // dati nuovi arrivati con l'app aperta (non all'apertura)
-  const gen = useRef(s.generatedAt), opened = useRef(Date.now());
+  const gen = useRef(s.dataAt), opened = useRef(Date.now());
   useEffect(() => {
-    if (gen.current && s.generatedAt && s.generatedAt !== gen.current && Date.now() - opened.current > 60000 && getPrefs().on && !tourRef.current && !panelRef.current) {
-      const t = new Date(s.generatedAt).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
+    if (gen.current && s.dataAt && s.dataAt !== gen.current && Date.now() - opened.current > 60000 && getPrefs().on && !tourRef.current && !panelRef.current) {
+      const t = new Date(s.dataAt).toLocaleTimeString("it-IT", { hour: "2-digit", minute: "2-digit" });
       say({ level: "dati", title: "Palla nuova", text: `Dati aggiornati alle ${t}, statistiche già ricalcolate.`, ttl: 8000, action: "cheer", outfit: "kit" });
       later(() => setAct((a) => (a === "cheer" ? "idle" : a)), 2600);
     }
-    gen.current = s.generatedAt;
-  }, [s.generatedAt]);
+    gen.current = s.dataAt;
+  }, [s.dataAt]);
 
   // disciplina: registro e control room, una volta per stato al giorno
   useEffect(() => {

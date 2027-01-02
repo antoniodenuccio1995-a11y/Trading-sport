@@ -14,7 +14,7 @@ import { StrategiesPage } from "./pages/Strategies";
 import { CreatorGate } from "./pages/CreatorGate";
 import { PageHidden } from "./components/layout";
 import { useLegs } from "../data/schedina";
-import { requestServerRefresh } from "../data/store";
+import { lateText, requestServerRefresh } from "../data/store";
 import { Flag, TeamBadge } from "./components/badge";
 import { Stadium } from "./components/Stadium";
 import { IcoBall, IcoBook, IcoMenu, IcoRefresh, IcoSlip, IcoSliders, IcoStrategy } from "./components/icons";
@@ -45,7 +45,7 @@ export function resolveTheme(t: string): Exclude<Theme, "auto"> {
 const THEME_COLOR: Record<Exclude<Theme, "auto">, string> = { telecronaca: "#040915", diurna: "#1b6b43", notturna: "#06120c", azzurri: "#04102a", classica: "#1d7a4d" };
 
 export function App() {
-  const s = useStore();
+  const s = useStore(), late = lateText(s.late);
   const route = useRoute();
   const [menu, setMenu] = useState(false);
   // Fulvio arriva dopo l'apertura (pezzo di codice a parte), così la prima schermata resta veloce
@@ -167,7 +167,8 @@ export function App() {
           <Search />
           <RefreshButton />
           <span class={`status-pill${s.error ? " err" : ""}`} role="status">
-            {s.syncing ? <><span class="dot sync" />Aggiornamento…</> : s.error ? s.error : s.generatedAt ? <><span class="dot" /><span class="lbl">Dati del </span>{new Date(s.generatedAt).toLocaleString("it-IT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</> : null}
+            {s.syncing ? <><span class="dot sync" />Aggiornamento…</> : s.error ? s.error : s.dataAt ? <><span class={`dot${late ? " late" : ""}`} /><span class="lbl">Dati del </span>{new Date(s.dataAt).toLocaleString("it-IT", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}{" "}
+              {late && <a class="late-link" href="#/dati" aria-label={late}>{late.split(" ")[0]} <span class="lbl">{late.split(" ")[1]} </span>in ritardo</a>}</> : null}
           </span>
         </header>
         <main class="content">{body}{s.status === "ready" && <PageHidden route={route} />}</main>
