@@ -192,7 +192,7 @@ export async function enablePush(): Promise<string | null> {
   if (!j.keys?.p256dh || !j.keys.auth) return "Il browser non ha dato le chiavi della notifica: riprova.";
   const { error } = await (await supa()).from("ta_push_subs").upsert(
     { endpoint: j.endpoint, user_id: s.user.id, p256dh: j.keys.p256dh, auth: j.keys.auth, device: deviceName() }, { onConflict: "endpoint" });
-  if (error) return `Salvataggio non riuscito: ${error.message}`;
+  if (error) return error.code === "23514" ? "Questo browser usa un servizio di notifiche che l'app non riconosce: prova con Chrome, Edge, Firefox o Safari." : `Salvataggio non riuscito: ${error.message}`;
   await saveRemote(rules);
   return null;
 }

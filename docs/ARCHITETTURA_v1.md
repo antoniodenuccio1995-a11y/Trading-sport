@@ -8,7 +8,7 @@
 | Sincronizzazione | Supabase Edge Function `ta-sync` + `pg_cron` | scarica i CSV, riconosce le squadre, aggiorna `ta_matches` |
 | Pubblicazione | Supabase Storage, bucket pubblico `ta-data` | un file JSON compatto per stagione + manifest |
 | App | `app/` (Vite + Preact + TypeScript), GitHub Pages (ramo `gh-pages`) | legge i file, li tiene in cache nel browser, calcola le statistiche |
-| Dati personali | tabella `ta_user_data` (login + RLS) | trade, quote, previsioni, note importati dal backup v0.3 |
+| Dati personali | tabella `ta_user_data` (login + RLS) | trade, quote, strategie degli avvisi, impostazioni; copia e ripristino dalla 1.43 |
 
 ## Perché è veloce
 
@@ -476,6 +476,13 @@ Revisione completa (calcoli, modello, registro, dati, sicurezza, privacy, grafic
 - **Quote Pinnacle fuori dai file scaricati** (erano il 26% del peso e nessuna pagina le usava): restano nelle colonne `ps_*` e `pc_*`; tolti `stats/pinnacle.ts` e i campi di `Match` della 1.34.
 - **Service worker:** quando esce una versione nuova toglie dal dispositivo i file `.js` e `.css` delle vecchie, che prima restavano per sempre; salva la pagina nuova solo quando i suoi file ci sono tutti. Deposito `ta-shell-v3`.
 - **Verifiche:** `tools/sql/run.sh` (nuovo: prove delle funzioni del database su un PostgreSQL temporaneo), `tools/e2e/versione.js`.
+
+### v1.44 · Copia dei tuoi dati, e permessi più stretti nel database
+- **Copia** (`data/backup.ts`, riquadro `ui/sections/DataCopy.tsx` in Impostazioni → Account): un file JSON con tutte le righe di `ta_user_data` e le scelte che stanno solo nel browser (strategie tue, minuti, schedina, campionati preferiti, commissione, quote scritte). Le voci del browser sono un elenco chiuso, controllate nella forma: l'accesso non entra mai nel file. La data dell'ultima copia sta nell'account (`settings`/`copia`) e si vede in evidenza dopo 30 giorni.
+- **Ripristino**: il file si controlla prima (formato, versione, numero di elementi, misure), poi si confronta con l'account e si mostra cosa manca, cosa è diverso e cosa è uguale. Di base aggiunge solo quello che manca; sostituire i diversi è un pulsante a parte; non cancella niente. Alla fine rilegge dall'account: è riuscito solo se non manca più niente. Legge anche il backup della v0.3 (il vecchio riquadro di importazione non c'è più).
+- **Permessi** (migrazione `20270102130000_ta_protezioni.sql`): archivio in sola lettura, tabelle personali solo per chi ha fatto l'accesso, contatori solo al server. La RLS resta com'era: i permessi sono un secondo controllo.
+- **Limiti per account**: 10 dispositivi per le notifiche (restano i più recenti), solo indirizzi dei servizi di notifica dei browser; 20.000 elementi e 20 MB di dati personali.
+- **Verifiche**: `tests/copia.test.ts`, `tools/e2e/copia.js` (oltre 1.000 elementi, account svuotato e ripristinato identico), `tools/sql/ta_protezioni.sql` (due account, anonimo e server su un Postgres temporaneo: `bash tools/sql/run.sh`).
 
 ### v1.45 · CLV giusto, ora vera delle quote e prova del metodo
 - **CLV** (`closingOf`, `archiveClosing`, `clv` in `data/trades.ts`): dice se la quota presa era migliore di quella a cui il mercato ha chiuso. Due errori corretti. (1) Un trade aperto in diretta veniva confrontato con la chiusura di prima del via: un Over 2,5 preso a 4,50 al 60' contro 1,90 dava +136,8%. Ora in diretta (`em`, o strategia "In diretta") il CLV non c'è, e il campo nel modulo non compare. (2) La chiusura di Over e Under 2,5 era la media dei bookmaker con il loro margine dentro: il back risultava migliore del vero e il lay peggiore, in media del 6,5% (14.056 partite). Ora il margine si toglie (metodo proporzionale, `marketProbs`) anche sull'1X2, dove vale Betfair se c'è. Se manca una quota del mercato, o il margine è fuori da −5% e +15%, la chiusura non si usa.
