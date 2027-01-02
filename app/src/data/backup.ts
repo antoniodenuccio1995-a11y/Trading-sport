@@ -105,6 +105,16 @@ export async function makeCopy(): Promise<{ text: string; count: number }> {
   const text = buildCopy(await loadPersonal(), readLocal());
   return { text, count: parseCopy(text).rows.length };
 }
+/** Copie fatte di notte dal database (migrazione ta_copia_notturna), dalla più recente. Nessuna se la copia automatica è spenta. */
+export async function autoCopies(): Promise<{ day: string; items: number }[]> {
+  const { data, error } = await (await supa()).from("ta_user_backup").select("day,items").order("day", { ascending: false });
+  return error ? [] : (data as { day: string; items: number }[]);
+}
+export async function readAutoCopy(day: string): Promise<Copy> {
+  const { data, error } = await (await supa()).from("ta_user_backup").select("data").eq("day", day).single();
+  if (error) throw new Error(error.message);
+  return { rows: check((data as { data: UserRow[] }).data), local: {}, at: day };
+}
 export async function markCopy(at = new Date().toISOString()): Promise<void> {
   const s = await getSession();
   if (s) await (await supa()).from("ta_user_data").upsert({ user_id: s.user.id, kind: "settings", key: "copia", value: { at }, updated_at: at }, { onConflict: "user_id,kind,key" });

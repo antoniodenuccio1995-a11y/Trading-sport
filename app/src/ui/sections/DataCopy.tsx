@@ -1,7 +1,7 @@
-// Copia dei tuoi dati, in Impostazioni → Account: un file con tutto e il ripristino, che mostra cosa cambia prima di scrivere.
-import { useState } from "preact/hooks";
+// Copia dei tuoi dati, in Impostazioni → Account: un file con tutto, le copie fatte di notte dal database e il ripristino, che mostra cosa cambia prima di scrivere.
+import { useEffect, useState } from "preact/hooks";
 import { syncRules } from "../../data/alerts";
-import { makeCopy, markCopy, parseCopy, planRestore, restoreCopy, type Copy } from "../../data/backup";
+import { autoCopies, makeCopy, markCopy, parseCopy, planRestore, readAutoCopy, restoreCopy, type Copy } from "../../data/backup";
 import type { UserRow } from "../../data/personal";
 import { netError } from "../../data/trades";
 import { Card } from "../components/common";
@@ -15,6 +15,8 @@ const trades = (rows: UserRow[]) => { const n = rows.filter((r) => r.kind === "t
 export function DataCopy({ rows, onDone }: { rows: UserRow[] | null; onDone: () => void }) {
   const [msg, setMsg] = useState(""), [err, setErr] = useState(""), [busy, setBusy] = useState(false);
   const [found, setFound] = useState<{ name: string; copy: Copy; plan: Awaited<ReturnType<typeof planRestore>> } | null>(null);
+  const [autos, setAutos] = useState<Awaited<ReturnType<typeof autoCopies>>>([]), [pick, setPick] = useState("");
+  useEffect(() => { autoCopies().then(setAutos).catch(() => {}); }, []);
   const last = (rows?.find((r) => r.kind === "settings" && r.key === "copia")?.value as { at?: string } | undefined)?.at;
   const old = rows !== null && (!last || Date.now() - Date.parse(last) > OLD * DAY);
 
@@ -31,11 +33,13 @@ export function DataCopy({ rows, onDone }: { rows: UserRow[] | null; onDone: () 
     setMsg(`Copia scaricata: ${things(count)}.`);
     onDone();
   }, "Copia non riuscita");
-  const open = (f?: File) => f && act(async () => {
+  const show = (name: string, read: () => Promise<Copy>, fail: string) => act(async () => {
     setFound(null);
-    const copy = parseCopy(await f.text());
-    setFound({ name: f.name, copy, plan: await planRestore(copy) });
-  }, "File non letto");
+    const copy = await read();
+    setFound({ name, copy, plan: await planRestore(copy) });
+  }, fail);
+  const open = (f?: File) => f && show(f.name, async () => parseCopy(await f.text()), "File non letto");
+  const openAuto = () => show("Copia automatica", () => readAutoCopy(pick || autos[0]!.day), "Copia non letta");
   const close = () => setFound(null);
   const restore = (overwrite: boolean) => found && act(async () => {
     const r = await restoreCopy(found.copy, overwrite, (n, all) => setMsg(`Ripristino: ${n} di ${all}…`));
@@ -56,8 +60,19 @@ export function DataCopy({ rows, onDone }: { rows: UserRow[] | null; onDone: () 
           <input type="file" accept=".json,application/json" disabled={busy} onChange={(e) => { const t = e.target as HTMLInputElement, f = t.files?.[0]; t.value = ""; open(f); }} />
         </label>
       </div>
+      {autos.length > 0 && (
+        <div class="copy-auto">
+          <p>Copie automatiche, fatte di notte quando qualcosa è cambiato. Stanno nello stesso archivio dell'app: servono se cancelli o rovini qualcosa, non al posto del file su Drive.</p>
+          <div class="row">
+            <select class="input" aria-label="Copia automatica" disabled={busy} value={pick || autos[0]!.day} onChange={(e) => { setPick((e.target as HTMLSelectElement).value); close(); }}>
+              {autos.map((a) => <option key={a.day} value={a.day}>{day(a.day)} · {things(a.items)}</option>)}
+            </select>
+            <button class="btn" type="button" disabled={busy} onClick={openAuto}>Confronta con adesso</button>
+          </div>
+        </div>
+      )}
       {p && (
-        <div class="copy-plan" role="group" aria-label="Contenuto del file">
+        <div class="copy-plan" role="group" aria-label="Contenuto della copia">
           <b>{found.name}</b>{found.copy.at && <span class="muted"> · copia del {day(found.copy.at)}</span>}
           <ul>
             <li>Da aggiungere: <b>{p.missing.length}</b>{trades(p.missing)}</li>
