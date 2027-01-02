@@ -2,6 +2,7 @@
 import type { Session } from "@supabase/supabase-js";
 import { useEffect, useRef, useState } from "preact/hooks";
 import { getSession, hasStoredSession, supa } from "../../data/personal";
+import { syncMyRules } from "../../data/myRules";
 import { Card } from "./common";
 
 /** undefined = controllo in corso, null = non hai fatto l'accesso. */
@@ -35,6 +36,7 @@ export function Login({ title = "Accedi" }: { title?: string }) {
     try {
       const { error } = await (await supa()).auth.signInWithPassword({ email, password: pw });
       if (error) throw new Error(error.message === "Invalid login credentials" ? "Email o password non corretti." : error.message);
+      void syncMyRules();
     } catch (e) { setMsg((e as Error).message); } finally { setBusy(false); }
   };
   return (

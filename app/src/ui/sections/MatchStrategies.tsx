@@ -5,8 +5,9 @@ import { leagueName, teamName } from "../../data/store";
 import type { Match } from "../../data/types";
 import { matchStrategies, type MatchStrat } from "../../stats/matchStrategies";
 import { oddSource, type CurrentOdds } from "../../data/currentOdds";
-import { MIN_N, type Rule, type StratResult } from "../../stats/strategies";
-import { Card, fmtOdd, useComm, usePref, useStore } from "../components/common";
+import { MIN_N, type StratResult } from "../../stats/strategies";
+import { Card, fmtOdd, useComm, useStore } from "../components/common";
+import { useMyRules } from "../components/useMyRules";
 
 const RISK = 10;
 const eur = (v: number) => `${v < 0 ? "−" : v > 0 ? "+" : ""}${Math.abs(v).toFixed(2).replace(".", ",")} €`;
@@ -15,7 +16,7 @@ const FEW = 30;
 
 export function MatchStrategies({ m, odds }: { m: Match; odds?: CurrentOdds }) {
   const s = useStore();
-  const [rules] = usePref<Rule[]>("strat.mine", []);
+  const rules = useMyRules();
   const [comm] = useComm();
   const r = useMemo(() => matchStrategies(m, s.matches, { commission: comm, rules, odds }), [m, s.matches, comm, rules, odds]);
   const H = teamName(m.h), A = teamName(m.a);

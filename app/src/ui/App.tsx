@@ -9,6 +9,7 @@ import { TradesPage } from "./pages/Trades";
 import { Schedina } from "./pages/Schedina";
 import { AlertsPage } from "./pages/Alerts";
 import { useAlertModelSync } from "../data/alerts";
+import { useMyRulesSync } from "./components/useMyRules";
 import { SettingsPage } from "./pages/Settings";
 import { StrategiesPage } from "./pages/Strategies";
 import { CreatorGate } from "./pages/CreatorGate";
@@ -63,6 +64,7 @@ export function App() {
   const legs = useLegs();
   // avvisi con filtri in percentuale: i gol attesi delle prossime partite vanno al server
   useAlertModelSync(s.status === "ready" ? s.matches : null);
+  useMyRulesSync();
   useEffect(() => {
     const apply = () => {
       const t = resolveTheme(theme);

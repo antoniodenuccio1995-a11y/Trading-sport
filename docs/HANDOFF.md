@@ -1,6 +1,6 @@
 # Passaggio di consegne · Trading Analytics
 
-Aggiornato al 2 gennaio 2027, versione **1.44**. Da leggere all'inizio di una nuova sessione, insieme a [`CLAUDE.md`](../CLAUDE.md).
+Aggiornato al 2 gennaio 2027, versione **1.46**. Da leggere all'inizio di una nuova sessione, insieme a [`CLAUDE.md`](../CLAUDE.md).
 
 ## Come ripartire (messaggio da incollare in una nuova sessione)
 
@@ -67,6 +67,7 @@ Aggiornato al 2 gennaio 2027, versione **1.44**. Da leggere all'inizio di una nu
 | 1.42 | Momentum in diretta (`sections/Momentum.tsx`, `stats/momentum.ts`, funzione `ta_live_series`), ultima quota scritta valida in entrata e in uscita (`data/liveOdds.ts`), quote scritte dopo il via fuori dalle analisi di prima (`data/currentOdds.ts`) |
 | 1.43 | football-data fonte di riferimento per le partite finite (`ta_ingest`), orari invernali corretti, Pinnacle solo nel database, service worker che toglie i file delle versioni vecchie, prove del database in `tools/sql/run.sh` |
 | 1.44 | Copia dei tuoi dati in Impostazioni → Account (`data/backup.ts`, `ui/sections/DataCopy.tsx`), permessi e limiti per account nel database (migrazione `ta_protezioni`), prove del database in `tools/sql/` |
+| 1.46 | Strategie "Sul passato" nell'account (`data/myRules.ts`, kind `studyRule`), unite tra i dispositivi una per una; nessuna migrazione |
 | 1.23 | Stadio 3D nella scheda Minuto per minuto al posto dell'onda: le torri sul campo sono le probabilità (esito, prossimo gol, risultati), con squadre che giocano, pubblico e tabellone; tabella "entro quando arriva il gol" provata su circa 11.800 partite. Piano di uscita dal trade: obiettivo, stop e minuto massimo con gli euro accanto, domanda "Hai seguito il piano?" a trade chiuso e confronto dei rendimenti nella control room. Etichette più leggibili nei temi chiari |
 
 ## Decisioni già prese dal proprietario

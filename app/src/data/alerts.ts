@@ -3,7 +3,8 @@ import { useEffect, useState } from "preact/hooks";
 import { SUPABASE_URL, VAPID_PUBLIC } from "../config";
 import { cleanRule, favSide, HIST_GROUP, MAX_RULES, needsHist, needsModel, needsPre, probValues, ruleMinute, type AlertRule, type HistFilter, type ProbKey } from "../../../supabase/functions/ta-alerts/rules";
 import { matchStrategies, type MatchStrat, type MatchStrats } from "../stats/matchStrategies";
-import { MIN_N, STRATS, type Rule } from "../stats/strategies";
+import { MIN_N, STRATS } from "../stats/strategies";
+import { getMyRules } from "./myRules";
 import { leagueAll, matchForecast } from "../stats/derived";
 import { cleanPreRule, MAX_PRE, preIndex, preSelect, type PreHit, type PreIndex, type PreRule } from "../stats/prematch";
 import { currentOdds, withCurrentOdds } from "./currentOdds";
@@ -232,14 +233,13 @@ export function liveProbsFor(m: Match, row: LiveRow): Record<ProbKey, number | n
 }
 
 // ---- filtro sui numeri del passato (1.33): stessi numeri della pagina Strategie e della scheda Partite simili ----
-const pref = <T,>(k: string, d: T): T => { try { const v = localStorage.getItem(`ta.${k}`); return v === null ? d : ((JSON.parse(v) as T | null) ?? d); } catch { return d; } };
-/** Le strategie che si possono scegliere: le 8 pronte e quelle scritte nella pagina Strategie (salvate sul dispositivo). */
+/** Le strategie che si possono scegliere: le 8 pronte e quelle scritte da chi gioca. */
 export function histChoices(): { id: string; name: string }[] {
-  return [...STRATS.map((d) => ({ id: d.id, name: d.name })), ...pref<Rule[]>("strat.mine", []).map((r) => ({ id: `mia-${r.id}`, name: r.name || "La mia strategia" }))];
+  return [...STRATS.map((d) => ({ id: d.id, name: d.name })), ...getMyRules().map((r) => ({ id: `mia-${r.id}`, name: r.name || "La mia strategia" }))];
 }
 /** Strategie della partita (calcolate una volta per partita, con la commissione della pagina Strategie). */
 export function matchStratsFor(m: Match, all: Match[]): MatchStrats {
-  return matchStrategies(m, all, { commission: getComm(), rules: pref<Rule[]>("strat.mine", []) });
+  return matchStrategies(m, all, { commission: getComm(), rules: getMyRules() });
 }
 export interface HistCheck { ok: boolean; x: MatchStrat | null; text: string }
 /** La partita rispetta il filtro sul passato? Con il testo da mostrare (es. "Lay X: 54% vincenti, ROI +3% su 230 partite simili"). */

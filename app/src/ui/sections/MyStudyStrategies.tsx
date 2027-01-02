@@ -2,9 +2,11 @@
 // Dalla 1.41 tre passi brevi (quando, cosa, quali partite) e il risultato sul passato si aggiorna mentre si sceglie.
 import "../editor.css";
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
+import { deleteMyRule, onMyRules, rulesState, saveMyRule } from "../../data/myRules";
 import { leagueName } from "../../data/store";
 import { breakEven, marketLabel, ruleDef, runStrategy, SCORE_LABEL, type Filters, type Market, type Rule, type ScoreCond, type StratId, type StratResult } from "../../stats/strategies";
 import { Card, DecimalInput, Seg, fmtOdd, useComm, usePref, useStore } from "../components/common";
+import { useMyRules } from "../components/useMyRules";
 import { go } from "../router";
 import { DEFAULT, Fold, LiveNumbers, PreNumbers, TrustChip, n1, pct, sgn } from "./stratParts";
 
@@ -17,10 +19,10 @@ export function MyStudyStrategies() {
   const [saved] = usePref<Partial<Filters>>("strat.f", {});
   const [commission] = useComm();
   const f: Filters = { ...DEFAULT, ...saved, commission };
-  const [mine, setMine] = usePref<Rule[]>("strat.mine", []);
+  const mine = useMyRules();
   const [edit, setEdit] = useState<Rule | null>(() => { const d = draft; draft = null; return d; });
   const [openId, setOpenId] = useState("");
-  const save = (r: Rule) => { setMine(mine.some((x) => x.id === r.id) ? mine.map((x) => (x.id === r.id ? r : x)) : [...mine, r]); setEdit(null); setOpenId(r.id); };
+  const save = (r: Rule) => { void saveMyRule(r); setEdit(null); setOpenId(r.id); };
   const leagues = s.leagues.filter((l) => s.matches.some((m) => m.lg === l.code));
   if (edit) return <RuleEditor key={edit.id} rule={edit} f={f} leagues={leagues} onSave={save} onCancel={() => setEdit(null)} />;
   return (
@@ -32,11 +34,20 @@ export function MyStudyStrategies() {
             <p class="note">Oppure parti da una pronta: <b>Copia e modifica</b> nella pagina <a href="#/strategie">Strategie</a>.</p>
           </div>
         : <>
-            <div class="my-list">{mine.map((r) => <MyRow key={r.id} rule={r} f={f} open={openId === r.id} onEdit={() => setEdit(r)} onDelete={() => setMine(mine.filter((x) => x.id !== r.id))} />)}</div>
+            <div class="my-list">{mine.map((r) => <MyRow key={r.id} rule={r} f={f} open={openId === r.id} onEdit={() => setEdit(r)} onDelete={() => { void deleteMyRule(r.id); }} />)}</div>
+            <Where />
             <p class="note">Commissione {String(f.commission).replace(".", ",")}% (si cambia in <a href="#/impostazioni?tab=altro">Impostazioni</a>). Più filtri provi, più è facile trovare un risultato buono solo per fortuna.</p>
           </>}
     </Card>
   );
+}
+
+/** Dove sono salvate: solo qui, nell'account o in attesa della rete. */
+function Where() {
+  const [st, set] = useState(rulesState);
+  useEffect(() => onMyRules(() => set(rulesState())), []);
+  return <p class="note" role="status">{st === "device" ? <>Sono solo su questo dispositivo: <a href="#/impostazioni?tab=account">accedi</a> per ritrovarle su telefono e computer.</>
+    : st === "busy" ? "Salvataggio nel tuo account…" : st === "saved" ? "Salvate nel tuo account: le ritrovi su ogni dispositivo dove accedi." : "Non ancora nel tuo account: si salvano da sole quando torna la rete."}</p>;
 }
 
 // ---------- strategie scritte da chi gioca ----------

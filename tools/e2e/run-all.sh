@@ -51,4 +51,5 @@ run e2e/semplice.js                  # 1.40 vista semplice: schede, tre numeri, 
 run e2e/avvisi.js                    # avvisi: strategia in Impostazioni, partita segnalata in Avvisi, filtri in percentuale, modifica (telefono e computer)
 run e2e/prima.js                    # 1.37 prima del via: regole sui numeri della vigilia, controllo sul passato, lista collegata alla diretta
 run e2e/copia.js                     # 1.44 copia dei tuoi dati: scarico, ripristino, file rovinato, senza rete (telefono e computer)
+run e2e/strategie-account.js         # le tue strategie nell'account: due dispositivi, rete assente, uscita, copia e ripristino
 echo; [ $fail = 0 ] && echo "Tutte le verifiche sono terminate (controlla le righe \"errors\" qui sopra e le schermate in $W/e2e/shots)." || { echo "Almeno una verifica è fallita."; exit 1; }

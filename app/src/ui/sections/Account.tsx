@@ -3,6 +3,7 @@ import { useEffect, useState } from "preact/hooks";
 import { clearLocalPersonal, loadPersonal, supa, type UserRow } from "../../data/personal";
 import { forgetTrades } from "../../assistant/prefs";
 import { forgetAccountLayout } from "../../data/layout";
+import { RULE_KIND, syncMyRules } from "../../data/myRules";
 import { Card } from "../components/common";
 import { useIsAdmin } from "../../admin/access";
 import { Login, useSession } from "../components/session";
@@ -33,6 +34,8 @@ function SignOut({ onDone }: { onDone: () => void }) {
   const [err, setErr] = useState("");
   const out = async (wipe: boolean) => {
     try {
+      // le strategie scritte qui devono essere nell'account prima di toglierle dal browser
+      if (!(await syncMyRules()) && wipe) { setErr("Le tue strategie non sono ancora tutte nell'account, quindi non ho cancellato niente. Riprova quando c'è rete, oppure scegli Esci."); return; }
       const { error } = await (await supa()).auth.signOut({ scope: "local" });
       if (error) throw new Error(error.message);
       forgetTrades(); forgetAccountLayout();
@@ -42,7 +45,7 @@ function SignOut({ onDone }: { onDone: () => void }) {
   };
   return (
     <Card title="Uscire dall'account?">
-      <p class="muted" style="margin-top:0">I trade restano nel tuo account. In questo browser restano le quote scritte nelle partite, la schedina e i filtri del registro: su un dispositivo condiviso conviene cancellarli. Le quote salvate senza accesso e la schedina non si recuperano.</p>
+      <p class="muted" style="margin-top:0">I trade e le tue strategie restano nel tuo account. In questo browser restano una copia delle strategie, le quote scritte nelle partite, la schedina e i filtri del registro: su un dispositivo condiviso conviene cancellarli. Le quote salvate senza accesso e la schedina non si recuperano.</p>
       <div class="row">
         <button class="btn primary" type="button" onClick={() => out(false)}>Esci</button>
         <button class="btn" type="button" onClick={() => out(true)}>Esci e cancella i dati da qui</button>
@@ -75,5 +78,5 @@ function Saved() {
 
 const LABELS: Record<string, string> = {
   trade: "trade", quote: "quote salvate", forecast: "previsioni registrate", context: "note di contesto", journal: "voci di diario",
-  alias: "alias personali", alert: "avvisi", settings: "impostazioni", manual: "partite manuali", strategy: "strategie", clubRule: "associazioni club", goalEvent: "eventi gol",
+  alias: "alias personali", alert: "avvisi", settings: "impostazioni", manual: "partite manuali", strategy: "strategie (v0.3)", [RULE_KIND]: "strategie sul passato", clubRule: "associazioni club", goalEvent: "eventi gol",
 };
