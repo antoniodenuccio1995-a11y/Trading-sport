@@ -1,5 +1,7 @@
 -- Prove degli avvisi sui guasti dei dati, con partite inventate. Si lancia con tools/sql/run.sh.
 -- Si parte da una situazione sana, poi si rompe una cosa per volta (ogni prova torna indietro da sola).
+-- Tutto in una transazione annullata alla fine: le altre prove trovano il database com'era.
+begin;
 \o /dev/null
 create temp table prova(nome text, ok boolean);
 create table public.posta(body jsonb);
@@ -76,3 +78,4 @@ insert into prova select 'chi usa l''app non legge i guasti', not has_table_priv
 \o
 select case when ok then 'ok' else 'ERRORE' end, nome from prova;
 do $$ begin if exists (select 1 from prova where not ok) then raise exception 'prove dei guasti non passate'; end if; end $$;
+rollback;

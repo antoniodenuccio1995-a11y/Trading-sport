@@ -8,7 +8,7 @@
 | Sincronizzazione | Supabase Edge Function `ta-sync` + `pg_cron` | scarica i CSV, riconosce le squadre, aggiorna `ta_matches` |
 | Pubblicazione | Supabase Storage, bucket pubblico `ta-data` | un file JSON compatto per stagione + manifest |
 | App | `app/` (Vite + Preact + TypeScript), GitHub Pages (ramo `gh-pages`) | legge i file, li tiene in cache nel browser, calcola le statistiche |
-| Dati personali | tabella `ta_user_data` (login + RLS) | trade, quote, previsioni, note importati dal backup v0.3 |
+| Dati personali | tabella `ta_user_data` (login + RLS) | trade, quote, strategie degli avvisi, impostazioni; copia e ripristino dalla 1.43 |
 
 ## Perché è veloce
 
@@ -477,7 +477,14 @@ Revisione completa (calcoli, modello, registro, dati, sicurezza, privacy, grafic
 - **Service worker:** quando esce una versione nuova toglie dal dispositivo i file `.js` e `.css` delle vecchie, che prima restavano per sempre; salva la pagina nuova solo quando i suoi file ci sono tutti. Deposito `ta-shell-v3`.
 - **Verifiche:** `tools/sql/run.sh` (nuovo: prove delle funzioni del database su un PostgreSQL temporaneo), `tools/e2e/versione.js`.
 
-### Avvisi sui guasti dei dati (2 gennaio 2027, l'app resta alla 1.43)
+### v1.44 · Copia dei tuoi dati, e permessi più stretti nel database
+- **Copia** (`data/backup.ts`, riquadro `ui/sections/DataCopy.tsx` in Impostazioni → Account): un file JSON con tutte le righe di `ta_user_data` e le scelte che stanno solo nel browser (strategie tue, minuti, schedina, campionati preferiti, commissione, quote scritte). Le voci del browser sono un elenco chiuso, controllate nella forma: l'accesso non entra mai nel file. La data dell'ultima copia sta nell'account (`settings`/`copia`) e si vede in evidenza dopo 30 giorni.
+- **Ripristino**: il file si controlla prima (formato, versione, numero di elementi, misure), poi si confronta con l'account e si mostra cosa manca, cosa è diverso e cosa è uguale. Di base aggiunge solo quello che manca; sostituire i diversi è un pulsante a parte; non cancella niente. Alla fine rilegge dall'account: è riuscito solo se non manca più niente. Legge anche il backup della v0.3 (il vecchio riquadro di importazione non c'è più).
+- **Permessi** (migrazione `20270102130000_ta_protezioni.sql`): archivio in sola lettura, tabelle personali solo per chi ha fatto l'accesso, contatori solo al server. La RLS resta com'era: i permessi sono un secondo controllo.
+- **Limiti per account**: 10 dispositivi per le notifiche (restano i più recenti), solo indirizzi dei servizi di notifica dei browser; 20.000 elementi e 20 MB di dati personali.
+- **Verifiche**: `tests/copia.test.ts`, `tools/e2e/copia.js` (oltre 1.000 elementi, account svuotato e ripristinato identico), `tools/sql/ta_protezioni.sql` (due account, anonimo e server su un Postgres temporaneo: `bash tools/sql/run.sh`).
+
+### Avvisi sui guasti dei dati (server, 2 gennaio 2027)
 - `ta_guasti()` elenca i guasti aperti: nomi cambiati da una fonte, fonte con due errori di fila o ferma da 30 ore (solo campionati con partite nei dieci giorni intorno), ESPN, risultati che non arrivano, una squadra due volte lo stesso giorno, quote, pubblicazione, diretta, spazio oltre 400 MB su 500.
 - `ta_guasti_tick()` (cron `ta-guasti`, 7:05 e 18:05 UTC): scrive la storia in `ta_guasti_log` e manda una notifica sola per i guasti nuovi, con `ta-alerts` (`mode: guasti`), solo ai dispositivi di chi è in `ta_admins`. Un guasto finito si chiude da solo; se torna, avvisa di nuovo.
 - Se si fermano i lavori programmati tace anche l'avviso: per questo il workflow `Supabase attivo` fallisce (email di GitHub) quando l'ultimo giro è più vecchio di 36 ore.
